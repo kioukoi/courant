@@ -1,6 +1,6 @@
 {
   "appId": "fr.courant.jeu",
-  "appName": "COURANT",
+  "appName": "Energy Tycoon",
   "webDir": "www",
   "backgroundColor": "#17100c",
   "android": { "allowMixedContent": false },

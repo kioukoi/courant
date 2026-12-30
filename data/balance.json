@@ -1,5 +1,5 @@
 {
-  "_lisezmoi": "Équilibrage général de COURANT. Modifie un nombre, enregistre, puis dans le jeu : Options > Charger un équilibrage. Tu peux charger aussi plants.json, techs.json, events.json et eras.json. Les clés qui commencent par _ sont des commentaires. Une clé absente garde sa valeur par défaut. Une liste [année, valeur] est interpolée entre les années.",
+  "_lisezmoi": "Équilibrage général d'Energy Tycoon. Modifie un nombre, enregistre, puis dans le jeu : Options > Charger un équilibrage. Tu peux charger aussi plants.json, techs.json, events.json et eras.json. Les clés qui commencent par _ sont des commentaires. Une clé absente garde sa valeur par défaut. Une liste [année, valeur] est interpolée entre les années.",
   "version": 3,
 
   "_levels": "Niveaux de difficulté, multiplicateurs : budget = caisse de départ, price = prix de vente, cost = travaux, calm = délai entre deux aléas, failures = pannes, fraud = voleurs, debt = dette tolérée avant la faillite.",

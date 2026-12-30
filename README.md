@@ -1,6 +1,6 @@
-# COURANT, Les Lumières du Siècle
+# Energy Tycoon
 
-<!-- version -->**Dernière version : 1.3.0**, mercredi 30 décembre 2026 à 21:43 (heure de Paris). [Voir toutes les mises à jour](CHANGELOG.md)<!-- /version -->
+<!-- version -->**Dernière version : 1.3.1**, jeudi 31 décembre 2026 à 00:30 (heure de Paris). [Voir toutes les mises à jour](CHANGELOG.md)<!-- /version -->
 
 Jeu de gestion d'un réseau électrique, de 1900 à 2025 : centrales, lignes HTA, postes sources, recherche, météo et crises historiques. Il se joue au doigt sur téléphone ou à la souris sur ordinateur.
 
@@ -32,4 +32,4 @@ npm run release # date la version, met à jour CHANGELOG.md et le jeu en ligne (
 
 ## Bibliothèques
 
-Phaser 3 (licence MIT), polices Outfit, Rubik et IBM Plex Mono (licence SIL OFL).
+Phaser 3 (licence MIT), polices Rye (logo), Outfit, Rubik et IBM Plex Mono (licence SIL OFL).

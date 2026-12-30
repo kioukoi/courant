@@ -1,4 +1,10 @@
-# Mises à jour de COURANT
+# Mises à jour d'Energy Tycoon
+
+## Version 1.3.1
+
+*jeudi 31 décembre 2026 à 00:30, heure de Paris*
+
+- Le jeu s'appelle désormais Energy Tycoon : nouveau logo sur l'écran d'accueil, nom changé dans l'onglet et dans l'application
 
 ## Version 1.3.0
 

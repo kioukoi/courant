@@ -1,6 +1,6 @@
 // Contenu des écrans : construction (3), fiches (4), recherche (6), météo (7), crise (8), anti-fraude (9), rapport (10), titre (1).
 import ds from '../data/design-system.json';
-import title from '../assets/title.jpg'; import drought from '../assets/drought.jpg';
+import title from '../assets/title.jpg'; import logo from '../assets/logo.webp'; import drought from '../assets/drought.jpg';
 import versions from '../data/versions.json';
 import type { App } from './app'; import type { Ctx } from './hud';
 import { CareAct, GNode, Net, Report, Sim } from './sim';
@@ -163,7 +163,7 @@ export function crisis({ app }: Ctx): View {
 // ---------- fenêtres ----------
 export function modal(C: Ctx, kind: string, d: any): string {
   const { app } = C, sim = app.sim, s = sim.s, b = app.balance, m = b.milestones[0], ok = (l: string, act = 'dismiss') => `<button class="cta" data-act="${act}">${l}</button>`, wrap = (h: string) => `<div class="mbox">${h}</div>`;
-  if (kind === 'title') { const a = app.saves()[0]; return `<div class="tart" style="background-image:url(${title})" role="img" aria-label="COURANT, Les Lumières du Siècle"></div><div class="tmenu"><button class="brass main" data-act="${'empty' in a ? 'new' : 'resume'}">${'empty' in a ? 'Jouer' : `Continuer, ${a.year}`}</button><div class="two">${'empty' in a ? '' : '<button class="brass" data-act="new">Nouvelle partie</button>'}<button class="brass" data-act="loads" data-arg="title">Charger</button>${'empty' in a ? '<button class="brass" data-act="titleopt">Options</button>' : ''}</div><button class="verb" data-act="versions" data-arg="title"><b>Version ${VERSION}</b> ${when(VER[0].date)}</button></div>`; }
+  if (kind === 'title') { const a = app.saves()[0]; return `<div class="tart" style="background-image:url(${logo}),url(${title})" role="img" aria-label="Energy Tycoon"></div><div class="tmenu"><button class="brass main" data-act="${'empty' in a ? 'new' : 'resume'}">${'empty' in a ? 'Jouer' : `Continuer, ${a.year}`}</button><div class="two">${'empty' in a ? '' : '<button class="brass" data-act="new">Nouvelle partie</button>'}<button class="brass" data-act="loads" data-arg="title">Charger</button>${'empty' in a ? '<button class="brass" data-act="titleopt">Options</button>' : ''}</div><button class="verb" data-act="versions" data-arg="title"><b>Version ${VERSION}</b> ${when(VER[0].date)}</button></div>`; }
   if (kind === 'versions') return wrap(`<h2>Mises à jour</h2><div class="list">${VER.map(x => `<div class="box"><b>Version ${x.v}</b><small>${when(x.date)}</small><ul>${x.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul></div>`).join('')}</div>${ok('Retour', d.from === 'title' ? 'title' : 'dismiss')}`);
   if (kind === 'titleopt') return wrap(`<h2>Options</h2><button class="card" data-act="sound"><span class="ct"><b>Sons</b><em>Activer ou couper</em></span></button>${ok('Retour', 'title')}`);
   if (kind === 'level') return wrap(`<h2>Choisis ta difficulté</h2>${b.levels.map(l => `<button class="card" data-act="newlevel" data-arg="${esc(l.id)}"><span class="ct"><b>${esc(l.name)}</b><em>${money(b, b.economy.startBudget * l.budget)}</em></span><small>${esc(l.text)}</small></button>`).join('')}<button class="cta ghost" data-act="title">Retour</button>`);
