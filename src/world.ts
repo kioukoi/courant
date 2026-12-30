@@ -27,6 +27,8 @@ export function spline(pts: number[][], step = 12): Pt[] {
   const l = pts[pts.length - 1]; out.push({ x: l[0], y: l[1] });
   return out;
 }
+/** Voie ferrée, au nord. */
+export const RAIL = spline(map.rail);
 export const RIVERS = map.rivers.map(r => { const path = spline(r.points); return { ...r, path }; });
 /** Point du fleuve le plus proche : distance, et avancement t (0 en amont, 1 en aval). */
 export function nearestRiver(x: number, y: number) {
@@ -54,10 +56,11 @@ export const nearHill = (x: number, y: number, m: number) => MAP.hills.some(h =>
 const cache = new Map<string, boolean>(), rc = new Map<string, ReturnType<typeof nearestRiver>>();
 const memo = <T>(m: Map<string, T>, i: number, j: number, f: () => T) => { const k = i + ',' + j; let v = m.get(k); if (v === undefined) m.set(k, v = f()); return v; };
 export const terrain = {
+  legacy: map.legacy,
   rivers: map.rivers.map(r => ({ name: r.name, flow: r.flow })),
   buildable: (i: number, j: number) => memo(cache, i, j, () => {
     const c = iso(i, j), x = c.x, y = c.y + HH, a = MAP.buildArea;
-    return x >= a.x0 && x <= a.x1 && y >= a.y0 && y <= a.y1 && RIVERS.every(r => distToPath(x, y, r.path) > r.width / 2 + 40) && !nearHill(x, y, 34);
+    return x >= a.x0 && x <= a.x1 && y >= a.y0 && y <= a.y1 && distToPath(x, y, RAIL) > 44 && RIVERS.every(r => distToPath(x, y, r.path) > r.width / 2 + 40) && !nearHill(x, y, 34);
   }),
   river: (i: number, j: number) => memo(rc, i, j, () => { const c = center({ i, j }); return nearestRiver(c.x, c.y); }),
   onRiver(i: number, j: number) { const c = center({ i, j }), r = this.river(i, j); return r.dist < 32 && c.x > 90 && c.x < W - 90 && c.y > 420; },

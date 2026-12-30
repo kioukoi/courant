@@ -3,9 +3,9 @@ import { Balance, GameEvent, SAVE_VERSION, Sim, State } from './sim';
 import { startDistricts, terrain } from './world';
 
 export type Place = 'plant' | 'substation';
-export type Mode = { t: 'idle' } | { t: 'place'; kind: Place; type: string; i: number; j: number } | { t: 'line'; a: number | null; b: number | null };
+export type Mode = { t: 'idle' } | { t: 'place'; kind: Place; type: string; i: number; j: number; /** ouvrage déjà posé que l'on déplace */ move?: number } | { t: 'line'; a: number | null; b: number | null };
 export interface SaveInfo { slot: string; year: number; pop: number; date: string }
-interface Prefs { sound: boolean; volume: number; music: boolean; musicVol: number; lively: boolean; autoSlow: boolean; debug: boolean; level: string }
+interface Prefs { sound: boolean; volume: number; music: boolean; musicVol: number; lively: boolean; autoSlow: boolean; debug: boolean; level: string; tuto: boolean }
 const KEY = 'courant.save.', SLOTS = ['auto', '1', '2', '3'];
 const store = { get(k: string) { try { return localStorage.getItem(k); } catch { return null; } }, set(k: string, v: string) { try { localStorage.setItem(k, v); return true; } catch { return false; } } };
 
@@ -16,7 +16,7 @@ export class App {
   selected: number | null = null;
   network = false; // vue réseau (écran 5)
   started = false; busy = false; // busy : une fenêtre bloque le temps
-  prefs: Prefs = { sound: true, volume: .7, music: true, musicVol: .55, lively: !matchMedia('(prefers-reduced-motion: reduce)').matches, autoSlow: true, debug: false, level: 'normal' };
+  prefs: Prefs = { sound: true, volume: .7, music: true, musicVol: .55, lively: !matchMedia('(prefers-reduced-motion: reduce)').matches, autoSlow: true, debug: false, level: 'normal', tuto: false };
   acc = 0; private lastSave = 0;
   onEvent: (e: GameEvent) => void = () => {};
   onReset: () => void = () => {};
@@ -52,7 +52,7 @@ export class App {
 
   // ---------- sauvegardes ----------
   save(slot: string) { const s = this.sim.s; if (s.outcome === 'bankrupt') return false; return store.set(KEY + slot, JSON.stringify({ v: SAVE_VERSION, year: this.sim.year, pop: Math.round(this.sim.population), date: new Date().toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }), state: s })); }
-  private raw(slot: string) { try { const x = JSON.parse(store.get(KEY + slot) ?? 'null'); return x && (x.v === SAVE_VERSION || x.v === 2) && x.state?.nodes ? x : null; } catch { return null; } }
+  private raw(slot: string) { try { const x = JSON.parse(store.get(KEY + slot) ?? 'null'); return x && (x.v === SAVE_VERSION || x.v === 3 || x.v === 2) && x.state?.nodes ? x : null; } catch { return null; } }
   saves(): (SaveInfo | { slot: string; empty: true })[] { return SLOTS.map(slot => { const x = this.raw(slot); return x ? { slot, year: x.year, pop: x.pop, date: x.date } : { slot, empty: true as const }; }); }
   load(slot: string) { const x = this.raw(slot); if (!x) return false; this.reset(undefined, x.state); this.started = true; return true; }
 }

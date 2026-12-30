@@ -1,7 +1,7 @@
 // Dessins provisoires générés par code (diorama low-poly). À remplacer par de vrais sprites :
 // il suffira de charger des images portant les mêmes clés de texture.
-import { LIFE_SPRITES } from './lifeart';
-import { MAP, W, H, RIVERS, Pt, spline, distToPath, nearHill, nearestRiver } from './world';
+import { LIFE_SPRITES } from './lifeart'; import { TROUPE_SPRITES } from './troupeart';
+import { MAP, RAIL, W, H, RIVERS, Pt, spline, distToPath, nearHill, nearestRiver } from './world';
 
 export function rng(seed: number) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 type C = CanvasRenderingContext2D;
@@ -239,7 +239,7 @@ function poste(c: C, l: number) {
 export type Tex = { key: string; w: number; h: number; ox: number; oy: number; draw: (c: C) => void };
 const b2 = { w: 270, h: 230, ox: 135, oy: 160 }, tall = { w: 270, h: 310, ox: 135, oy: 240 };
 export const SPRITES: Tex[] = [
-  ...LIFE_SPRITES,
+  ...LIFE_SPRITES, ...TROUPE_SPRITES,
   { key: 'coal', ...b2, draw: c => coal(c, false) }, { key: 'coal_big', ...b2, h: 260, oy: 190, draw: c => coal(c, true) }, { key: 'site', ...b2, draw: site },
   { key: 'mill', ...b2, draw: mill }, { key: 'hydro', w: 400, h: 280, ox: 200, oy: 170, draw: hydro }, { key: 'oil', ...tall, draw: oil }, { key: 'gas', ...tall, draw: gas }, { key: 'nuclear', ...tall, draw: nuclear }, { key: 'wind', ...tall, draw: wind }, { key: 'geo', ...b2, draw: geo }, { key: 'solar', ...b2, draw: solar },
   ...[0, 1, 2].map(l => ({ key: 'poste' + (l + 1), ...b2, draw: (c: C) => poste(c, l) })),
@@ -290,12 +290,12 @@ export function eventArt(fx: string): string {
 export function trees() {
   const r = rng(MAP.seed + 1), out: { x: number; y: number; s: number; k: number }[] = [], starts = MAP.start.districts;
   const tracks = MAP.tracks.map(t => spline(t));
-  const ok = (x: number, y: number) => RIVERS.every(v => distToPath(x, y, v.path) > v.width / 2 + 30) && tracks.every(t => distToPath(x, y, t) > 26) && MAP.fields.every(f => Math.hypot(x - f[0], (y - f[1]) * 2) > 120) && starts.every(d => Math.abs(x - d.x) + Math.abs(y - d.y) * 2 > 150);
-  for (let g = 0; g < 240; g++) { // bosquets
+  const ok = (x: number, y: number) => RIVERS.every(v => distToPath(x, y, v.path) > v.width / 2 + 30) && distToPath(x, y, RAIL) > 40 && tracks.every(t => distToPath(x, y, t) > 26) && MAP.fields.every(f => Math.hypot(x - f[0], (y - f[1]) * 2) > 120) && starts.every(d => Math.abs(x - d.x) + Math.abs(y - d.y) * 2 > 150);
+  for (let g = 0; g < 420; g++) { // bosquets
     const gx = r() * W, gy = 60 + r() * (H - 90), k = r() > .42 ? 0 : 1;
     for (let q = 0; q < 4 + r() * 5; q++) { const x = gx + (r() - .5) * 190, y = gy + (r() - .5) * 100; if (ok(x, y) && !(nearHill(x, y, 16) && !(y < 250))) out.push({ x, y: y < 250 ? Math.min(y, 70) : y, s: .8 + r() * .5, k }); }
   }
-  for (let q = 0; q < 420; q++) { const x = r() * W, y = H - 270 + r() * 280; if (ok(x, y)) out.push({ x, y, s: .95 + r() * .5, k: r() > .25 ? 0 : 1 }); }
+  for (let q = 0; q < 560; q++) { const x = r() * W, y = H - 270 + r() * 280; if (ok(x, y)) out.push({ x, y, s: .95 + r() * .5, k: r() > .25 ? 0 : 1 }); }
   return out;
 }
 
@@ -310,6 +310,8 @@ export function terrainArt(c: C) {
 
   const line = (pts: Pt[], w: number, col: string | CanvasGradient, dy = 0) => { c.beginPath(); pts.forEach((p, k) => k ? c.lineTo(p.x, p.y + dy) : c.moveTo(p.x, p.y + dy)); c.lineWidth = w; c.strokeStyle = col; c.lineJoin = c.lineCap = 'round'; c.stroke(); };
   for (const t of MAP.tracks) { const p = spline(t); line(p, 30, 'rgba(120,105,60,.28)', 2); line(p, 24, '#c7ab7a'); line(p, 13, '#d3ba8b'); }
+  // voie ferrée : ballast, traverses, deux rails
+  { line(RAIL, 34, 'rgba(110,100,70,.3)', 3); line(RAIL, 26, '#a89a84'); line(RAIL, 18, '#988a75'); for (let k = 1; k < RAIL.length; k++) { const a = RAIL[k - 1], b = RAIL[k], n = Math.round(Math.hypot(b.x - a.x, b.y - a.y) / 13); for (let q = 0; q < n; q++) { const x = a.x + (b.x - a.x) * q / n, y = a.y + (b.y - a.y) * q / n; c.strokeStyle = '#6b513b'; c.lineWidth = 3.4; c.beginPath(); c.moveTo(x + 3, y - 9); c.lineTo(x - 3, y + 9); c.stroke(); } } line(RAIL, 2, '#5b5f63', -5); line(RAIL, 2, '#5b5f63', 5); }
   // champs labourés
   for (const [x, y] of MAP.fields) { c.save(); c.translate(x, y); poly(c, [P(-.8, -.6), P(.8, -.6), P(.8, .6), P(-.8, .6)], '#8f7146'); c.lineWidth = 3.5; for (let k = -.52; k < .6; k += .15) { c.strokeStyle = '#93a94f'; c.beginPath(); c.moveTo(...P(-.75, k)); c.lineTo(...P(.75, k)); c.stroke(); } c.restore(); }
 
@@ -322,6 +324,8 @@ export function terrainArt(c: C) {
     for (let q = 0; q < 84; q++) { const p = path[Math.floor(r() * path.length)], sd = r() > .5 ? 1 : -1, x = p.x + (r() - .5) * 40, y = p.y + sd * (w / 2 + 20 + r() * 14), s = 4 + r() * 9; poly(c, [[x - s, y], [x - s * .3, y - s], [x + s * .5, y - s * .7], [x, y + s * .3]], '#b0a595'); poly(c, [[x + s * .5, y - s * .7], [x + s, y], [x, y + s * .3]], '#83796c'); }
   }
 
+  // ponts : la route passe au-dessus de l'eau
+  for (const t of MAP.tracks) { const p = spline(t, 40); for (const R of RIVERS) { let run: Pt[] = []; const end = () => { if (run.length > 2) { c.lineCap = 'butt'; line(run, 40, 'rgba(30,60,70,.35)', 14); line(run, 34, '#8d8272', 5); line(run, 34, '#cfc4ae'); line(run, 24, '#c7ab7a'); line(run, 13, '#d3ba8b'); } run = []; }; for (const q of p) if (distToPath(q.x, q.y, R.path) < R.width / 2 + 22) run.push(q); else end(); end(); } }
   // reliefs : parois à facettes puis plateau
   for (const h of MAP.hills) {
     c.beginPath(); h.pts.forEach((p, k) => k ? c.lineTo(p[0] + 18, p[1] + 10) : c.moveTo(p[0] + 18, p[1] + 10)); c.closePath(); c.fillStyle = 'rgba(70,80,30,.3)'; c.fill();
@@ -339,7 +343,7 @@ export function terrainArt(c: C) {
     c.restore();
   }
   // touffes
-  for (let q = 0; q < 1300; q++) { const x = r() * W, y = r() * H; if (nearestRiver(x, y).dist < 80) continue; c.strokeStyle = 'rgba(96,122,50,.55)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x - 4, y - 5); c.lineTo(x, y); c.lineTo(x + 1, y - 7); c.moveTo(x, y); c.lineTo(x + 5, y - 5); c.stroke(); }
+  for (let q = 0; q < 2300; q++) { const x = r() * W, y = r() * H; if (nearestRiver(x, y).dist < 80) continue; c.strokeStyle = 'rgba(96,122,50,.55)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x - 4, y - 5); c.lineTo(x, y); c.lineTo(x + 1, y - 7); c.moveTo(x, y); c.lineTo(x + 5, y - 5); c.stroke(); }
 }
 /** Sommets des cheminées, relatifs au centre au sol : départ des fumées. */
 export const STACKS: Record<string, [number, number][]> = {

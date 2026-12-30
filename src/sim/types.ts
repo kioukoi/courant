@@ -23,7 +23,7 @@ export interface Balance {
   version: number; levels: Level[]; history: HistoryDef[];
   time: { startYear: number; endYear: number; weeksPerYear: number; ticksPerSecond: number[]; dayNightWeeks: number; windTurnWeeks: number };
   eras: { from: number; label: string; theme: string }[];
-  economy: { currency: string; startBudget: number; kwhPrice: { ref: number; refGrowthPerYear: number; min: number; max: number; step: number }; loadFactor: number; overheadShare: Num; treasuryTax: { freeWeeks: number; ratePerYear: number }; demolishRefund: number; costInflationPerYear: number; modernizeShare: number; bankruptcyDebtWeeks: number; bankruptcyDebtMin: number };
+  economy: { currency: string; startBudget: number; kwhPrice: { ref: number; refGrowthPerYear: number; min: number; max: number; step: number }; loadFactor: number; overheadShare: Num; treasuryTax: { freeWeeks: number; ratePerYear: number }; demolishRefund: number; costInflationPerYear: number; modernizeShare: number; moveShare: number; renewYears: number; bankruptcyDebtWeeks: number; bankruptcyDebtMin: number };
   plants: PlantDef[]; lineTypes: LineType[]; substationTypes: SubType[];
   branches: { id: string; name: string }[]; techs: Tech[]; events: EventDef[]; minWeeksBetween: number;
   network: { reachCells: { direct: number; poste: number; hub: number }; maxCircuits: number; circuitShare: number; lineBuildWeeks: number; maxLines: Record<Kind, number>; overloadWearPerWeek: number; cascadeWeeks: number; recoverPerWeek: number; warnLoad: number };
@@ -46,7 +46,7 @@ export interface Balance {
 /** Place d'un point le long d'un fleuve : r = fleuve, t = 0 en amont, 1 en aval. */
 export interface RiverPos { r: number; t: number; dist: number }
 /** Terrain vu par la simulation : ce qu'on peut bâtir et où passent les fleuves. */
-export interface Terrain { rivers: { name: string; flow: number }[]; buildable(i: number, j: number): boolean; river(i: number, j: number): RiverPos; onRiver(i: number, j: number): boolean }
+export interface Terrain { /** décalage des parties enregistrées avant l'agrandissement de la carte */ legacy?: { i: number; j: number }; rivers: { name: string; flow: number }[]; buildable(i: number, j: number): boolean; river(i: number, j: number): RiverPos; onRiver(i: number, j: number): boolean }
 
 export type Kind = 'plant' | 'district' | 'substation';
 export type Shed = 'none' | 'auto' | 'player';
@@ -74,7 +74,7 @@ export interface Report extends YearStats { year: number; pop: number; sat: numb
 export type EvType = 'goal' | 'rank' | 'streak' | 'streakEnd' | 'built' | 'town' | 'warn' | 'deficit' | 'blackout' | 'restored' | 'reconnected' | 'era' | 'unlock' | 'weather' | 'weatherEnd' | 'break' | 'repaired' | 'scram' | 'meltdown' | 'fraudClue' | 'fraudFound' | 'fraudNone' | 'crisis' | 'crisisWon' | 'crisisLost' | 'report' | 'bankrupt' | 'final' | 'info' | 'tech';
 export interface GameEvent { tick: number; type: EvType; node?: number; ref?: string; text: string }
 export interface State {
-  v: number; level: string; past: string[]; lastTown: number; seed: number; tick: number; budget: number; tariff: number; devFund: number; rp: number; rdShare: number; techs: string[]; autoRepair: boolean;
+  v: number; level: string; past: string[]; lastTown: number; seed: number; tick: number; budget: number; tariff: number; devFund: number; rp: number; rdShare: number; techs: string[]; autoRepair: boolean; /** modernise seul les ouvrages âgés */ autoRenew?: boolean;
   nextId: number; nameIdx: number; nodes: GNode[]; lines: GLine[]; nets: Net[]; blackouts: number;
   weather: Weather | null; pending: string | null; lastEvent: number; lastCrisis: number; lastBurn?: number; rivers: { q: number; noise: number }[]; wind: number; sun: number;
   thieves: Thief[]; agents: Agent[]; crisis: Crisis | null;
@@ -82,4 +82,8 @@ export interface State {
   play: Play;
   year: YearStats; reports: Report[]; outcome: 'playing' | 'bankrupt' | 'finished'; done: boolean;
 }
+/** Entretien par groupe : quoi faire, sur quels ouvrages, à quel prix. */
+export type CareAct = 'repair' | 'renew' | 'boost';
+export interface CareGroup { id: string; kind: 'all' | 'line' | 'substation' | 'plant'; name: string; count: number; cond: number; age: number; broken: number; old: number; hot: number }
+export interface CarePlan { act: CareAct; todo: number; cost: number; can: number; canCost: number; ids: number[] }
 export type Result = { ok: true; id: number; cost: number } | { ok: false; reason: string };

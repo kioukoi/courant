@@ -1,9 +1,9 @@
 // Simulation pure : aucune dépendance au rendu, état 100 % sérialisable, hasard reproductible.
-import { Agent, BoosterDef, Goal, LogEntry, MissionDef, Play, Asset, Balance, Choice, EventDef, EvType, GameEvent, GLine, GNode, HistoryDef, Kind, Level, LineType, Net, NetStatus, Num, PlantDef, Report, Result, Shed, State, SubType, Tech, Terrain, YearStats } from './types';
+import { Agent, CareAct, CareGroup, CarePlan, BoosterDef, Goal, LogEntry, MissionDef, Play, Asset, Balance, Choice, EventDef, EvType, GameEvent, GLine, GNode, HistoryDef, Kind, Level, LineType, Net, NetStatus, Num, PlantDef, Report, Result, Shed, State, SubType, Tech, Terrain, YearStats } from './types';
 import { solveFlows } from './grid';
 export * from './types';
 const HOURS = 168;
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 /** Valeur d'un nombre éventuellement donné sous forme [[année, valeur], ...]. */
 export function num(v: Num, y: number): number {
@@ -33,7 +33,9 @@ export class Sim {
   }
   /** Parties d'avant la carte élargie : une seule sorte de ligne, crises historiques passées déjà vécues. */
   private migrate() {
-    const s = this.s; if (s.v >= 3) return; const old: Record<string, number> = { bt: 12, mt: 45, ht: 160, tht: 1100 };
+    const s = this.s, o = this.terrain.legacy;
+    if (s.v < 4) { if (o) for (const n of s.nodes) { n.i += o.i; n.j += o.j; } while (s.rivers.length < this.terrain.rivers.length) s.rivers.push({ q: this.terrain.rivers[s.rivers.length].flow, noise: 0 }); if (s.v === 3) s.v = SAVE_VERSION; }
+    if (s.v >= 3) return; const old: Record<string, number> = { bt: 12, mt: 45, ht: 160, tht: 1100 };
     s.techs = s.techs.map(t => t === 'lignes_bt' ? 'lignes_hta' : t); s.level = 'normal'; s.lastTown = s.tick; this.effects();
     for (const l of s.lines) { l.n = clamp(Math.ceil((old[l.type] ?? 12) / this.circuitMW), 1, this.b.network.maxCircuits); l.type = this.b.lineTypes[0].id; }
     s.past = this.b.history.filter(h => h.year + h.month / 12 < this.yearFloat).map(h => h.id); s.v = SAVE_VERSION;
@@ -116,9 +118,9 @@ export class Sim {
   get nextMilestone() { return this.b.milestones.find(m => m.year > this.year) ?? null; }
 
   // ---------- construction ----------
-  canPlace(i: number, j: number, type = 'land'): string | null {
+  canPlace(i: number, j: number, type = 'land', self = -1): string | null {
     const def = this.b.plants.find(p => p.id === type), river = def?.site === 'river';
-    if (this.s.nodes.some(n => Math.abs(n.i - i) < 2 && Math.abs(n.j - j) < 2)) return 'Emplacement occupé';
+    if (this.s.nodes.some(n => n.id !== self && Math.abs(n.i - i) < 2 && Math.abs(n.j - j) < 2)) return 'Emplacement occupé';
     if (river) return this.terrain.onRiver(i, j) ? null : 'À poser sur un fleuve';
     for (let a = 0; a < 2; a++) for (let c = 0; c < 2; c++) if (!this.terrain.buildable(i + a, j + c)) return 'Terrain non constructible';
     if (def?.nearWaterPx && this.terrain.river(i, j).dist > def.nearWaterPx) return 'Trop loin du fleuve';
@@ -180,6 +182,59 @@ export class Sim {
     const u = this.upgradeOf(id, smart), x = this.line(id) ?? this.node(id); if (!u || !x) return { ok: false, reason: 'Rien à améliorer' };
     if (this.s.budget < u.cost) return { ok: false, reason: 'Budget insuffisant' };
     this.spend(u.cost); x.type = u.type; if ('a' in x) x.n = u.n; x.cost += u.cost; this.renew(x); this.tally('upgrade'); if (!smart) this.note('chantier', `Renfort : ${this.nameOf(x)}`, this.fmt(-u.cost)); this.changed(); return { ok: true, id, cost: u.cost };
+  }
+  // ---------- déplacement ----------
+  /** Prix pour déplacer un ouvrage : gratuit tant qu'il est en chantier. Les lignes rallongées se paient au mètre. */
+  moveCost(id: number, i: number, j: number) {
+    const n = this.node(id); if (!n) return 0; const to = { ...n, i, j }; let c = this.ready(n) ? this.price0(n) * this.b.economy.moveShare : 0;
+    for (const l of this.linesOf(id)) { const o = this.node(l.a === id ? l.b : l.a)!, len = this.lineLength(to, o); if (len > l.len + .01) c += Math.max(0, this.lineCost(len, l.type) - this.lineCost(l.len, l.type)) * (1 + (l.n - 1) * this.b.network.circuitShare); }
+    return this.round(c);
+  }
+  /** Raison d'un refus, ou null si l'ouvrage peut aller en (i, j) sans perdre de ligne. */
+  canMove(id: number, i: number, j: number): string | null {
+    const n = this.node(id); if (!n || n.kind === 'district') return 'Un quartier ne se déplace pas'; if (n.broken) return 'Répare-le avant de le déplacer'; if (this.s.crisis) return 'Impossible pendant une crise';
+    const why = this.canPlace(i, j, n.type, id); if (why) return why; const to = { ...n, i, j };
+    for (const l of this.linesOf(id)) { const o = this.node(l.a === id ? l.b : l.a)!; if (this.lineLength(to, o) > this.reach(n, o)) return `Trop loin de ${o.name}, sa ligne ne suivrait plus`; }
+    return null;
+  }
+  move(id: number, i: number, j: number): Result {
+    const n = this.node(id), why = this.canMove(id, i, j); if (!n || why) return { ok: false, reason: why ?? 'Impossible' }; if (n.i === i && n.j === j) return { ok: false, reason: 'Choisis un autre endroit' };
+    const cost = this.moveCost(id, i, j); if (this.s.budget < cost) return { ok: false, reason: 'Budget insuffisant' };
+    this.spend(cost); n.i = i; n.j = j; for (const l of this.linesOf(id)) l.len = this.lineLength(this.node(l.a)!, this.node(l.b)!);
+    this.note('chantier', `Déplacement : ${n.name}`, cost ? this.fmt(-cost) : 'Gratuit pendant le chantier'); this.changed(); return { ok: true, id, cost };
+  }
+
+  // ---------- entretien par groupe ----------
+  private assets(): (GLine | GNode)[] { return [...this.s.lines, ...this.s.nodes.filter(n => n.kind !== 'district')]; }
+  private groupOf(x: GLine | GNode) { return 'a' in x ? 'line' : x.kind === 'substation' ? 'substation' : 'plant:' + x.type; }
+  private isOld(x: Asset) { return this.ready(x) && !x.broken && (this.age(x) >= this.b.economy.renewYears || x.cond < .7); }
+  private isHot(x: GLine | GNode) { return this.ready(x) && !x.broken && x.load > .8 && !('kind' in x && x.kind === 'plant'); }
+  /** Groupes d'ouvrages présents sur la carte, du plus général au plus précis. */
+  get careGroups(): CareGroup[] {
+    const A = this.assets(), mk = (id: string, kind: CareGroup['kind'], name: string, L: (GLine | GNode)[]): CareGroup => ({ id, kind, name, count: L.length, cond: L.reduce((a, x) => a + (x.broken ? 0 : x.cond), 0) / (L.length || 1), age: L.reduce((a, x) => a + this.age(x), 0) / (L.length || 1), broken: L.filter(x => x.broken).length, old: L.filter(x => this.isOld(x)).length, hot: L.filter(x => this.isHot(x)).length });
+    const by = (g: string) => A.filter(x => this.groupOf(x) === g), out = [mk('all', 'all', 'Tout le réseau', A), mk('line', 'line', 'Lignes HTA', by('line')), mk('substation', 'substation', 'Postes sources', by('substation'))];
+    for (const p of this.b.plants) { const L = by('plant:' + p.id); if (L.length) out.push(mk('plant:' + p.id, 'plant', p.name, L)); }
+    return out.filter(g => g.count > 0);
+  }
+  /** Ce que coûterait une commande sur un groupe, et ce que la caisse permet, en commençant par le plus urgent. all = même les ouvrages récents ou peu chargés. */
+  carePlan(group: string, act: CareAct, all = false): CarePlan {
+    const L = this.assets().filter(x => group === 'all' || this.groupOf(x) === group), F = this.b.failures; let list: { x: GLine | GNode; c: number; k: number }[] = [];
+    if (act === 'repair') list = L.filter(x => x.broken && !x.repair).map(x => ({ x, c: this.round(this.repairCost(x) * (1 + F.rushMarkup)), k: 'a' in x ? 1 : 2 }));
+    else if (act === 'renew') list = L.filter(x => !x.broken && this.ready(x) && (all ? this.age(x) >= 1 || x.cond < 1 : this.isOld(x))).map(x => ({ x, c: this.modernizeCost(x.id), k: this.age(x) + (1 - x.cond) * 60 }));
+    else for (const x of L) { if (!this.ready(x) || x.broken || !(all || this.isHot(x))) continue; const u = this.upgradeOf(x.id, true); if (u) list.push({ x, c: u.cost, k: x.load }); }
+    list.sort((a, b) => b.k - a.k); let left = this.s.budget, canCost = 0; const ids: number[] = []; for (const q of list) if (q.c <= left) { left -= q.c; canCost += q.c; ids.push(q.x.id); }
+    return { act, todo: list.length, cost: list.reduce((a, q) => a + q.c, 0), can: ids.length, canCost, ids };
+  }
+  care(group: string, act: CareAct, all = false): Result {
+    const p = this.carePlan(group, act, all), name = this.careGroups.find(g => g.id === group)?.name ?? ''; if (!p.todo) return { ok: false, reason: act === 'repair' ? 'Aucune panne dans ce groupe' : 'Rien à faire dans ce groupe' }; if (!p.can) return { ok: false, reason: 'Budget insuffisant' };
+    const b0 = this.s.budget;
+    for (const id of p.ids) { const x = (this.line(id) ?? this.node(id))!; if (act === 'repair') { const c = this.round(this.repairCost(x) * (1 + this.b.failures.rushMarkup)); this.spend(c); x.repair = 'a' in x ? 1 : 2; } else if (act === 'renew') { this.spend(this.modernizeCost(id)); this.renew(x); } else this.upgrade(id, true); }
+    this.note('chantier', `${{ repair: 'Réparation', renew: 'Modernisation', boost: 'Renfort' }[act]} : ${name}, ${p.can} ouvrage${p.can > 1 ? 's' : ''}`, this.fmt(this.s.budget - b0)); this.changed(); return { ok: true, id: p.can, cost: b0 - this.s.budget };
+  }
+  /** Modernisation automatique : un ouvrage âgé à la fois, sans jamais entamer plus d'un dixième de la caisse. */
+  private autoCare() {
+    if (!this.s.autoRenew || this.s.tick % 4) return; const x = this.assets().filter(q => this.isOld(q)).sort((a, b) => this.age(b) - this.age(a))[0]; if (!x) return;
+    const c = this.round(this.modernizeCost(x.id) * (1 + this.b.failures.autoRepairMarkup)); if (c < this.s.budget * .1) { this.spend(c); this.renew(x); this.changed(); }
   }
   /** Tout ce qui ne va pas sur le réseau, et le prix pour le remettre d'aplomb d'un coup. */
   get trouble() {
@@ -287,7 +342,7 @@ export class Sim {
     }
     for (const n of s.nodes) if (n.readyTick === s.tick) { this.version++; if (n.kind === 'district') this.emit('town', `${n.name} vient de naître, ses habitants attendent le courant`, n.id); else this.emit('built', `${n.name} : mise en service`, n.id); }
     for (const l of s.lines) if (l.readyTick === s.tick) this.version++;
-    this.weatherTick(); this.repairs(); this.wearAndTear(); this.solve(true); this.money(); this.people(); this.towns(); this.fraudTick(); this.playTick();
+    this.weatherTick(); this.repairs(); this.autoCare(); this.wearAndTear(); this.solve(true); this.money(); this.people(); this.towns(); this.fraudTick(); this.playTick();
     if (s.budget < this.debtLimit) { s.outcome = 'bankrupt'; this.emit('bankrupt', 'Faillite'); }
   }
   private weatherTick() {
@@ -345,7 +400,7 @@ export class Sim {
   }
   private repairs() {
     const all: (GLine | GNode)[] = [...this.s.nodes, ...this.s.lines];
-    for (const x of all) if (x.repair > 0 && --x.repair === 0) { x.broken = false; x.fire = false; x.cond = Math.max(x.cond, .7); this.version++; this.emit('repaired', `${this.nameOf(x)} : réparé`, 'a' in x ? x.a : x.id); }
+    for (const x of all) if (x.repair > 0 && --x.repair === 0) { x.broken = false; x.fire = false; x.cond = Math.max(x.cond, .7); this.version++; this.emit('repaired', `${this.nameOf(x)} : réparé`, 'a' in x ? x.a : x.id, String(x.id)); }
     if (this.s.autoRepair) for (const x of all) if (x.broken && !x.repair && this.teamsBusy < this.teams) {
       // brûlé par une surcharge : on remet plus gros, sinon la même ligne rebrûle
       const u = x.weak ? this.upgradeOf(x.id, true) : null; if (u && u.cost < this.s.budget * .3) this.upgrade(x.id, true); else this.repair(x.id, true);

@@ -1,5 +1,16 @@
 # Mises à jour de COURANT
 
+## Version 1.3.0
+
+*mercredi 30 décembre 2026 à 21:43, heure de Paris*
+
+- Bouton « Entretien » : réparer, moderniser ou renforcer tout le réseau, ou un seul type d'ouvrage, avec le prix total avant de valider
+- Réparation et modernisation automatiques, à activer dans Entretien
+- Bouton « Déplacer » sur les centrales et les postes : leurs lignes suivent
+- Carte deux fois plus grande, avec un troisième fleuve et une voie ferrée ; les anciennes parties sont conservées
+- 134 animations selon l'époque, la saison, l'heure et la météo, à retrouver dans le Carnet des animations
+- Tuto d'une minute pour la première partie, que l'on peut passer et revoir dans les Options
+
 ## Version 1.2.0
 
 *mercredi 30 décembre 2026 à 21:01, heure de Paris*

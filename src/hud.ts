@@ -4,7 +4,7 @@ import { App, Mode, Place } from './app';
 import { readBalance } from './data';
 import { MapView } from './scene';
 import { Sound } from './audio';
-import { GameEvent, GNode, Result } from './sim';
+import { CareAct, GameEvent, GNode, Result } from './sim';
 import { H, MAP, W, anchorAt, center } from './world';
 import { ICONS, ic } from './icons';
 import * as S from './screens';
@@ -33,6 +33,8 @@ export class Hud {
       <div id="floats" aria-hidden="true"></div>
       <button id="goal" data-act="goal" hidden><span class="gi"></span><span class="gt"><b data-v="gText"></b><i class="bar"><i data-w="gW"></i></i><small data-v="gSub"></small></span></button>
       <button id="news" data-act="news" hidden></button>
+      <button id="care" data-act="open" data-arg="entretien" hidden>${ic(ds.icons.repair)}<span>Entretien</span><i hidden></i></button>
+      <div id="tring" aria-hidden="true" hidden></div><div id="tuto" role="status" aria-live="polite" hidden></div>
       <div id="mini"><canvas aria-label="Mini-carte, toucher pour se déplacer"></canvas></div>
       <div id="foot">
         <div id="row"><button class="rnd" data-act="options" aria-label="Options">${ic('ic_gear')}</button><div id="skychip" role="img"><span id="sunic"></span><span id="windic">${ic('ic_arrow')}</span><b data-v="wind"></b></div><div id="speed" role="group" aria-label="Vitesse">${['pause', 'play', 'fast', 'faster'].map((k, n) => `<button data-act="speed" data-arg="${n}" aria-label="${n ? 'Vitesse x' + n : 'Pause'}">${ic('ic_' + k)}</button>`).join('')}</div></div>
@@ -51,8 +53,8 @@ export class Hud {
       mc.addEventListener('pointerdown', e => { mc.setPointerCapture(e.pointerId); go(e); }); mc.addEventListener('pointermove', e => { if (mc.hasPointerCapture(e.pointerId)) go(e); }); }
     const fit = () => { root.classList.toggle('wide', root.clientWidth > root.clientHeight * .9 && root.clientWidth >= 620); root.classList.toggle('lowh', root.clientHeight < 500); }; fit(); new ResizeObserver(fit).observe(root);
     map.onTap = (x, y) => this.tap(x, y); map.onLightning = () => this.sound.play('thunder');
-    map.onMoment = (k, x, y, n) => { const snd = { born: '', opened: 'power', evolved: 'evolve', gone: 'collapse', strung: '', lit: 'line' }[k]; if (snd && app.speed < 3) this.sound.play(snd); if (k === 'evolved' && n) this.float(x, y - 110, n.kind === 'district' ? `Le quartier grandit : ${n.name}` : `Ouvrage renforcé : ${n.name}`, 'up'); };
-    app.onEvent = e => this.event(e); app.onReset = () => { this.back = null; this.close(); this.newsQ = []; this.showNews(); this.tech = null; this.huntState = null; this.setModal(''); this.q('#toast').hidden = true; };
+    map.onMoment = (k, x, y, n) => { const snd = { born: '', opened: 'power', evolved: 'evolve', gone: 'collapse', strung: '', lit: 'line', moved: 'build', first: 'power' }[k]; if (snd && app.speed < 3) this.sound.play(snd); if (k === 'evolved' && n) this.float(x, y - 110, n.kind === 'district' ? `Le quartier grandit : ${n.name}` : `Ouvrage renforcé : ${n.name}`, 'up'); if (k === 'first' && n) this.float(x, y - 120, `${n.name} a le courant`, 'up'); };
+    app.onEvent = e => this.event(e); app.onReset = () => { this.back = null; this.close(); this.newsQ = []; this.showNews(); this.tech = null; this.huntState = null; this.setModal(''); this.q('#toast').hidden = true; this.tuto = -1; };
     addEventListener('keydown', e => { if ((e.target as HTMLElement).tagName === 'INPUT') return; const k = e.key.toLowerCase(); if (k === 'd') this.act('debug', ''); else if (k === 'escape') { this.act('cancel', ''); this.close(); } else if (app.started && !app.busy && k === ' ') { e.preventDefault(); app.togglePause(); } else if (app.started && !app.busy && '123'.includes(k)) app.setSpeed(+k); else if (app.started && !app.busy) { const d = ({ arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] } as Record<string, number[]>)[k]; if (d) map.focusAt(map.cam.x + d[0] * 90 / map.cam.z, map.cam.y + d[1] * 90 / map.cam.z); else if (k === '+' || k === '=' || k === '-') { map.cam.z *= k === '-' ? .85 : 1.18; map.clamp(); } } });
     this.setModal('title');
   }
@@ -70,7 +72,7 @@ export class Hud {
   private guarded(b: HTMLElement, key = false) { return this.guardEnd > 0 && !!b.closest('#modal,#crisis,#sheet') && (performance.now() < this.guardEnd || (!key && this.downAt < this.guardEnd)); }
   /** Mémorise ce que le joueur faisait avant l'événement, pour y revenir ensuite. */
   private park() { const { app } = this; if (!this.back && (this.sheet || app.mode.t !== 'idle')) this.back = { sheet: this.sheet?.name === 'hunt' ? null : this.sheet, tab: this.tab, mode: app.mode, network: app.network }; this.close(); app.mode = { t: 'idle' }; }
-  private unpark() { const b = this.back, { app } = this; this.back = null; if (!b || app.sim.s.crisis || app.sim.s.pending || app.sim.s.outcome !== 'playing') return; app.network = b.network; this.tab = b.tab; if (b.sheet) this.open(b.sheet.name, b.sheet.arg); const m = b.mode, ok = (id: number | null) => id === null || !!app.sim.node(id); if (m.t === 'place' || (m.t === 'line' && ok(m.a) && ok(m.b))) { app.mode = m; this.toast('Tu peux reprendre ton chantier'); } }
+  private unpark() { const b = this.back, { app } = this; this.back = null; if (!b || app.sim.s.crisis || app.sim.s.pending || app.sim.s.outcome !== 'playing') return; app.network = b.network; this.tab = b.tab; if (b.sheet) this.open(b.sheet.name, b.sheet.arg); const m = b.mode, ok = (id: number | null) => id === null || !!app.sim.node(id); if ((m.t === 'place' && ok(m.move ?? null)) || (m.t === 'line' && ok(m.a) && ok(m.b))) { app.mode = m; this.toast('Tu peux reprendre ton chantier'); } }
   /** Texte qui s'élève au-dessus de la carte. */
   float(x: number, y: number, text: string, cls = '') { const el = document.createElement('div'), p = this.map.toScreen(x, y); if (p.x < -40 || p.x > this.map.vw + 40 || p.y < 0 || p.y > this.map.vh) return; el.className = 'float ' + cls; el.textContent = text; el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; const box = this.q('#floats'); if (box.childElementCount > 5) box.firstElementChild!.remove(); box.append(el); setTimeout(() => el.remove(), 1700); }
   /** Pièces qui volent d'un bouton vers la caisse. */
@@ -79,7 +81,7 @@ export class Hud {
   private claim(id: number, from?: DOMRect) {
     const { app } = this, g = app.sim.s.play.goals.find(x => x.id === id); if (!g?.done) return; const el = from ?? this.q('#goal').getBoundingClientRect(), r = app.sim.claim(id); if (!r) return;
     this.sound.play('coins'); this.vibrate([20, 30, 40]); this.flyCoins(el); this.toast(`+${money(app.balance, r.money)}${r.rp ? ` et +${r.rp} point de recherche` : ''}`); this.sheetKey = '';
-    if (r.booster) setTimeout(() => { this.sound.play('win'); this.map.life.fireworks(6); this.news('rank:' + r.rank + ':' + r.booster!.id); }, 700);
+    if (r.booster) setTimeout(() => { this.sound.play('win'); this.map.life.fireworks(6); this.map.life.parade(); this.news('rank:' + r.rank + ':' + r.booster!.id); }, 700);
   }
   /** Carte « Nouveau » : visible quelques secondes, sans bloquer le jeu. */
   news(id: string) { if (!this.newsQ.includes(id)) this.newsQ.push(id); if (this.newsQ.length > 4) this.newsQ.shift(); if (this.newsQ.length === 1) this.showNews(); }
@@ -91,6 +93,61 @@ export class Hud {
   vibrate(p: number | number[]) { try { navigator.vibrate?.(p); } catch { /* non pris en charge */ } }
   private try_(r: Result, ok = '', sound = 'coin') { if (r.ok) { this.sound.play(sound); if (ok) this.toast(ok); } else { this.sound.play('bad'); this.toast(r.reason, true); } this.sheetKey = this.panelKey = ''; return r.ok; }
 
+  // ---------- entretien par groupe ----------
+  /** Faux : seulement les ouvrages usés ou chargés. Vrai : tout le groupe. */
+  careAll = false;
+  private askCare(arg: string) {
+    const [g, act] = arg.split('|') as [string, CareAct], { app } = this, sim = app.sim, p = sim.carePlan(g, act, this.careAll), name = sim.careGroups.find(x => x.id === g)?.name ?? '', V = { repair: 'Réparer', renew: 'Moderniser', boost: 'Renforcer' }[act];
+    if (!p.can) { this.sound.play('bad'); this.toast(p.todo ? 'Budget insuffisant' : 'Rien à faire dans ce groupe', true); return; }
+    const first = { repair: '', renew: ', les plus usés d\'abord', boost: ', les plus chargés d\'abord' }[act];
+    this.setModal('ask', { title: `${V} : ${name}`, text: `${p.can < p.todo ? `Ta caisse permet ${p.can} ouvrage${p.can > 1 ? 's' : ''} sur ${p.todo}${first}` : `${p.can} ouvrage${p.can > 1 ? 's' : ''}`}. Il te restera ${money(app.balance, sim.s.budget - p.canCost)}.`, yes: `${V}, ${money(app.balance, p.canCost)}`, act: 'care!', arg });
+  }
+  private doCare(arg: string) {
+    const [g, act] = arg.split('|') as [string, CareAct], sim = this.app.sim, ids = sim.carePlan(g, act, this.careAll).ids; this.setModal(''); const r = sim.care(g, act, this.careAll);
+    if (this.try_(r, r.ok ? `${r.id} ouvrage${r.id > 1 ? 's' : ''} ${{ repair: 'en réparation', renew: 'remis à neuf', boost: 'renforcés' }[act]}` : '', 'build')) { this.vibrate(30); if (act !== 'repair') ids.slice(0, 26).forEach((id, k) => this.shine(id, k * .07)); }
+  }
+  private shine(id: number, delay = 0) { const n = this.app.sim.node(id), p = n ? center(n) : this.map.mid(id); if (p) this.map.life.renewed(p, delay); }
+
+  // ---------- tuto de première partie ----------
+  /** -1 : éteint. 0 : on construit et on relie. 1 à 3 : visite des boutons. */
+  tuto = -1; private tutoAt: { sel?: string; n?: GNode } = {};
+  private tutoEnd(done: boolean) { this.tuto = -1; this.app.prefs.tuto = true; this.app.savePrefs(); this.q('#tuto').hidden = this.q('#tring').hidden = true; if (this.app.started && !this.app.speed && this.app.sim.s.lines.length) this.app.setSpeed(1); if (done) { this.sound.play('win'); this.map.life.fireworks(5); } this.toast(done ? 'À toi de jouer. Bonne chance !' : 'Tuto passé. Tu le retrouves à chaque nouvelle partie.'); }
+  /** L'étape se déduit de l'état du jeu : le joueur peut prendre un autre chemin sans casser le tuto. */
+  private tutoStep(): { k: number; text: string; sel?: string; n?: GNode; next?: string } {
+    const { app } = this, sim = app.sim, s = sim.s, m = app.mode, mill = s.nodes.find(n => n.kind === 'plant'), sh = this.sheet?.name;
+    if (this.tuto === 0 && s.lines.length && sim.totals.served > 0) { this.tuto = 1; this.close(); app.setSpeed(0); this.sound.play('win'); }
+    if (this.tuto === 1) return { k: 6, text: 'Bravo, la ville s\'éclaire ! Ici, tes missions : réussis-les pour gagner de l\'argent.', sel: '#goal', next: 'Suivant' };
+    if (this.tuto === 2) return { k: 7, text: 'Entretien répare, modernise et renforce ton réseau par groupe, en un appui.', sel: '#care', next: 'Suivant' };
+    if (this.tuto === 3) return { k: 8, text: 'Recherche débloque de nouvelles centrales. Le bouton brille quand une nouveauté t\'attend.', sel: '#nav [data-arg=recherche]', next: 'Jouer' };
+    if (!mill) {
+      if (m.t === 'place') return { k: 3, text: 'Fais glisser le moulin le long du fleuve si tu veux, puis touche Bâtir.', sel: '#tool [data-act=confirm]' };
+      if (sh === 'production') return { k: 2, text: 'Voici ta première centrale, le moulin. Touche Construire.', sel: '#sheet [data-act=build]' };
+      return { k: 1, text: 'Valbourg attend le courant. Ouvre Production pour choisir une centrale.', sel: '#nav [data-arg=production]' };
+    }
+    if (!s.lines.length) {
+      if (m.t === 'line' && m.a !== null && m.b !== null) return { k: 4, text: 'Touche Relier pour tirer la ligne.', sel: '#tool [data-act=confirm]' };
+      const from = m.t === 'line' && m.a !== null ? sim.node(m.a) : null, to = from && (from.kind === 'district' ? mill : [...sim.districts].sort((a, b) => sim.lineLength(from, a) - sim.lineLength(from, b)).find(d => sim.checkLine(from.id, d.id).ok));
+      if (from) return to ? { k: 4, text: `Relie-le à ${to.name} : touche le bâtiment entouré.`, n: to } : { k: 4, text: 'Trop loin d\'un quartier. Touche Plus tard, puis le moulin, et Déplacer : c\'est gratuit pendant le chantier.', sel: '#tool [data-act=cancel]' };
+      if (sh === 'node' && this.sheet!.arg === mill.id) return { k: 4, text: 'Touche Raccorder pour tirer une ligne.', sel: '#sheet [data-act=line]' };
+      if (m.t === 'line') return { k: 4, text: 'Touche ton moulin pour commencer la ligne.', n: mill };
+      if (m.t === 'place') return { k: 4, text: 'Choisis sa nouvelle place, puis valide.', sel: '#tool [data-act=confirm]' };
+      return { k: 4, text: 'Il reste à relier la centrale. Touche ton moulin.', n: mill };
+    }
+    if (!app.speed) return { k: 5, text: 'Lance le temps : les ouvriers se mettent au travail.', sel: '#speed [data-arg="1"]' };
+    return { k: 5, text: 'Les ouvriers travaillent. Tu peux accélérer, le courant arrive bientôt.', sel: app.speed < 3 ? '#speed [data-arg="3"]' : undefined };
+  }
+  private tutoDraw() {
+    const el = this.q('#tuto'), on = this.tuto >= 0 && this.app.started && !this.modalName && !this.app.sim.s.crisis; el.hidden = !on; if (!on) { this.q('#tring').hidden = true; return; }
+    const t = this.tutoStep(), key = `${t.k}|${t.text}`; this.tutoAt = { sel: t.sel, n: t.n };
+    if (el.dataset.h !== key) { el.dataset.h = key; el.innerHTML = `<div class="tp">${Array.from({ length: 8 }, (_, k) => `<i class="${k < t.k ? 'on' : ''}"></i>`).join('')}</div><p>${esc(t.text)}</p><div class="tb"><button class="sm" data-act="tutoskip">Passer le tuto</button>${t.next ? `<button class="cta" data-act="tutonext">${t.next}</button>` : ''}</div>`; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); if (t.n) this.map.focus(t.n); if (t.sel) this.q(t.sel)?.scrollIntoView?.({ block: 'nearest' }); }
+  }
+  /** Le cercle suit sa cible, bouton ou bâtiment. */
+  private tutoRing() {
+    const r = this.q('#tring'); if (this.tuto < 0 || this.q('#tuto').hidden) return; const { sel, n } = this.tutoAt, R = this.root.getBoundingClientRect(); let x = 0, y = 0, w = 0, h = 0;
+    if (sel) { const b = this.q(sel)?.getBoundingClientRect(); if (b) { x = b.left - R.left - 5; y = b.top - R.top - 5; w = b.width + 10; h = b.height + 10; if (b.width < 2) w = 0; } } else if (n) { const c = center(n), p = this.map.toScreen(c.x, c.y - 20), z = this.map.cam.z; w = 250 * z; h = 190 * z; x = p.x - w / 2; y = p.y - h / 2; }
+    r.hidden = !w; if (w) { r.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; r.style.width = w.toFixed(1) + 'px'; r.style.height = h.toFixed(1) + 'px'; r.classList.toggle('round', !!n); }
+  }
+
   // ---------- actions ----------
   act(a: string, arg: string) {
     const { app } = this, sim = app.sim, id = +arg;
@@ -100,6 +157,13 @@ export class Hud {
       case 'swap': sim.swapGoal(id); this.sheetKey = ''; break;
       case 'booster': { const d = app.balance.missions.boosters.find(x => x.id === arg); if (this.try_(sim.useBooster(arg), d ? `${d.name} : c'est parti` : '', 'boost')) { this.vibrate(40); if (d?.satisfaction) this.map.life.fireworks(9); this.close(); } break; }
       case 'news': { const [k, v] = (this.newsQ.shift() ?? '').split(':'); this.showNews(); if (k === 'f') this.open('fraude'); else if (k === 'rank') this.open('missions'); else if (k) { app.network = false; this.tab = k === 's' ? 'net' : 'prod'; this.filter = 'tout'; this.open('production'); this.hot = v; } break; }
+      case 'care': this.askCare(arg); break; case 'care!': this.doCare(arg); break;
+      case 'careall': this.careAll = arg === '1'; this.sheetKey = ''; break;
+      case 'autorenew': sim.s.autoRenew = !sim.s.autoRenew; this.sheetKey = ''; break;
+      case 'move': { const n = sim.node(id); if (!n || n.kind === 'district') break; this.close(); app.network = false; app.mode = { t: 'place', kind: n.kind, type: n.type, i: n.i, j: n.j, move: id }; this.map.focus(n); break; }
+      case 'tuto': this.setModal(''); this.tuto = 0; break; case 'tutoskip': this.tutoEnd(false); break; case 'tutonext': if (this.tuto >= 3) this.tutoEnd(true); else this.tuto++; break;
+      case 'notuto': app.prefs.tuto = true; app.savePrefs(); this.setModal(''); break;
+      case 'carnet': this.setModal('carnet'); break;
       case 'versions': this.setModal('versions', { from: arg }); break;
       case 'journal': this.open('journal'); break;
       case 'music': app.prefs.music = !app.prefs.music; app.savePrefs(); this.sound.volume(); this.sheetKey = ''; break;
@@ -124,8 +188,8 @@ export class Hud {
       case 'tariff': sim.setTariff(id); break; case 'rd': sim.setRd(id); break;
       case 'auto': sim.s.autoRepair = !sim.s.autoRepair; this.sheetKey = ''; break;
       case 'fixall': if (this.try_(sim.fixAll(), 'Équipes en route, réseau remis en état', 'build')) { this.vibrate(30); this.close(); } break;
-      case 'upgrade': this.try_(sim.upgrade(id), 'Ouvrage renforcé', 'build'); break;
-      case 'modernize': this.try_(sim.modernize(id), 'Remis à neuf', 'build'); break;
+      case 'upgrade': if (this.try_(sim.upgrade(id), 'Ouvrage renforcé', 'build')) this.shine(id); break;
+      case 'modernize': if (this.try_(sim.modernize(id), 'Remis à neuf', 'build')) this.shine(id); break;
       case 'repair': this.try_(sim.repair(id), 'Équipe envoyée', 'build'); break;
       case 'release': this.try_(sim.releaseWater(id), 'Vannes ouvertes'); break;
       case 'tower': this.try_(sim.addTower(id), 'Tour construite', 'build'); break;
@@ -141,7 +205,7 @@ export class Hud {
       case 'hire': this.try_(sim.hireAgent(), 'Nouvel agent recruté'); break;
       case 'hunt': this.huntState = S.newHunt(app, id); this.open('hunt', id); app.busy = true; break;
       case 'probe': this.probe(id); break;
-      case 'huntend': this.huntState = null; app.busy = false; this.open('fraude'); break;
+      case 'huntend': { const h = this.huntState, n = h && sim.node(h.node); this.huntState = null; app.busy = false; if (h?.over === 'won' && n) { this.close(); this.map.focus(n); const c = center(n); this.map.life.chase(c); this.toast('Voleur arrêté'); } else this.open('fraude'); break; }
       case 'crepair': this.try_(sim.crisisRepair(id), '', 'build'); this.crisisKey = ''; break;
       case 'cimport': sim.crisisImport(!sim.s.crisis?.importing); this.crisisKey = ''; break;
       case 'cshed': this.setModal('shed'); break;
@@ -162,7 +226,7 @@ export class Hud {
       case 'titleopt': this.setModal('titleopt'); break;
       case 'title': this.setModal(app.started ? '' : 'title'); break;
       case 'dismiss': this.setModal(''); break;
-      case 'continue': if (sim.s.outcome === 'finished') sim.s.outcome = 'playing'; this.setModal(''); app.setSpeed(app.lastSpeed); this.unpark(); break;
+      case 'continue': if (sim.s.outcome === 'finished') sim.s.outcome = 'playing'; { const r = sim.s.reports[sim.s.reports.length - 1]; if (this.modalName === 'report' && r?.milestone?.ok) this.map.life.parade(); } this.setModal(''); app.setSpeed(app.lastSpeed); this.unpark(); break;
     }
     this.refresh();
   }
@@ -180,7 +244,8 @@ export class Hud {
   }
   private confirm() {
     const { app } = this, sim = app.sim, m = app.mode;
-    if (m.t === 'place') {
+    if (m.t === 'place' && m.move !== undefined) { const r = sim.move(m.move, m.i, m.j); if (this.try_(r, r.ok && !r.cost ? 'Déplacé, gratuit pendant le chantier' : 'Ouvrage déplacé, ses lignes ont suivi', 'build')) { this.vibrate(30); app.mode = { t: 'idle' }; } }
+    else if (m.t === 'place') {
       const r = m.kind === 'plant' ? sim.placePlant(m.type, m.i, m.j) : sim.placeSubstation(m.type, m.i, m.j);
       if (this.try_(r, '', 'build') && r.ok) { this.vibrate(30); app.mode = { t: 'line', a: r.id, b: null }; }
     } else if (m.t === 'line' && m.a !== null && m.b !== null) { const b = m.b, r = sim.addLine(m.a, b); if (this.try_(r, `Ligne vers ${sim.node(b)?.name}, prête dans ${app.balance.network.lineBuildWeeks} semaines`, 'line')) { this.vibrate(20); app.mode = { t: 'idle' }; } }
@@ -209,7 +274,7 @@ export class Hud {
       case 'final': app.setSpeed(0); P('win'); this.guard(); this.map.life.fireworks(20); this.setModal('report'); break;
       case 'bankrupt': app.setSpeed(0); P('dark'); this.guard(); this.back = null; app.mode = { t: 'idle' }; this.close(); this.setModal('bankrupt'); break;
       case 'meltdown': app.setSpeed(0); P('alarm'); this.guard(); this.map.shake(); this.vibrate([300, 100, 300]); this.setModal('msg', { title: 'Accident nucléaire', text: `${e.text}. Le réacteur est détruit et la confiance s'effondre. La réparation coûtera très cher.` }); break;
-      case 'repaired': break;
+      case 'repaired': { const n = app.sim.node(+(e.ref ?? 0)), p = n ? center(n) : this.map.mid(+(e.ref ?? 0)); if (p) this.map.life.repaired(p); break; }
       case 'break': {
         // une panne isolée s'annonce ; au-delà, tout est résumé dans la pastille d'alerte
         const n = app.sim.trouble.broken.length; if (n < 2) { P('zap'); slow(); this.toast(e.text, true); }
@@ -234,7 +299,7 @@ export class Hud {
 
   // ---------- rafraîchissement ----------
   frame(ms: number) {
-    this.placeBadges(); if (this.toastT > 0 && (this.toastT -= ms) <= 0) this.q('#toast').hidden = true;
+    this.placeBadges(); this.tutoRing(); if (this.toastT > 0 && (this.toastT -= ms) <= 0) this.q('#toast').hidden = true;
     if (this.guardEnd && performance.now() > this.guardEnd) this.root.classList.remove('guard'); if (this.newsT > 0 && this.newsQ.length && !this.app.busy && (this.newsT -= ms) <= 0) { this.newsQ.shift(); this.showNews(); }
     const h = this.huntState; if (h && !h.over && (h.time -= ms / 1000) <= 0) { h.time = 0; this.huntLost(); }
     if ((this.slow += ms) > 110) { this.slow = 0; this.refresh(); const T = this.app.sim.totals; { const s = this.app.sim, fx = s.weatherDef()?.fx ?? '', go = this.app.started && this.app.speed > 0 && !this.app.busy; this.sound.scape({ load: T.capacity ? T.demand / T.capacity : 0, on: go && T.served > 0, day: s.light(), wind: s.s.wind * (fx === 'storm' || fx === 'wind' ? 1.4 : 1), rain: fx === 'storm' ? 1 : fx === 'rain' ? .7 : 0, mood: s.s.crisis && this.app.started ? 'crisis' : this.app.started ? s.era.theme as '1900' : '1900', playing: go, pan: this.map.life?.wx ?? 0 }); } }
@@ -244,7 +309,7 @@ export class Hud {
     o.year = String(sim.year); [o.money, o.cur] = short(b, s.budget); o.power = w ? `−${mw(Math.max(.1, w.demand - w.capacity))}` : `${T.capacity >= 30 ? int(T.demand) : mw(T.demand)}/${T.capacity >= 30 ? int(T.capacity) : mw(T.capacity)}`; o.load = T.capacity ? Math.min(1, T.demand / T.capacity) : 0;
     const bo = s.nets.filter(n => n.status === 'blackout'); if (bo.length) o.banner = `Blackout, retour dans ${bo.reduce((a, n) => Math.max(a, n.weeksLeft), 0)} sem.`;
     if (s.weather) o.wx = `${sim.weatherDef()?.name}, encore ${s.weather.left > 60 ? `${Math.ceil(s.weather.left / b.time.weeksPerYear)} ans` : `${s.weather.left} sem.`}`;
-    { const t = sim.trouble, P = (k: number, w: string) => k ? `${k} ${w}${k > 1 ? 's' : ''}` : ''; o.alarm = [P(t.broken.length, 'panne'), P(t.hot.length, 'surcharge'), t.off.length ? `${P(t.off.length, 'quartier')} dans le noir` : ''].filter(Boolean).slice(0, 2).join(', '); }
+    { const t = sim.trouble, P = (k: number, w: string) => k ? `${k} ${w}${k > 1 ? 's' : ''}` : ''; o.alarm = [P(t.broken.filter(x => !x.repair).length, 'panne'), P(t.hot.length, 'surcharge'), t.off.length ? `${P(t.off.length, 'quartier')} dans le noir` : ''].filter(Boolean).slice(0, 2).join(', '); }
     const bad = s.nodes.filter(n => n.broken || (n.kind === 'substation' && n.load > 1) || ['deficit', 'blackout'].includes(sim.netOf(n.id).status)).length, al = s.lines.filter(l => l.broken || l.load > 1).length + bad; o.netban = `${s.nodes.length - bad}/${s.nodes.length} nœuds stables, ${al ? `${al} alerte${al > 1 ? 's' : ''}` : 'aucune alerte'}`;
     { const G = [...s.play.goals].sort((x, y) => +y.done - +x.done || (sim.goalState(y).now / y.target) - (sim.goalState(x).now / x.target))[0]; if (G) { const q = sim.goalState(G); o.gText = sim.goalText(G); o.gW = q.now / q.target; o.gSub = G.done ? 'Touche pour ramasser' : `${G.kind === 'capacity' ? mw(q.now) : int(q.now)} sur ${G.kind === 'capacity' ? mw(q.target) : int(q.target)}`; o.gIcon = G.done ? 'ic_gift' : sim.missionDef(G.kind).icon; o.gDone = G.done; } }
     o.wind = pct(s.wind); S.live({ app, hud: this }, o); return o;
@@ -275,13 +340,14 @@ export class Hud {
     const th = this.tool(m), tool = this.q('#tool'); if (tool.dataset.h !== th) { tool.innerHTML = th; tool.dataset.h = th; }
     { const g = this.q('#goal'), gi = ic(String(L.gIcon ?? 'ic_star')), box = g.firstElementChild as HTMLElement; g.hidden = !app.started || !!cr || !!th || !L.gText; g.classList.toggle('done', !!L.gDone); if (box.dataset.h !== gi) { box.innerHTML = gi; box.dataset.h = gi; } }
     tool.hidden = !th; this.q('#nav').hidden = this.q('#row').hidden = !!th; this.q('#nettools').hidden = !!th || !app.network;
-    const hint = th || this.sheet || !app.started ? '' : this.hint(), hel = this.q('#hint'); hel.hidden = !hint; if (hint && hel.textContent !== hint) hel.textContent = hint;
+    this.tutoDraw(); { const k = app.started && !cr && !th; this.q('#care').hidden = !k; if (k) { const br = sim.trouble.broken.filter(x => !x.repair).length; const i = this.q('#care i'); i.textContent = br ? String(br) : ''; i.hidden = !br; this.q('#care').classList.toggle('bad', br > 0); } }
+    const hint = th || this.sheet || !app.started || this.tuto >= 0 ? '' : this.hint(), hel = this.q('#hint'); hel.hidden = !hint; if (hint && hel.textContent !== hint) hel.textContent = hint;
     this.miniMap(); this.badgeSet(); this.debugText();
   }
   /** Mini-carte : terrain, réseau, quartiers sans courant et zone affichée. */
   private miniMap() {
     const { app, map } = this, sim = app.sim, box = this.q('#mini'), show = app.started && !sim.s.crisis; box.hidden = !show; if (!show || !map.mini) return;
-    this.root.style.setProperty('--foot', this.q('#foot').offsetHeight + 'px');
+    this.root.style.setProperty('--foot', this.q('#foot').offsetHeight + 'px'); { const g = this.q('#goal').offsetHeight; if (g) this.root.style.setProperty('--goalh', g + 'px'); }
     const day = sim.light() > .5, sc = this.q('#skychip'), icn = ic(day ? 'ic_sun' : 'ic_moon'), si = this.q('#sunic'); if (si.dataset.h !== icn) { si.innerHTML = icn; si.dataset.h = icn; } this.q('#windic').style.transform = `rotate(${Math.atan2(map.life.wy, map.life.wx).toFixed(2)}rad)`; sc.classList.toggle('nuit', !day); sc.setAttribute('aria-label', `${day ? 'Jour' : 'Nuit'}, vent ${pct(sim.s.wind)}`);
     const cv = box.firstElementChild as HTMLCanvasElement, w = cv.clientWidth * 2, h = cv.clientHeight * 2; if (!w) return; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     const c = cv.getContext('2d')!, kx = w / W, ky = h / H; c.drawImage(map.mini, 0, 0, w, h); if (!day) { c.fillStyle = 'rgba(10,22,56,.4)'; c.fillRect(0, 0, w, h); }
@@ -291,6 +357,10 @@ export class Hud {
   }
   private tool(m: Mode): string {
     const { app } = this, sim = app.sim, b = app.balance;
+    if (m.t === 'place' && m.move !== undefined) {
+      const n = sim.node(m.move); if (!n) { app.mode = { t: 'idle' }; return ''; } const still = n.i === m.i && n.j === m.j, why = still ? null : sim.canMove(n.id, m.i, m.j), cost = sim.moveCost(n.id, m.i, m.j), poor = sim.s.budget < cost;
+      return `<p>${esc(still ? `Fais glisser ${n.name} vers sa nouvelle place` : why ?? (poor ? 'Budget insuffisant' : sim.ready(n) ? 'Ses lignes suivent. Touche Déplacer pour valider.' : 'Encore en chantier : le déplacement est gratuit'))}</p><button class="cta ghost" data-act="cancel">Annuler</button><button class="cta" data-act="confirm" ${still || why || poor ? 'disabled' : ''}>Déplacer <em>${still ? '' : cost ? money(b, cost) : 'Gratuit'}</em></button>`;
+    }
     if (m.t === 'place') {
       const why = sim.canPlace(m.i, m.j, m.type), cost = m.kind === 'plant' ? sim.plantCost(m.type) : sim.subCost(m.type), d = m.kind === 'plant' ? sim.plantDef(m.type) : null;
       const extra = d?.flowNominal || d?.flowRequired ? S.waterHint(sim, m.type, m.i, m.j) : '';

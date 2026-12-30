@@ -1,6 +1,6 @@
 # COURANT, Les Lumières du Siècle
 
-<!-- version -->**Dernière version : 1.2.0**, mercredi 30 décembre 2026 à 21:01 (heure de Paris). [Voir toutes les mises à jour](CHANGELOG.md)<!-- /version -->
+<!-- version -->**Dernière version : 1.3.0**, mercredi 30 décembre 2026 à 21:43 (heure de Paris). [Voir toutes les mises à jour](CHANGELOG.md)<!-- /version -->
 
 Jeu de gestion d'un réseau électrique, de 1900 à 2025 : centrales, lignes HTA, postes sources, recherche, météo et crises historiques. Il se joue au doigt sur téléphone ou à la souris sur ordinateur.
 
@@ -28,7 +28,7 @@ npm run build   # dist/courant.html
 npm run release # date la version, met à jour CHANGELOG.md et le jeu en ligne (dossier docs/)
 ```
 
-`src/sim/` contient les règles, `src/scene.ts` et `src/life.ts` la carte et ses animations, `src/audio.ts` et `src/music.ts` les sons et la musique, `src/hud.ts` et `src/screens.ts` les écrans. `mobile/` contient l'application Android et iOS (Capacitor) : après `npm run build`, lance `npm install`, puis `npm run sync` dans ce dossier.
+`src/sim/` contient les règles, `src/scene.ts`, `src/life.ts` et `src/troupe.ts` la carte et ses animations (liste dans `src/anims.ts`), `src/audio.ts` et `src/music.ts` les sons et la musique, `src/hud.ts` et `src/screens.ts` les écrans. `mobile/` contient l'application Android et iOS (Capacitor) : après `npm run build`, lance `npm install`, puis `npm run sync` dans ce dossier.
 
 ## Bibliothèques
 

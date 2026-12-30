@@ -4,7 +4,7 @@ declare const Phaser: typeof PhaserNS;
 import { App } from './app';
 import { GLine, GNode, NetStatus } from './sim';
 import { W, H, MAP, RIVERS, Pt, anchorAt, center, distToPath, iso, terrain } from './world';
-import { Life } from './life';
+import { Life } from './life'; import { vu } from './anims';
 import { BLADES, SPRITES, STACKS, HOOK, riverOverlay, terrainArt, trees } from './art';
 
 type Img = PhaserNS.GameObjects.Image;
@@ -25,15 +25,17 @@ export class MapView {
   private night!: PhaserNS.GameObjects.Rectangle; nightA = 0;
   private dots: Img[] = []; private smokes: Img[] = []; private glints: { img: Img; r: number; p: number; o: number; v: number }[] = []; private marks: Img[] = [];
   private ghost!: Img; private ghostCell!: Img; private sig = ''; time = 0; ts = 1; private simRef: unknown = null; private known = new Map<number, { ready: boolean; path: Pt[] }>(); private glide: { x: number; y: number; t: number } | null = null; private spinA = 0; private drift = 0;
-  ready = false;
+  ready = false; private litBy = new Map<number, boolean>(); private lamp = new Set<number>(); private dim: number | null = null;
   private blades: Img[] = []; private flames: Img[] = []; private sky: Img[] = []; private discs: Img[] = []; private icons: Img[] = []; private netdots: Img[] = [];
   private sparks!: PhaserNS.GameObjects.Graphics; private gnet!: PhaserNS.GameObjects.Graphics; private netbg!: PhaserNS.GameObjects.Rectangle; private netA = 0;
   private snow!: PhaserNS.GameObjects.Rectangle; private tintR!: PhaserNS.GameObjects.Rectangle; private flash!: PhaserNS.GameObjects.Rectangle; private dry!: Img; private wet!: Img;
   private fxA = { snow: 0, warm: 0, cold: 0, dark: 0, dry: 0, wet: 0 }; private flashT = 3; private shakeT = 0; private calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   onLightning: () => void = () => {};
   /** Prévient l'interface d'un moment fort sur la carte : son et texte flottant. */
-  onMoment: (kind: 'born' | 'opened' | 'evolved' | 'gone' | 'strung' | 'lit', x: number, y: number, n?: GNode) => void = () => {};
-  shake() { if (!this.calm) this.shakeT = .6; }
+  onMoment: (kind: 'born' | 'opened' | 'evolved' | 'gone' | 'strung' | 'lit' | 'moved' | 'first', x: number, y: number, n?: GNode) => void = () => {};
+  wiresOf(cut: boolean) { return this.lines.filter(v => { const l = this.app.sim.line(v.id); return !!l && l.broken === cut && this.app.sim.ready(l); }).map(v => v.path); }
+  treeIn(ok: (p: Pt) => boolean): Pt | null { const T = this.treeImgs; for (let k = 0; k < 24; k++) { const t = T[Math.random() * T.length | 0]; if (t && !t.off && ok(t)) return { x: t.x, y: t.y }; } return T.find(t => !t.off && ok(t)) ?? null; }
+  shake() { vu('tremble'); if (!this.calm) this.shakeT = .6; }
   onFrame: (ms: number) => void = () => {};
   onTap: (x: number, y: number) => void = () => {};
 
@@ -48,7 +50,7 @@ export class MapView {
     this.pointers();
   }
   get fps() { return this.game.loop.actualFps; }
-  private measure() { this.vw = Math.max(1, this.el.clientWidth); this.vh = Math.max(1, this.el.clientHeight); this.dpr = Math.min(2, window.devicePixelRatio || 1); this.minZ = Math.max(this.vw / W, this.vh / H); }
+  private measure() { this.vw = Math.max(1, this.el.clientWidth); this.vh = Math.max(1, this.el.clientHeight); this.dpr = Math.min(2, window.devicePixelRatio || 1); this.minZ = Math.max(.21, this.vw / W, this.vh / H); }
   private resize() {
     this.measure(); if (!this.ready) return;
     this.game.scale.resize(this.vw * this.dpr, this.vh * this.dpr); this.clamp();
@@ -112,7 +114,7 @@ export class MapView {
     const veil = (col: number, depth: number) => scene.add.rectangle(W / 2, H / 2, W * 1.4, H * 1.4, col).setDepth(depth).setAlpha(0);
     this.snow = veil(0xf2f6fa, .6); this.tintR = veil(0xe08a2e, D.sky - 40); this.flash = veil(0xf4f7ff, D.sky + 5); this.netbg = veil(0x142a36, D.net);
     this.sparks = scene.add.graphics().setDepth(D.smoke + 10); this.gnet = scene.add.graphics().setDepth(D.netline);
-    for (let k = 0; k < 90; k++) this.glints.push({ img: this.sprite('glint', 0, 0, .5).setAlpha(.5), r: k % 3 === 2 ? 1 : 0, p: k / 90, o: ((k * 37) % 60) - 30, v: .005 + (k % 5) * .001 });
+    for (let k = 0; k < 130; k++) this.glints.push({ img: this.sprite('glint', 0, 0, .5).setAlpha(.5), r: k % 4 === 2 ? 1 : k % 4 === 3 ? 2 : 0, p: k / 130, o: ((k * 37) % 60) - 30, v: .005 + (k % 5) * .001 });
     for (const t of trees()) { const img = this.sprite('tree' + t.k, t.x, t.y, D.objects + t.y); img.setScale(t.s / this.ts); this.treeImgs.push({ x: t.x, y: t.y, img, off: false }); }
     this.grid = scene.add.graphics().setDepth(D.mark).setVisible(false);
     this.wires = scene.add.graphics().setDepth(D.wires);
@@ -122,9 +124,13 @@ export class MapView {
   }
   /** Le décor est dessiné une fois, puis découpé en tuiles : aucune texture ne dépasse la limite des téléphones. */
   private ground(scene: PhaserNS.Scene) {
-    const k = matchMedia('(pointer:coarse)').matches ? .85 : 1, big = document.createElement('canvas'), nx = 4, ny = 3, tw = W / nx, th = H / ny; big.width = W * k; big.height = H * k; const b = big.getContext('2d')!; b.scale(k, k); terrainArt(b);
-    for (let x = 0; x < nx; x++) for (let y = 0; y < ny; y++) { const cv = document.createElement('canvas'); cv.width = Math.ceil(tw * k) + 2; cv.height = Math.ceil(th * k) + 2; cv.getContext('2d')!.drawImage(big, -Math.round(x * tw * k), -Math.round(y * th * k)); const key = 'g' + x + y; scene.textures.addCanvas(key, cv); scene.add.image(Math.round(x * tw * k) / k, Math.round(y * th * k) / k, key).setOrigin(0).setScale(1 / k).setDepth(D.ground); }
-    const m = this.mini = document.createElement('canvas'); m.width = 420; m.height = 324; const c = m.getContext('2d')!; c.imageSmoothingQuality = 'high'; c.drawImage(big, 0, 0, 420, 324); big.width = big.height = 1;
+    const k = matchMedia('(pointer:coarse)').matches ? .72 : 1, QX = 2, QY = 2, qw = W / QX, qh = H / QY, nx = 3, ny = 2, tw = qw / nx, th = qh / ny, m = this.mini = document.createElement('canvas'); m.width = 480; m.height = 360; const mc = m.getContext('2d')!; mc.imageSmoothingQuality = 'high';
+    // un quart du décor à la fois : le téléphone n'a jamais une image géante en mémoire
+    for (let X = 0; X < QX; X++) for (let Y = 0; Y < QY; Y++) {
+      const big = document.createElement('canvas'); big.width = Math.ceil(qw * k) + 2; big.height = Math.ceil(qh * k) + 2; const b = big.getContext('2d')!; b.scale(k, k); b.translate(-X * qw, -Y * qh); terrainArt(b);
+      for (let x = 0; x < nx; x++) for (let y = 0; y < ny; y++) { const cv = document.createElement('canvas'), px = Math.round(x * tw * k), py = Math.round(y * th * k); cv.width = Math.ceil(tw * k) + 2; cv.height = Math.ceil(th * k) + 2; cv.getContext('2d')!.drawImage(big, -px, -py); const key = 'g' + X + Y + x + y; scene.textures.addCanvas(key, cv); scene.add.image(X * qw + px / k, Y * qh + py / k, key).setOrigin(0).setScale(1 / k).setDepth(D.ground); }
+      mc.drawImage(big, X * 240, Y * 180, 240, 180); big.width = big.height = 1;
+    }
   }
   sprite(key: string, x: number, y: number, depth: number): Img {
     const s = SPRITES.find(q => q.key === key)!; return this.scene.add.image(x, y, key).setOrigin(s.ox / s.w, s.oy / s.h).setScale(1 / this.ts).setDepth(depth);
@@ -138,17 +144,18 @@ export class MapView {
   // ---------- synchronisation ----------
   private sync() {
     const sim = this.app.sim, live = new Set<number>(), quiet = this.simRef !== sim, fx = !quiet && this.app.started;
-    if (quiet) { this.simRef = sim; for (const v of this.nodes.values()) { v.img.destroy(); v.lit?.destroy(); } this.nodes.clear(); this.known.clear(); this.sig = ''; }
+    if (quiet) { this.simRef = sim; for (const v of this.nodes.values()) { v.img.destroy(); v.lit?.destroy(); } this.nodes.clear(); this.known.clear(); this.litBy.clear(); this.lamp.clear(); this.life.troupe.clear(); this.sig = ''; }
     let topo = '';
     for (const n of sim.s.nodes) {
       live.add(n.id); const key = this.keyOf(n); let v = this.nodes.get(n.id);
       if (!v) { const c = center(n); v = { img: this.sprite(key, c.x, c.y, D.objects + c.y + 20), lit: null, key, x: c.x, y: c.y }; this.nodes.set(n.id, v); if (fx) { this.life.born(v.img, c); this.onMoment('born', c.x, c.y, n); } }
       else if (v.key !== key) { const was = v.key; this.setKey(v.img, key); v.key = key; if (fx) { if (was === 'site') { this.life.opened(v.img, v); this.onMoment('opened', v.x, v.y, n); } else if (n.kind !== 'district' || +key[1] > +was[1]) { this.life.evolved(v.img, v); this.onMoment('evolved', v.x, v.y, n); } } v.lit?.destroy(); v.lit = null; }
+      { const c = center(n); if (v.x !== c.x || v.y !== c.y) { const from = { x: v.x, y: v.y }; v.x = c.x; v.y = c.y; v.img.setDepth(D.objects + c.y + 20); if (fx) { this.life.moved(v.img, from, c); this.onMoment('moved', c.x, c.y, n); } else v.img.setPosition(c.x, c.y); } }
       if (n.kind === 'district' && key !== 'site') {
         v.lit ??= this.sprite(key + 'lit', v.x, v.y, D.lit); v.lit.setAlpha(n.served > 0 ? Math.min(1, this.nightA * 2.2) : 0);
-        const off = sim.netOf(n.id)!.capacity > 0 && n.served <= 0; v.img.setTint(off ? 0x6f7685 : 0xffffff);
+        const off = sim.netOf(n.id)!.capacity > 0 && n.served <= 0, on = n.served > 0, was = this.litBy.get(n.id); if (was !== on) { this.litBy.set(n.id, on); if (fx && was !== undefined && (on || off || was)) { const first = on && !this.lamp.has(n.id); this.life.lights(v, on, first); if (first) this.onMoment('first', v.x, v.y, n); } } if (on) this.lamp.add(n.id); if (on && this.nightA > .1) vu('fenetres'); v.img.setTint(off ? 0x6f7685 : 0xffffff);
       } else v.img.setTint(n.broken ? 0x7a6a66 : 0xffffff);
-      topo += n.id + ',';
+      topo += n.id + ':' + n.i + ':' + n.j + ',';
     }
     for (const [id, v] of this.nodes) if (!live.has(id)) { if (fx) { this.life.gone(v.key, v); this.onMoment('gone', v.x, v.y); } this.scene.tweens.killTweensOf(v.img); v.img.destroy(); v.lit?.destroy(); this.nodes.delete(id); topo += 'x' + id; }
     const sig = sim.version + '|' + sim.s.techs.length + '|' + topo + sim.s.nets.map(n => n.id + n.status).join() + sim.s.lines.length + sim.s.lines.map(l => l.load > 1 ? 'x' : l.load > .85 ? 'y' : '').join(',');
@@ -207,13 +214,13 @@ export class MapView {
       const l = sim.s.lines.find(q => q.id === v.id); if (!l || Math.abs(l.flow) < 1e-3) continue;
       const st = sim.netOf(l.a)!.status; let n = Math.min(8, Math.max(2, Math.round(v.len / 95)));
       if (this.lines.length > 26) n = 1;
-      for (let q = 0; q < n && k < 190; q++) { let f = (this.time * 85 / v.len + q / n) % 1; if (l.flow < 0) f = 1 - f; const p = this.along(v, f * v.len); this.pool(this.dots, k++, 'dot', D.flow).setPosition(p.x, p.y).setTint(l.load > 1 ? 0xff8a5c : st === 'ok' ? (q % 2 ? 0x7dffd0 : 0x9be2ff) : COLORS[st]).setAlpha(.95); }
+      vu('flux'); for (let q = 0; q < n && k < 190; q++) { let f = (this.time * 85 / v.len + q / n) % 1; if (l.flow < 0) f = 1 - f; const p = this.along(v, f * v.len); this.pool(this.dots, k++, 'dot', D.flow).setPosition(p.x, p.y).setTint(l.load > 1 ? 0xff8a5c : st === 'ok' ? (q % 2 ? 0x7dffd0 : 0x9be2ff) : COLORS[st]).setAlpha(.95); }
     }
     this.trim(this.dots, k);
     // fumées
     k = 0;
     for (const n of sim.s.nodes) if (n.kind === 'plant' && n.prod > 0) {
-      const v = this.nodes.get(n.id)!, st = STACKS[v.key]; if (!st) continue; const load = Math.min(1, n.prod / sim.plantDef(n.type).mw), big = v.key === 'nuclear' ? 1.9 : v.key === 'geo' ? .7 : 1;
+      const v = this.nodes.get(n.id)!, st = STACKS[v.key]; if (!st) continue; vu(v.key === 'nuclear' ? 'nucleaire' : 'fumees'); const load = Math.min(1, n.prod / sim.plantDef(n.type).mw), big = v.key === 'nuclear' ? 1.9 : v.key === 'geo' ? .7 : 1;
       for (const [sx, sy] of st) for (let q = 0; q < 4 && k < 260; q++) { const t = (this.time * .28 + q / 4 + sx * .013) % 1; this.pool(this.smokes, k++, 'smoke', D.smoke).setPosition(v.x + sx + t * this.life.wx * (14 + this.life.wind * 95) + Math.sin(t * 5 + sx) * 4, v.y + sy - 6 - t * (62 - this.life.wy * this.life.wind * 60)).setScale((.35 + t * 1.25) * big / this.ts).setAlpha((1 - t) * Math.min(1, t * 6) * (.3 + load * .5)); }
     }
     this.trim(this.smokes, k);
@@ -224,30 +231,30 @@ export class MapView {
     const cam = this.scene.cameras.main; cam.setZoom(this.cam.z * this.dpr); this.shakeT = Math.max(0, this.shakeT - dt); const sh = this.shakeT * 16; cam.centerOn(this.cam.x + (Math.random() - .5) * sh, this.cam.y + (Math.random() - .5) * sh);
   }
   /** Les arbres penchent et ondulent avec le vent. */
-  private sway() { if (!this.app.prefs.lively || this.app.network) return; const T = performance.now() / 1000, L = this.life, k = .012 + L.wind * .05, lean = L.wx * L.wind * .06; for (const t of this.treeImgs) if (t.img.visible) t.img.rotation = lean + Math.sin(T * (1.2 + L.wind * 1.6) + t.x * .011 + t.y * .017) * k; }
+  private sway() { if (!this.app.prefs.lively || this.app.network) return; vu('arbres'); const T = performance.now() / 1000, L = this.life, k = .012 + L.wind * .05, lean = L.wx * L.wind * .06; for (const t of this.treeImgs) if (t.img.visible) t.img.rotation = lean + Math.sin(T * (1.2 + L.wind * 1.6) + t.x * .011 + t.y * .017) * k; }
   /** Éoliennes, incendies, étincelles, météo. */
   private fx(dt: number) {
     const sim = this.app.sim, s = sim.s, T = performance.now() / 1000; let k = 0; this.spinA += this.app.speed ? dt * (.5 + this.life.wind * 3.4) : 0;
-    for (const n of s.nodes) if (n.kind === 'plant' && this.nodes.get(n.id)?.key === 'wind') { const v = this.nodes.get(n.id)!; BLADES.forEach(([x, y], q) => this.pool(this.blades, k++, 'blade', 0).setPosition(v.x + x, v.y + y).setDepth(v.img.depth + 1).setRotation((n.broken ? 0 : this.spinA) + q)); }
+    for (const n of s.nodes) if (n.kind === 'plant' && this.nodes.get(n.id)?.key === 'wind') { vu('eoliennes'); const v = this.nodes.get(n.id)!; BLADES.forEach(([x, y], q) => this.pool(this.blades, k++, 'blade', 0).setPosition(v.x + x, v.y + y).setDepth(v.img.depth + 1).setRotation((n.broken ? 0 : this.spinA) + q)); }
     this.trim(this.blades, k); k = 0;
-    const burn = (x: number, y: number, z: number) => { for (let q = 0; q < 3; q++) { const f = 1 + Math.sin(T * (9 + q * 3) + x + q) * .18; this.pool(this.flames, k++, 'flame', D.smoke + 20).setPosition(x + (q - 1) * 13 * z, y + (q % 2) * 5).setScale(z * (q === 1 ? .95 : .62) / this.ts, z * f * (q === 1 ? .95 : .62) / this.ts); } };
+    const burn = (x: number, y: number, z: number) => { vu('incendie'); for (let q = 0; q < 3; q++) { const f = 1 + Math.sin(T * (9 + q * 3) + x + q) * .18; this.pool(this.flames, k++, 'flame', D.smoke + 20).setPosition(x + (q - 1) * 13 * z, y + (q % 2) * 5).setScale(z * (q === 1 ? .95 : .62) / this.ts, z * f * (q === 1 ? .95 : .62) / this.ts); } };
     for (const n of s.nodes) if (n.broken && n.fire) { const v = this.nodes.get(n.id)!; burn(v.x + 6, v.y - 14, 1); }
     for (const l of s.lines) if (l.broken && l.fire) { const p = this.mid(l.id); if (p && !this.app.network) burn(p.x, p.y + 30, .6); }
     this.trim(this.flames, k);
-    this.sparks.clear(); if (!this.app.network) for (const v of this.lines) { const l = sim.line(v.id); if (!l || (!l.broken && l.load <= 1) || Math.random() > .55) continue; const c = this.along(v, l.broken ? v.len * (Math.random() < .5 ? .36 : .64) : Math.random() * v.len); this.sparks.lineStyle(2.2, Math.random() > .5 ? 0xffe28a : 0xff9a5c, 1); let { x, y } = c; for (let q = 0; q < 4; q++) { const a = x + (Math.random() - .5) * 26, b = y + (Math.random() - .35) * 22; this.sparks.lineBetween(x, y, a, b); x = a; y = b; } }
+    this.sparks.clear(); if (!this.app.network) for (const v of this.lines) { const l = sim.line(v.id); if (!l || (!l.broken && l.load <= 1) || Math.random() > .55) continue; vu('etincelles'); const c = this.along(v, l.broken ? v.len * (Math.random() < .5 ? .36 : .64) : Math.random() * v.len); this.sparks.lineStyle(2.2, Math.random() > .5 ? 0xffe28a : 0xff9a5c, 1); let { x, y } = c; for (let q = 0; q < 4; q++) { const a = x + (Math.random() - .5) * 26, b = y + (Math.random() - .35) * 22; this.sparks.lineBetween(x, y, a, b); x = a; y = b; } }
     // météo
     const w = sim.weatherDef()?.fx ?? '', e = Math.min(1, dt * 1.6), A = this.fxA, q = s.rivers[0].q / RIVERS[0].flow, to = (key: keyof typeof A, v: number) => { A[key] += (v - A[key]) * e; };
     to('snow', w === 'snow' ? .62 : w === 'frost' ? .34 : 0); to('warm', w === 'heat' ? .16 : w === 'oil' ? .07 : w === 'drought' ? .2 : 0); to('cold', w === 'frost' || w === 'snow' ? .1 : 0); to('dark', w === 'storm' ? .34 : w === 'rain' ? .2 : w === 'war' ? .15 : w === 'gloom' ? .08 : 0); to('dry', Math.min(1, Math.max(0, (.72 - q) * 3))); to('wet', Math.min(1, Math.max(0, (q - 1.55) * 2)));
     this.snow.setAlpha(A.snow); this.dry.setAlpha(A.dry); this.wet.setAlpha(A.wet); const warm = A.warm > Math.max(A.cold, A.dark); this.tintR.setFillStyle(warm ? 0xe08a2e : A.dark > A.cold ? 0x16202e : 0x9cc4e6).setAlpha(warm ? A.warm : Math.max(A.dark, A.cold));
     const n = w === 'snow' ? 110 : w === 'frost' ? 24 : w === 'rain' ? 90 : w === 'storm' ? 120 : 0, streak = w === 'rain' || w === 'storm', key = streak ? 'drop' : 'flake', z = this.cam.z, L = this.life, push = L.wx * L.wind * (streak ? .5 : .16); this.drift = (this.drift + push * dt) % 1;
     for (let i = 0; i < n; i++) { const h = (i * 61.7 % 10) / 10, sp = streak ? 1.5 + h * .5 : .09 + h * .06, im = this.pool(this.sky, i, key, D.sky); if (im.texture.key !== key) this.setKey(im, key); const u = (((i * .618) % 1 + this.drift * (1 + h) + (streak ? 0 : Math.sin(T * .5 + i) * .02)) % 1 + 1) % 1, v = (h + (i * 97.13) % 1 + T * sp) % 1; im.setPosition(this.cam.x + (u - .5) * this.vw * 1.1 / z, this.cam.y + (v - .5) * this.vh * 1.1 / z).setRotation(streak ? -L.wx * L.wind * (w === 'storm' ? .75 : .4) : 0).setScale((streak ? .8 : .5 + h * .7) / z * .8 / this.ts).setAlpha(.55 + h * .4); }
-    this.trim(this.sky, n);
-    if (w === 'storm' && this.app.speed && (this.flashT -= dt) < 0) { this.flashT = 3 + Math.random() * 6; if (!this.calm) this.flash.setAlpha(.5); this.onLightning(); } this.flash.setAlpha(this.flash.alpha * Math.max(0, 1 - dt * 6));
+    this.trim(this.sky, n); if (n) vu(streak ? 'pluie' : 'neige'); if (A.dry > .3) vu('basses'); if (A.wet > .3) vu('crue'); if (this.nightA > .2) vu('jour'); if (this.app.started) vu('courant');
+    if (w === 'storm' && this.app.speed && (this.flashT -= dt) < 0) { this.flashT = 3 + Math.random() * 6; if (!this.calm) { this.flash.setAlpha(.5); vu('flash'); } this.onLightning(); } this.flash.setAlpha(this.flash.alpha * Math.max(0, 1 - dt * 6));
   }
   /** Vue réseau (écran 5) : fond sombre, nœuds lumineux, lignes colorées selon leur charge. */
   private netView(dt: number) {
     const on = this.app.network, sim = this.app.sim, g = this.gnet; this.netA += ((on ? .8 : 0) - this.netA) * Math.min(1, dt * 7); this.netbg.setAlpha(this.netA).setVisible(this.netA > .01); g.clear(); let k = 0, d = 0;
-    if (on) {
+    if (on) { vu('reseau');
       const T = this.time; for (const l of sim.s.lines) {
         const a = center(sim.node(l.a)!), b = center(sim.node(l.b)!), col = l.broken || !sim.ready(l) ? 0x7b8794 : l.load > 1 ? 0xef4444 : l.load > .85 ? 0xe9c46a : l.load > .5 ? 0x10b981 : 0x38bdf8, w = 4 + l.n * 3;
         g.lineStyle(w * 2.6, col, .2); g.lineBetween(a.x, a.y, b.x, b.y); g.lineStyle(w, col, l.broken ? .35 : .85); g.lineBetween(a.x, a.y, b.x, b.y); g.lineStyle(2, 0xffffff, l.broken ? 0 : .5); g.lineBetween(a.x, a.y, b.x, b.y);
@@ -265,21 +272,23 @@ export class MapView {
     const sim = this.app.sim, m = this.app.mode; let k = 0;
     const mark = (n: GNode, key: string) => { const c = center(n), im = this.pool(this.marks, k++, key, this.app.network ? D.netnode + .5 : D.mark + 1); if (im.texture.key !== key) this.setKey(im, key); im.setPosition(c.x, c.y).setScale(1.16 / this.ts); };
     this.grid.setVisible(m.t === 'place');
+    const mv = m.t === 'place' ? m.move ?? null : null; if (mv !== this.dim) { if (this.dim !== null) this.nodes.get(this.dim)?.img.setAlpha(1); this.dim = mv; } if (mv !== null) this.nodes.get(mv)?.img.setAlpha(.35);
     const pl = m.t === 'place'; this.ghost.setVisible(pl); this.ghostCell.setVisible(pl);
     if (m.t === 'place') {
-      const c = center(m), key = m.kind === 'plant' ? this.plantKey(m.type) : 'poste1', ok = !sim.canPlace(m.i, m.j, m.type);
+      const c = center(m), key = m.kind === 'plant' ? this.plantKey(m.type) : 'poste1', ok = m.move === undefined ? !sim.canPlace(m.i, m.j, m.type) : !sim.canMove(m.move, m.i, m.j);
       if (this.ghost.texture.key !== key) this.setKey(this.ghost, key);
-      this.drawGrid(m.i, m.j, m.kind === 'substation' ? this.app.balance.network.reachCells.poste : this.app.balance.network.reachCells.direct);
+      this.drawGrid(m.i, m.j, m.kind === 'substation' ? this.app.balance.network.reachCells.poste : this.app.balance.network.reachCells.direct, m.move);
       this.ghost.setPosition(c.x, c.y).setTint(ok ? 0xffffff : 0xff8a80); this.setKey(this.ghostCell, ok ? 'cell_ok' : 'cell_bad'); this.ghostCell.setPosition(c.x, c.y).setScale(1.1 / this.ts);
     } else if (m.t === 'line') { for (const n of sim.s.nodes) if (m.a === null) mark(n, 'cell_ok'); else if (n.id === m.a || n.id === m.b) mark(n, 'cell_ring'); else if (sim.checkLine(m.a, n.id).ok) mark(n, 'cell_ok'); }
     else if (this.app.selected !== null) { const n = sim.node(this.app.selected); if (n) mark(n, 'cell_ring'); }
     this.trim(this.marks, k);
   }
   /** Cases constructibles autour de l'aperçu, et portée des lignes. */
-  private drawGrid(I: number, J: number, reach: number) {
-    const key = I + ',' + J + ',' + reach; if (key === this.gridAt) return; this.gridAt = key; const g = this.grid, o = center({ i: I, j: J }); g.clear();
+  private drawGrid(I: number, J: number, reach: number, move?: number) {
+    const key = I + ',' + J + ',' + reach + ',' + (move ?? '') + this.app.sim.version; if (key === this.gridAt) return; this.gridAt = key; const g = this.grid, o = center({ i: I, j: J }); g.clear();
     for (let i = I - 10; i <= I + 11; i++) for (let j = J - 10; j <= J + 11; j++) { const d = Math.hypot(i - I - .5, j - J - .5); if (d > 10.5 || !terrain.buildable(i, j)) continue; g.lineStyle(2, 0xffffff, .34 * (1 - d / 13)); g.strokePoints([iso(i, j), iso(i + 1, j), iso(i + 1, j + 1), iso(i, j + 1)], true); }
     const rx = reach * Math.SQRT2 * 60; g.lineStyle(5, 0xe9c46a, .75); g.strokeEllipse(o.x, o.y, rx * 2, rx, 72);
+    const sim = this.app.sim, me = move === undefined ? undefined : sim.node(move); if (me) for (const l of sim.linesOf(me.id)) { const q = sim.node(l.a === me.id ? l.b : l.a)!, p = center(q), far = Math.hypot(q.i - I, q.j - J) > sim.reach(me, q); g.lineStyle(7, far ? 0xef4444 : 0x10b981, .9); g.lineBetween(o.x, o.y, p.x, p.y); }
   }
   /** Les arbres hors de l'écran ne sont pas dessinés. */
   private cull() { const c = this.cam, hx = this.vw / 2 / c.z + 60, hy = this.vh / 2 / c.z + 110; for (const t of this.treeImgs) { const v = !t.off && Math.abs(t.x - c.x) < hx && Math.abs(t.y - c.y) < hy; if (t.img.visible !== v) t.img.setVisible(v); } }
