@@ -1,0 +1,28 @@
+[
+  {
+    "v": "1.2.0",
+    "date": "2026-12-30T20:01:00Z",
+    "notes": [
+      "Musique d'ambiance qui change selon l'époque, sons de la ville, du vent et de la pluie",
+      "Missions à récompenses, grades, série sans coupure et coups de pouce",
+      "Vent qui tourne, nuages, oiseaux, voitures, péniches, passants, grues, feux d'artifice",
+      "Animations quand un ouvrage naît, grandit ou disparaît",
+      "Nouveautés mises en évidence sur les boutons",
+      "Vitesse normale à chaque événement, choix à valider, et journal de tes décisions"
+    ]
+  },
+  {
+    "v": "1.1.1",
+    "date": "2026-12-30T12:38:00+01:00",
+    "notes": [
+      "Les étiquettes « Non raccordé » et « 16 sem. » ne clignotent plus"
+    ]
+  },
+  {
+    "v": "1.1.0",
+    "date": "2026-12-30",
+    "notes": [
+      "Grande carte, quartiers autonomes, crises historiques, jour et nuit, trois niveaux de difficulté"
+    ]
+  }
+]

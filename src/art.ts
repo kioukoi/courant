@@ -1,5 +1,6 @@
 // Dessins provisoires générés par code (diorama low-poly). À remplacer par de vrais sprites :
 // il suffira de charger des images portant les mêmes clés de texture.
+import { LIFE_SPRITES } from './lifeart';
 import { MAP, W, H, RIVERS, Pt, spline, distToPath, nearHill, nearestRiver } from './world';
 
 export function rng(seed: number) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -159,7 +160,6 @@ function site(c: C) { // chantier
   for (const [i, j] of [[-.4, -.4], [.4, -.4], [-.4, .4], [.4, .4]]) { const [x, y] = P(i, j); c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - 40); c.stroke(); }
   c.lineWidth = 1.6; c.beginPath();
   for (const z of [20, 39]) { const q = [P(-.4, -.4, z), P(.4, -.4, z), P(.4, .4, z), P(-.4, .4, z)]; q.forEach((p, k) => k ? c.lineTo(...p) : c.moveTo(...p)); c.closePath(); } c.stroke();
-  const [x, y] = P(.55, .5); c.strokeStyle = '#d9a05b'; c.lineWidth = 3; c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - 84); c.lineTo(x - 58, y - 78); c.moveTo(x, y - 84); c.lineTo(x + 18, y - 80); c.stroke(); c.lineWidth = 1; c.beginPath(); c.moveTo(x - 48, y - 79); c.lineTo(x - 48, y - 52); c.stroke();
 }
 function pole(c: C, steel: boolean) {
   c.fillStyle = 'rgba(40,45,20,.25)'; c.beginPath(); c.ellipse(8, 1, 14, 4, 0, 0, 7); c.fill();
@@ -203,6 +203,7 @@ function gas(c: C) {
   yard(c, '#b4b7b0'); box(c, -.8, -.6, .5, .4, 46, '#b8c4c8', '#dfe6e6'); stack(c, -.42, -.7, 116, 9, 8, '#c9ced0'); box(c, -.2, -.6, .5, .4, 46, '#b8c4c8', '#dfe6e6'); stack(c, .2, -.7, 116, 9, 8, '#c9ced0');
   box(c, -.8, .05, 1.15, .4, 26, '#7f9ea6', '#a9c3c6'); windows(c, -.8, .05, 1.15, .4, 0, 7, 2, 1, 24, false, () => 1); gantry(c, .45, -.75); transformer(c, .5, -.4); tank(c, .62, .25, 17, 30, '#e3e6e2'); tank(c, .62, .62, 17, 30, '#e3e6e2'); yardEnd(c);
 }
+export const WHEEL = P(-.36, .14, 14), MAST = P(.55, .5);
 export const BLADES: [number, number][] = [[P(-.5, -.45)[0], P(-.5, -.45)[1] - 132], [P(.5, -.2)[0], P(.5, -.2)[1] - 132], [P(-.1, .6)[0], P(-.1, .6)[1] - 132]];
 function wind(c: C) {
   plate(c, '#9fb760'); for (const [i, j] of [[-.5, -.45], [.5, -.2], [-.1, .6]]) { const [x, y] = P(i, j); c.fillStyle = 'rgba(40,45,20,.2)'; c.beginPath(); c.ellipse(x + 16, y, 22, 4, 0, 0, 7); c.fill(); tank(c, i, j, 8, 4, '#c9c6bb'); const g = c.createLinearGradient(x - 4, 0, x + 4, 0); g.addColorStop(0, '#fbfbf8'); g.addColorStop(1, '#a9aca8'); poly(c, [[x - 4, y - 3], [x + 4, y - 3], [x + 2, y - 132], [x - 2, y - 132]], g); }
@@ -227,7 +228,7 @@ function hydro(c: C) { // barrage : le fleuve descend vers la gauche, on voit la
 function mill(c: C) {
   water(c, [P(-.45, -.9), P(.45, -.9), P(.45, 0), P(-.45, 0)]); box(c, -.62, -.06, 1.24, .12, 12, '#8a6a4a', '#a98760'); c.fillStyle = 'rgba(255,255,255,.7)'; for (let k = 0; k < 7; k++) { const [x, y] = P(-.4 + k * .13, .16); c.beginPath(); c.ellipse(x, y, 8, 3.4, 0, 0, 7); c.fill(); }
   gable(c, -1.05, -.35, .55, .5, 32, 20, '#c9b38c', '#7a5142'); windows(c, -1.05, -.35, .55, .5, 0, 3, 0, 1, 30, false, () => 1);
-  const [x, y] = P(-.36, .14, 14); c.strokeStyle = '#5f4430'; c.lineWidth = 3; c.beginPath(); c.ellipse(x, y, 19, 24, 0, 0, 7); c.stroke(); c.lineWidth = 2; for (let k = 0; k < 6; k++) { c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(k * 1.047) * 19, y + Math.sin(k * 1.047) * 24); c.stroke(); }
+  const [x, y] = P(-.36, .14, 14); c.strokeStyle = '#5f4430'; c.lineWidth = 3; c.beginPath(); c.ellipse(x, y, 19, 24, 0, 0, 7); c.stroke();
   gantry(c, .55, -.3);
 }
 function poste(c: C, l: number) {
@@ -238,6 +239,7 @@ function poste(c: C, l: number) {
 export type Tex = { key: string; w: number; h: number; ox: number; oy: number; draw: (c: C) => void };
 const b2 = { w: 270, h: 230, ox: 135, oy: 160 }, tall = { w: 270, h: 310, ox: 135, oy: 240 };
 export const SPRITES: Tex[] = [
+  ...LIFE_SPRITES,
   { key: 'coal', ...b2, draw: c => coal(c, false) }, { key: 'coal_big', ...b2, h: 260, oy: 190, draw: c => coal(c, true) }, { key: 'site', ...b2, draw: site },
   { key: 'mill', ...b2, draw: mill }, { key: 'hydro', w: 400, h: 280, ox: 200, oy: 170, draw: hydro }, { key: 'oil', ...tall, draw: oil }, { key: 'gas', ...tall, draw: gas }, { key: 'nuclear', ...tall, draw: nuclear }, { key: 'wind', ...tall, draw: wind }, { key: 'geo', ...b2, draw: geo }, { key: 'solar', ...b2, draw: solar },
   ...[0, 1, 2].map(l => ({ key: 'poste' + (l + 1), ...b2, draw: (c: C) => poste(c, l) })),

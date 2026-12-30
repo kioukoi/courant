@@ -1,0 +1,29 @@
+{
+  "_lisezmoi": "Missions, série sans coupure et coups de pouce. weeks = récompense en semaines de ventes, rp = points de recherche. minYear = année d'apparition.",
+  "missions": {
+    "slots": 3,
+    "list": [
+      { "id": "linked", "icon": "ic_city_blocks", "one": "Raccorde un nouveau quartier", "many": "Raccorde {n} nouveaux quartiers", "n": [1], "weeks": 1.5, "rp": 0, "minYear": 1900 },
+      { "id": "served", "icon": "ic_people", "many": "Éclaire {n} habitants", "grow": 1.1, "weeks": 1, "rp": 0, "minYear": 1900 },
+      { "id": "tech", "icon": "ic_atom_bulb", "one": "Termine une recherche", "many": "Termine {n} recherches", "n": [1], "weeks": 1, "rp": 0, "minYear": 1900 },
+      { "id": "calm", "icon": "ic_shield", "many": "Tiens {n} semaines sans coupure", "n": [20, 26, 40, 52, 60], "weeks": 1.5, "rp": 1, "minYear": 1900 },
+      { "id": "capacity", "icon": "ic_bolt_mw", "many": "Atteins {n} MW de puissance", "grow": 1.15, "weeks": 1, "rp": 0, "minYear": 1902 },
+      { "id": "upgrade", "icon": "ic_wrench_alert", "one": "Renforce une ligne ou un poste", "many": "Renforce {n} lignes ou postes", "n": [1, 1, 2], "weeks": 1, "rp": 0, "minYear": 1905 },
+      { "id": "reserve", "icon": "ic_switch", "many": "Garde 20 % de réserve pendant {n} semaines", "n": [20, 30, 40], "weeks": 1.5, "rp": 1, "minYear": 1904 },
+      { "id": "sat", "icon": "ic_smile", "many": "Porte la satisfaction à {n} %", "step": 5, "weeks": 1.5, "rp": 0, "minYear": 1903 },
+      { "id": "hub", "icon": "ic_net", "one": "Construis un poste source", "many": "Construis {n} postes source", "n": [1], "weeks": 1, "rp": 0, "minYear": 1908 },
+      { "id": "thief", "icon": "ic_tap_radar", "one": "Attrape un voleur", "many": "Attrape {n} voleurs", "n": [1, 2], "weeks": 1.5, "rp": 1, "minYear": 1912 }
+    ],
+    "_ranks": "Grade atteint selon le nombre de missions récompensées. Chaque nouveau grade offre un coup de pouce.",
+    "ranks": [
+      { "stars": 0, "name": "Apprenti" }, { "stars": 3, "name": "Monteur" }, { "stars": 8, "name": "Électricien" }, { "stars": 15, "name": "Chef d'équipe" }, { "stars": 25, "name": "Ingénieur" }, { "stars": 38, "name": "Chef de réseau" }, { "stars": 55, "name": "Directeur" }, { "stars": 75, "name": "Magnat" }, { "stars": 100, "name": "Légende du courant" }
+    ],
+    "_streak": "Paliers en semaines sans coupure. Chaque palier ajoute de la satisfaction à tous les quartiers.",
+    "streak": { "steps": [26, 52, 104, 208, 312, 520, 780, 1040], "satisfaction": 2 },
+    "boosters": [
+      { "id": "eclair", "icon": "ic_wrench_alert", "name": "Équipe éclair", "text": "Répare toutes les pannes, tout de suite et gratuitement", "start": 1 },
+      { "id": "renfort", "icon": "ic_bolt_mw", "name": "Groupes mobiles", "text": "Toutes les centrales donnent 25 % de plus pendant 10 semaines", "start": 1, "power": 0.25, "weeks": 10 },
+      { "id": "fete", "icon": "ic_sun", "name": "Fête des lumières", "text": "Les habitants gagnent 8 points de satisfaction", "start": 0, "satisfaction": 8 }
+    ]
+  }
+}

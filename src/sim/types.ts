@@ -10,10 +10,18 @@ export interface EventDef { id: string; name: string; fx: string; minor?: boolea
 /** Crise historique : même mécanique qu'un événement, mais à date fixe. */
 export interface HistoryDef { id: string; name: string; fx: string; year: number; month: number; weeks: [number, number]; text: string; mods: Mods; choices?: Choice[]; minor?: boolean }
 export interface Level { id: string; name: string; text: string; budget: number; price: number; cost: number; calm: number; failures: number; fraud: number; debt: number }
+/** Mission courte. n = paliers successifs ; grow ou step = objectif calculé d'après la situation. */
+export interface MissionDef { id: string; icon: string; one?: string; many: string; n?: number[]; grow?: number; step?: number; weeks: number; rp: number; minYear: number }
+export interface BoosterDef { id: string; icon: string; name: string; text: string; start: number; power?: number; weeks?: number; satisfaction?: number }
+export interface Goal { id: number; kind: string; target: number; base: number; since: number; done: boolean }
+/** Ligne du journal : ce que le joueur a décidé, et quand. */
+export interface LogEntry { tick: number; kind: 'choix' | 'chantier' | 'recherche' | 'coup' | 'crise'; title: string; text: string }
+/** Progression du joueur : missions, série, coups de pouce, journal, nouveautés déjà vues. */
+export interface Play { stars: number; turn: number; goals: Goal[]; streak: number; best: number; step: number; boosters: Record<string, number>; relief: number; seen: string[]; log: LogEntry[]; count: Record<string, number> }
 export interface Milestone { year: number; population: number; minSatisfaction: number; subsidyWeeks: number }
 export interface Balance {
   version: number; levels: Level[]; history: HistoryDef[];
-  time: { startYear: number; endYear: number; weeksPerYear: number; ticksPerSecond: number[]; dayNightWeeks: number };
+  time: { startYear: number; endYear: number; weeksPerYear: number; ticksPerSecond: number[]; dayNightWeeks: number; windTurnWeeks: number };
   eras: { from: number; label: string; theme: string }[];
   economy: { currency: string; startBudget: number; kwhPrice: { ref: number; refGrowthPerYear: number; min: number; max: number; step: number }; loadFactor: number; overheadShare: Num; treasuryTax: { freeWeeks: number; ratePerYear: number }; demolishRefund: number; costInflationPerYear: number; modernizeShare: number; bankruptcyDebtWeeks: number; bankruptcyDebtMin: number };
   plants: PlantDef[]; lineTypes: LineType[]; substationTypes: SubType[];
@@ -30,6 +38,7 @@ export interface Balance {
   research: { startRP: number; basePerYear: number; reliablePerYear: number; perYearPerPercent: number; budgetShare: { start: number; max: number; step: number }; fundPrice: number };
   fraud: { startYear: number; perYearPerDistrict: number; priceEffect: number; share: number[]; agents: number; maxAgents: number; agentCost: number; agentWagePerWeek: number; searchWeeks: number; fineWeeks: number; rp: number; hunt: { seconds: number; probes: number; cols: number; rows: number } };
   crisis: { minPopShare: number; minWeeksBetween: number; startYear: number; seconds: number; faults: number[]; gaugePerSecond: number; faultPenalty: number; repairSeconds: number; importShare: number; importPriceFactor: number; failSatisfaction: number; winSatisfaction: number; shedSatisfaction: number };
+  missions: { slots: number; list: MissionDef[]; ranks: { stars: number; name: string }[]; streak: { steps: number[]; satisfaction: number }; boosters: BoosterDef[] };
   milestones: Milestone[];
   report: { everyYears: number };
 }
@@ -62,14 +71,15 @@ export interface Fault { id: number; name: string; cost: number; left: number; d
 export interface Crisis { nodes: number[]; left: number; total: number; gauge: number; importing: boolean; importMW: number; faults: Fault[]; supply: number; need: number }
 export interface YearStats { revenue: number; costs: number; mwh: number; peak: number; darkWeeks: number; blackouts: number; failures: number; frauds: number; fines: number; pop0: number; budget0: number; rp: number }
 export interface Report extends YearStats { year: number; pop: number; sat: number; budget: number; grade: string; milestone?: { ok: boolean; m: Milestone; subsidy: number }; era?: string }
-export type EvType = 'built' | 'town' | 'warn' | 'deficit' | 'blackout' | 'restored' | 'reconnected' | 'era' | 'unlock' | 'weather' | 'weatherEnd' | 'break' | 'repaired' | 'scram' | 'meltdown' | 'fraudClue' | 'fraudFound' | 'fraudNone' | 'crisis' | 'crisisWon' | 'crisisLost' | 'report' | 'bankrupt' | 'final' | 'info' | 'tech';
-export interface GameEvent { tick: number; type: EvType; node?: number; text: string }
+export type EvType = 'goal' | 'rank' | 'streak' | 'streakEnd' | 'built' | 'town' | 'warn' | 'deficit' | 'blackout' | 'restored' | 'reconnected' | 'era' | 'unlock' | 'weather' | 'weatherEnd' | 'break' | 'repaired' | 'scram' | 'meltdown' | 'fraudClue' | 'fraudFound' | 'fraudNone' | 'crisis' | 'crisisWon' | 'crisisLost' | 'report' | 'bankrupt' | 'final' | 'info' | 'tech';
+export interface GameEvent { tick: number; type: EvType; node?: number; ref?: string; text: string }
 export interface State {
   v: number; level: string; past: string[]; lastTown: number; seed: number; tick: number; budget: number; tariff: number; devFund: number; rp: number; rdShare: number; techs: string[]; autoRepair: boolean;
   nextId: number; nameIdx: number; nodes: GNode[]; lines: GLine[]; nets: Net[]; blackouts: number;
   weather: Weather | null; pending: string | null; lastEvent: number; lastCrisis: number; lastBurn?: number; rivers: { q: number; noise: number }[]; wind: number; sun: number;
   thieves: Thief[]; agents: Agent[]; crisis: Crisis | null;
   last: { revenue: number; fuel: number; maintenance: number; overhead: number; research: number; tax: number; repairs: number };
+  play: Play;
   year: YearStats; reports: Report[]; outcome: 'playing' | 'bankrupt' | 'finished'; done: boolean;
 }
 export type Result = { ok: true; id: number; cost: number } | { ok: false; reason: string };

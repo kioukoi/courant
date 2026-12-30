@@ -26,6 +26,7 @@ export function makeBot(sim: Sim, style: Style) {
     if (s.pending) { const c = sim.choices; let k = c.findIndex(x => !x.blocked && x.cost > 0 && x.cost < s.budget * .25); if (k < 0) k = c.findIndex(x => !x.blocked); sim.choose(k); return; }
     if (s.crisis) { const c = s.crisis; for (const f of c.faults) if (!f.done && !f.left) sim.crisisRepair(f.id); if (style !== 'passif') { sim.crisisImport(c.supply < c.need); for (const id of c.nodes) { const n = sim.node(id)!; if (c.supply < c.need && n.kind === 'district' && n.shed === 'none') { sim.toggleShed(id); break; } } } sim.crisisStep(.5); return; }
     for (const n of s.nodes) if (n.kind === 'district' && n.shed === 'player') sim.toggleShed(n.id);
+    if (style !== 'passif') for (const g of [...s.play.goals]) if (g.done) sim.claim(g.id);
     for (const a of s.thieves) if (a.found) sim.hunt(a.node, style === 'bon');
     if (s.tick % 4 === 0 && style !== 'passif') { const d = sim.districts.filter(x => sim.gap(x) > .035 && !s.agents.some(a => a.node === x.id))[0]; if (d) sim.assignAgent(d.id); }
     if (style === 'passif' && s.tick > 60) return;

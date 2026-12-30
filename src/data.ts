@@ -1,7 +1,7 @@
 // Rassemble les fichiers d'équilibrage et valide ceux que le joueur charge.
-import balance from '../data/balance.json'; import eras from '../data/eras.json'; import plants from '../data/plants.json'; import techs from '../data/techs.json'; import events from '../data/events.json';
+import balance from '../data/balance.json'; import eras from '../data/eras.json'; import plants from '../data/plants.json'; import techs from '../data/techs.json'; import events from '../data/events.json'; import missions from '../data/missions.json';
 import type { Balance } from './sim';
-export const FILES = { 'balance.json': balance, 'plants.json': plants, 'techs.json': techs, 'events.json': events, 'eras.json': eras } as Record<string, object>;
+export const FILES = { 'balance.json': balance, 'plants.json': plants, 'techs.json': techs, 'events.json': events, 'eras.json': eras, 'missions.json': missions } as Record<string, object>;
 export const DEFAULTS = Object.assign({}, ...Object.values(FILES));
 /** Fusionne un ou plusieurs JSON avec les valeurs par défaut et signale les erreurs de type. */
 export function readBalance(...raws: object[]): { balance: Balance; errors: string[] } {

@@ -30,9 +30,12 @@ export class Hud {
       </header>
       <div id="under"><div id="banner" hidden>${ic(ds.icons.crisis)}<span data-v="banner"></span></div><button id="alarm" data-act="open" data-arg="pannes" hidden>${ic(ds.icons.alert)}<span data-v="alarm"></span><em>Voir</em></button><div id="wx" hidden>${ic(ds.icons.alert)}<span data-v="wx"></span></div><div id="netban" hidden><span data-v="netban"></span></div><div id="toast" role="status" aria-live="polite" hidden></div></div>
       <div id="legend" hidden><span style="--c:#38bdf8">Léger</span><span style="--c:#10b981">Normal</span><span style="--c:#e9c46a">Tension</span><span style="--c:#ef4444">Surcharge</span></div><pre id="debug" hidden></pre>
+      <div id="floats" aria-hidden="true"></div>
+      <button id="goal" data-act="goal" hidden><span class="gi"></span><span class="gt"><b data-v="gText"></b><i class="bar"><i data-w="gW"></i></i><small data-v="gSub"></small></span></button>
+      <button id="news" data-act="news" hidden></button>
       <div id="mini"><canvas aria-label="Mini-carte, toucher pour se déplacer"></canvas></div>
       <div id="foot">
-        <div id="row"><button class="rnd" data-act="options" aria-label="Options">${ic('ic_gear')}</button><div id="skychip" role="img"><span id="sunic"></span>${ic('ic_wind')}<b data-v="wind"></b></div><div id="speed" role="group" aria-label="Vitesse">${['pause', 'play', 'fast', 'faster'].map((k, n) => `<button data-act="speed" data-arg="${n}" aria-label="${n ? 'Vitesse x' + n : 'Pause'}">${ic('ic_' + k)}</button>`).join('')}</div></div>
+        <div id="row"><button class="rnd" data-act="options" aria-label="Options">${ic('ic_gear')}</button><div id="skychip" role="img"><span id="sunic"></span><span id="windic">${ic('ic_arrow')}</span><b data-v="wind"></b></div><div id="speed" role="group" aria-label="Vitesse">${['pause', 'play', 'fast', 'faster'].map((k, n) => `<button data-act="speed" data-arg="${n}" aria-label="${n ? 'Vitesse x' + n : 'Pause'}">${ic('ic_' + k)}</button>`).join('')}</div></div>
         <div id="nettools" hidden><button class="cta ghost" data-act="line">${ic(ds.icons.grid)}Ligne</button><button class="cta ghost" data-act="open" data-arg="postes">${ic(ds.icons.power)}Poste</button></div>
         <div id="hint" hidden></div>
         <nav id="nav">${nav.map(([k, l, i]) => `<button data-act="tab" data-arg="${k}">${ic(i)}<span>${l}</span><i class="dot" hidden></i></button>`).join('')}</nav>
@@ -40,14 +43,16 @@ export class Hud {
       </div>
       <section id="sheet" hidden></section><section id="panel" hidden></section><section id="crisis" hidden></section><div id="modal" hidden></div>
       <input type="file" id="file" accept=".json,application/json" multiple hidden>`);
-    root.addEventListener('click', e => { const b = (e.target as HTMLElement).closest('[data-act]') as HTMLButtonElement | null; if (b && !b.disabled) { this.sound.play('tap'); this.act(b.dataset.act!, b.dataset.arg ?? ''); } });
-    root.addEventListener('input', e => { const t = e.target as HTMLInputElement; if (t.id === 'vol') { app.prefs.volume = +t.value; app.savePrefs(); this.sound.volume(); } });
+    root.addEventListener('click', e => { const b = (e.target as HTMLElement).closest('[data-act]') as HTMLButtonElement | null; if (b && !b.disabled) { if (this.guarded(b, e.detail === 0)) return; this.sound.play('tap'); this.act(b.dataset.act!, b.dataset.arg ?? ''); } });
+    root.addEventListener('pointerdown', () => { this.downAt = performance.now(); }, { capture: true });
+    root.addEventListener('input', e => { const t = e.target as HTMLInputElement; if (t.id === 'mvol') { app.prefs.musicVol = +t.value; app.savePrefs(); this.sound.volume(); } if (t.id === 'vol') { app.prefs.volume = +t.value; app.savePrefs(); this.sound.volume(); } });
     (this.q('#file') as HTMLInputElement).addEventListener('change', e => this.importJson(e.target as HTMLInputElement));
     { const mc = this.q('#mini canvas') as HTMLCanvasElement, go = (e: PointerEvent) => { const r = mc.getBoundingClientRect(); map.focusAt((e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H); };
       mc.addEventListener('pointerdown', e => { mc.setPointerCapture(e.pointerId); go(e); }); mc.addEventListener('pointermove', e => { if (mc.hasPointerCapture(e.pointerId)) go(e); }); }
     const fit = () => { root.classList.toggle('wide', root.clientWidth > root.clientHeight * .9 && root.clientWidth >= 620); root.classList.toggle('lowh', root.clientHeight < 500); }; fit(); new ResizeObserver(fit).observe(root);
     map.onTap = (x, y) => this.tap(x, y); map.onLightning = () => this.sound.play('thunder');
-    app.onEvent = e => this.event(e); app.onReset = () => { this.close(); this.tech = null; this.huntState = null; this.setModal(''); this.q('#toast').hidden = true; };
+    map.onMoment = (k, x, y, n) => { const snd = { born: '', opened: 'power', evolved: 'evolve', gone: 'collapse', strung: '', lit: 'line' }[k]; if (snd && app.speed < 3) this.sound.play(snd); if (k === 'evolved' && n) this.float(x, y - 110, n.kind === 'district' ? `Le quartier grandit : ${n.name}` : `Ouvrage renforcé : ${n.name}`, 'up'); };
+    app.onEvent = e => this.event(e); app.onReset = () => { this.back = null; this.close(); this.newsQ = []; this.showNews(); this.tech = null; this.huntState = null; this.setModal(''); this.q('#toast').hidden = true; };
     addEventListener('keydown', e => { if ((e.target as HTMLElement).tagName === 'INPUT') return; const k = e.key.toLowerCase(); if (k === 'd') this.act('debug', ''); else if (k === 'escape') { this.act('cancel', ''); this.close(); } else if (app.started && !app.busy && k === ' ') { e.preventDefault(); app.togglePause(); } else if (app.started && !app.busy && '123'.includes(k)) app.setSpeed(+k); else if (app.started && !app.busy) { const d = ({ arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] } as Record<string, number[]>)[k]; if (d) map.focusAt(map.cam.x + d[0] * 90 / map.cam.z, map.cam.y + d[1] * 90 / map.cam.z); else if (k === '+' || k === '=' || k === '-') { map.cam.z *= k === '-' ? .85 : 1.18; map.clamp(); } } });
     this.setModal('title');
   }
@@ -58,6 +63,31 @@ export class Hud {
     set('--display', `"${ds.typography.display}",system-ui,sans-serif`); set('--body', `"${ds.typography.body}",system-ui,sans-serif`); set('--mono', `"${ds.typography.mono}",ui-monospace,monospace`);
     set('--touch', ds.viewport.minTouchTargetPx + 'px'); set('--safe-t', ds.viewport.safeArea.topMinPx + 'px'); set('--safe-b', ds.viewport.safeArea.bottomMinPx + 'px');
   }
+  // ---------- protection contre les appuis accidentels ----------
+  private guardEnd = 0; private downAt = 0; private back: { sheet: Hud['sheet']; tab: string; mode: Mode; network: boolean } | null = null; pick: number | null = null; private newsQ: string[] = []; private newsT = 0;
+  /** Une fenêtre vient de s'ouvrir toute seule : ses boutons restent inactifs un court instant, et un appui commencé avant ne compte pas. */
+  private guard(ms = 1100) { this.guardEnd = performance.now() + ms; this.root.classList.add('guard'); this.root.style.setProperty('--guard', ms + 'ms'); }
+  private guarded(b: HTMLElement, key = false) { return this.guardEnd > 0 && !!b.closest('#modal,#crisis,#sheet') && (performance.now() < this.guardEnd || (!key && this.downAt < this.guardEnd)); }
+  /** Mémorise ce que le joueur faisait avant l'événement, pour y revenir ensuite. */
+  private park() { const { app } = this; if (!this.back && (this.sheet || app.mode.t !== 'idle')) this.back = { sheet: this.sheet?.name === 'hunt' ? null : this.sheet, tab: this.tab, mode: app.mode, network: app.network }; this.close(); app.mode = { t: 'idle' }; }
+  private unpark() { const b = this.back, { app } = this; this.back = null; if (!b || app.sim.s.crisis || app.sim.s.pending || app.sim.s.outcome !== 'playing') return; app.network = b.network; this.tab = b.tab; if (b.sheet) this.open(b.sheet.name, b.sheet.arg); const m = b.mode, ok = (id: number | null) => id === null || !!app.sim.node(id); if (m.t === 'place' || (m.t === 'line' && ok(m.a) && ok(m.b))) { app.mode = m; this.toast('Tu peux reprendre ton chantier'); } }
+  /** Texte qui s'élève au-dessus de la carte. */
+  float(x: number, y: number, text: string, cls = '') { const el = document.createElement('div'), p = this.map.toScreen(x, y); if (p.x < -40 || p.x > this.map.vw + 40 || p.y < 0 || p.y > this.map.vh) return; el.className = 'float ' + cls; el.textContent = text; el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; const box = this.q('#floats'); if (box.childElementCount > 5) box.firstElementChild!.remove(); box.append(el); setTimeout(() => el.remove(), 1700); }
+  /** Pièces qui volent d'un bouton vers la caisse. */
+  private flyCoins(from: DOMRect, n = 10) { const R = this.root.getBoundingClientRect(), to = this.q('#pMoney').getBoundingClientRect(), box = this.q('#floats'); if (!this.app.prefs.lively) n = 3; for (let k = 0; k < n; k++) { const el = document.createElement('i'); el.className = 'fly'; const x0 = from.left + from.width / 2 - R.left, y0 = from.top + from.height / 2 - R.top, x1 = to.left + 22 - R.left, y1 = to.top + to.height / 2 - R.top, mx = (x0 + x1) / 2 + (Math.random() - .5) * 160, my = Math.min(y0, y1) + (Math.random() - .2) * 120; box.append(el); const a = el.animate([{ transform: `translate(${x0}px,${y0}px) scale(.4)`, opacity: 0 }, { transform: `translate(${x0 + (Math.random() - .5) * 70}px,${y0 - 30 - Math.random() * 40}px) scale(1.1)`, opacity: 1, offset: .22 }, { transform: `translate(${mx}px,${my}px) scale(1)`, offset: .6 }, { transform: `translate(${x1}px,${y1}px) scale(.55)`, opacity: .9 }], { duration: 760 + k * 45, delay: k * 35, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'both' }); a.onfinish = () => { el.remove(); this.bump('#pMoney'); }; } }
+  private bump(sel: string) { const el = this.q(sel); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+  private claim(id: number, from?: DOMRect) {
+    const { app } = this, g = app.sim.s.play.goals.find(x => x.id === id); if (!g?.done) return; const el = from ?? this.q('#goal').getBoundingClientRect(), r = app.sim.claim(id); if (!r) return;
+    this.sound.play('coins'); this.vibrate([20, 30, 40]); this.flyCoins(el); this.toast(`+${money(app.balance, r.money)}${r.rp ? ` et +${r.rp} point de recherche` : ''}`); this.sheetKey = '';
+    if (r.booster) setTimeout(() => { this.sound.play('win'); this.map.life.fireworks(6); this.news('rank:' + r.rank + ':' + r.booster!.id); }, 700);
+  }
+  /** Carte « Nouveau » : visible quelques secondes, sans bloquer le jeu. */
+  news(id: string) { if (!this.newsQ.includes(id)) this.newsQ.push(id); if (this.newsQ.length > 4) this.newsQ.shift(); if (this.newsQ.length === 1) this.showNews(); }
+  private showNews() {
+    const el = this.q('#news'), id = this.newsQ[0], b = this.app.balance; el.hidden = !id; if (!id) return; this.newsT = 9000; const [k, v, w] = id.split(':'), pl = b.plants.find(p => p.id === v), su = b.substationTypes.find(p => p.id === v), bo = b.missions.boosters.find(x => x.id === w);
+    const art = pl ? S.img(pl.sprite ?? 'coal') : su ? S.img('poste' + (b.substationTypes.indexOf(su) % 3 + 1)) : `<span class="th">${ic(bo?.icon ?? ds.icons.fraud)}</span>`;
+    el.innerHTML = `${art}<span><em>${k === 'rank' ? 'Nouveau grade' : 'Nouveau'}</em><b>${esc(k === 'rank' ? v : pl?.name ?? su?.name ?? 'Service anti-fraude')}</b><small>${k === 'rank' ? `Tu gagnes : ${esc(bo?.name)}` : k === 'f' ? 'Des voleurs se branchent sur ton réseau. Touche pour enquêter.' : 'Touche pour construire'}</small></span>`; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); if (k !== 'rank') this.sound.play('new');
+  }
   vibrate(p: number | number[]) { try { navigator.vibrate?.(p); } catch { /* non pris en charge */ } }
   private try_(r: Result, ok = '', sound = 'coin') { if (r.ok) { this.sound.play(sound); if (ok) this.toast(ok); } else { this.sound.play('bad'); this.toast(r.reason, true); } this.sheetKey = this.panelKey = ''; return r.ok; }
 
@@ -65,6 +95,17 @@ export class Hud {
   act(a: string, arg: string) {
     const { app } = this, sim = app.sim, id = +arg;
     switch (a) {
+      case 'goal': { const g = sim.s.play.goals.find(x => x.done); if (g) this.claim(g.id); else if (this.sheet?.name === 'missions') this.close(); else this.open('missions'); break; }
+      case 'claim': this.claim(id, (this.root.querySelector(`[data-act=claim][data-arg="${id}"]`) as HTMLElement | null)?.getBoundingClientRect()); break;
+      case 'swap': sim.swapGoal(id); this.sheetKey = ''; break;
+      case 'booster': { const d = app.balance.missions.boosters.find(x => x.id === arg); if (this.try_(sim.useBooster(arg), d ? `${d.name} : c'est parti` : '', 'boost')) { this.vibrate(40); if (d?.satisfaction) this.map.life.fireworks(9); this.close(); } break; }
+      case 'news': { const [k, v] = (this.newsQ.shift() ?? '').split(':'); this.showNews(); if (k === 'f') this.open('fraude'); else if (k === 'rank') this.open('missions'); else if (k) { app.network = false; this.tab = k === 's' ? 'net' : 'prod'; this.filter = 'tout'; this.open('production'); this.hot = v; } break; }
+      case 'versions': this.setModal('versions', { from: arg }); break;
+      case 'journal': this.open('journal'); break;
+      case 'music': app.prefs.music = !app.prefs.music; app.savePrefs(); this.sound.volume(); this.sheetKey = ''; break;
+      case 'lively': app.prefs.lively = !app.prefs.lively; app.savePrefs(); this.sheetKey = ''; break;
+      case 'autoslow': app.prefs.autoSlow = !app.prefs.autoSlow; app.savePrefs(); this.sheetKey = ''; break;
+      case 'choose': this.pick = id; this.sound.play('select'); this.setModal('event', {}, true); break;
       case 'speed': app.setSpeed(id); break;
       case 'pause': app.togglePause(); break;
       case 'tab':
@@ -92,7 +133,7 @@ export class Hud {
       case 'boost': this.setModal('ask', { title: 'Forcer la puissance ?', text: `+${pct(app.balance.nuclear.boost.mwShare)} de puissance pendant ${app.balance.nuclear.boost.weeks} semaines.${sim.has('safeNuclear') ? '' : ' Si l\'eau manque, le cœur peut fondre et la centrale est perdue.'}`, yes: `Forcer, ${money(app.balance, sim.scaled(app.balance.nuclear.boost.cost))}`, act: 'boost!', arg }); break;
       case 'boost!': this.setModal(''); this.try_(sim.boost(id), 'Puissance forcée'); break;
       case 'demolish': { const x = sim.line(id) ?? sim.node(id); if (x) this.setModal('ask', { title: 'Démolir ?', text: `${sim.nameOf(x)}. Tu récupères ${money(app.balance, sim.refundOf(x))}.`, yes: 'Démolir', act: 'demolish!', arg }); break; }
-      case 'demolish!': this.setModal(''); sim.demolish(id); this.sound.play('build'); if (this.sheet?.arg === id) this.close(); break;
+      case 'demolish!': this.setModal(''); sim.demolish(id); if (this.sheet?.arg === id) this.close(); break;
       case 'tech': this.tech = arg; break;
       case 'research': if (this.try_(sim.research(arg), '', 'done')) this.vibrate(30); break;
       case 'buyrp': this.try_(sim.buyRP(), '+1 point de recherche'); break;
@@ -105,7 +146,7 @@ export class Hud {
       case 'cimport': sim.crisisImport(!sim.s.crisis?.importing); this.crisisKey = ''; break;
       case 'cshed': this.setModal('shed'); break;
       case 'cgiveup': sim.endCrisis(false); break;
-      case 'choice': sim.choose(id); this.setModal(''); this.sound.play('coin'); break;
+      case 'choice': { if (this.pick === null || sim.choices[this.pick]?.blocked) break; const t = sim.choices[this.pick]?.c.title; sim.choose(this.pick); this.pick = null; this.setModal(''); this.sound.play('coin'); this.unpark(); this.toast(`Ton choix : ${t}. Il est noté dans le journal.`); break; }
       case 'debug': app.prefs.debug = !app.prefs.debug; app.savePrefs(); this.sheetKey = ''; break;
       case 'sound': app.prefs.sound = !app.prefs.sound; app.savePrefs(); this.sound.volume(); this.sheetKey = ''; break;
       case 'import': (this.q('#file') as HTMLInputElement).click(); break;
@@ -121,7 +162,7 @@ export class Hud {
       case 'titleopt': this.setModal('titleopt'); break;
       case 'title': this.setModal(app.started ? '' : 'title'); break;
       case 'dismiss': this.setModal(''); break;
-      case 'continue': if (sim.s.outcome === 'finished') sim.s.outcome = 'playing'; this.setModal(''); app.setSpeed(app.lastSpeed); break;
+      case 'continue': if (sim.s.outcome === 'finished') sim.s.outcome = 'playing'; this.setModal(''); app.setSpeed(app.lastSpeed); this.unpark(); break;
     }
     this.refresh();
   }
@@ -150,43 +191,53 @@ export class Hud {
     catch (e) { this.setModal('jsonerr', ['Fichier JSON illisible : ' + (e as Error).message]); }
   }
   private event(e: GameEvent) {
-    const { app } = this, slow = () => app.setSpeed(Math.min(1, app.speed)), P = (s: string) => this.sound.play(s);
+    const { app } = this, slow = () => { if (app.calmDown()) this.bump('#speed'); }, P = (s: string) => this.sound.play(s);
+    if (e.type === 'era') this.map.life.fireworks(10);
     switch (e.type) {
       case 'deficit': slow(); this.vibrate(40); P('warn'); this.toast('Déficit : construis une centrale ou déleste un quartier', true); break;
       case 'blackout': slow(); this.vibrate([120, 60, 120]); P('dark'); this.map.shake(); this.toast('Blackout', true); break;
-      case 'crisis': this.close(); app.mode = { t: 'idle' }; app.network = false; app.setSpeed(1); this.vibrate([200, 80, 200]); P('dark'); P('alarm'); this.map.shake(); break;
-      case 'crisisWon': app.setSpeed(0); P('win'); this.setModal('msg', { title: 'Réseau rétabli', text: 'Tu as évité la coupure générale. Les habitants te font davantage confiance.' }); break;
-      case 'crisisLost': app.setSpeed(0); P('dark'); this.setModal('msg', { title: 'Blackout total', text: `Le réseau reste coupé ${app.balance.blackout.durationWeeks} semaines. Profites-en pour construire ou réparer.` }); break;
-      case 'weather': if (app.sim.s.pending) { P('warn'); this.close(); app.mode = { t: 'idle' }; this.setModal('event'); } else this.toast(e.text); break;
-      case 'report': this.setModal('report'); P('done'); break;
+      case 'crisis': this.park(); app.network = false; app.setSpeed(1); this.guard(); this.vibrate([200, 80, 200]); P('dark'); P('alarm'); this.map.shake(); break;
+      case 'crisisWon': app.setSpeed(0); P('win'); this.guard(); this.map.life.fireworks(8); this.setModal('msg', { title: 'Réseau rétabli', text: 'Tu as évité la coupure générale. Les habitants te font davantage confiance.' }); break;
+      case 'crisisLost': app.setSpeed(0); P('dark'); this.guard(); this.setModal('msg', { title: 'Blackout total', text: `Le réseau reste coupé ${app.balance.blackout.durationWeeks} semaines. Profites-en pour construire ou réparer.` }); break;
+      case 'weather': slow(); if (app.sim.s.pending) { P('event'); this.vibrate(30); this.park(); this.pick = null; this.setModal('event'); this.guard(); } else this.toast(e.text); break;
+      case 'report': slow(); this.setModal('report'); this.guard(); P('done'); break;
+      case 'goal': P('goal'); this.vibrate(30); this.bump('#goal'); this.toast(`Mission réussie : ${e.text}`); break;
+      case 'rank': break;
+      case 'streak': P('win'); this.map.life.fireworks(5); this.toast(e.text); break;
+      case 'streakEnd': this.toast(e.text, true); break;
       case 'era': P('win'); break;
-      case 'final': app.setSpeed(0); P('win'); this.setModal('report'); break;
-      case 'bankrupt': app.setSpeed(0); P('dark'); app.mode = { t: 'idle' }; this.close(); this.setModal('bankrupt'); break;
-      case 'meltdown': app.setSpeed(0); P('alarm'); this.map.shake(); this.vibrate([300, 100, 300]); this.setModal('msg', { title: 'Accident nucléaire', text: `${e.text}. Le réacteur est détruit et la confiance s'effondre. La réparation coûtera très cher.` }); break;
+      case 'final': app.setSpeed(0); P('win'); this.guard(); this.map.life.fireworks(20); this.setModal('report'); break;
+      case 'bankrupt': app.setSpeed(0); P('dark'); this.guard(); this.back = null; app.mode = { t: 'idle' }; this.close(); this.setModal('bankrupt'); break;
+      case 'meltdown': app.setSpeed(0); P('alarm'); this.guard(); this.map.shake(); this.vibrate([300, 100, 300]); this.setModal('msg', { title: 'Accident nucléaire', text: `${e.text}. Le réacteur est détruit et la confiance s'effondre. La réparation coûtera très cher.` }); break;
       case 'repaired': break;
       case 'break': {
         // une panne isolée s'annonce ; au-delà, tout est résumé dans la pastille d'alerte
-        const n = app.sim.trouble.broken.length; if (n < 2) { P('zap'); this.toast(e.text, true); }
-        else if (n >= 3 && !this.calmed) { this.calmed = true; P('warn'); app.setSpeed(0); app.mode = { t: 'idle' }; this.q('#toast').hidden = true; if (!this.sheet || !S.PANELS.includes(this.sheet.name)) this.open('pannes'); } break; } case 'scram': slow(); P('alarm'); this.toast(e.text, true); break; case 'warn': P('warn'); this.toast(e.text, true); break;
-      case 'fraudClue': case 'fraudFound': P('warn'); this.toast(e.text); break; case 'built': case 'town': P('done'); this.toast(e.text); break; case 'tech': case 'unlock': P('done'); this.toast(e.text); break;
+        const n = app.sim.trouble.broken.length; if (n < 2) { P('zap'); slow(); this.toast(e.text, true); }
+        else if (n >= 3 && !this.calmed) { this.calmed = true; P('warn'); // en plein chantier, on ralentit sans rien fermer ; sinon pause et fiche des pannes
+          if (this.sheet || app.mode.t !== 'idle') { slow(); this.toast(`${n} pannes sur le réseau, touche « Voir »`, true); } else { app.setSpeed(0); this.q('#toast').hidden = true; this.open('pannes'); this.guard(700); } } break; } case 'scram': slow(); P('alarm'); this.toast(e.text, true); break; case 'warn': P('warn'); this.toast(e.text, true); break;
+      case 'fraudFound': slow(); case 'fraudClue': P('warn'); this.toast(e.text); break; case 'built': case 'town': P('done'); this.toast(e.text); break; case 'tech': case 'unlock': { P('done'); const F = app.sim.fresh.filter(x => x[0] !== 't'); if (!F.length) this.toast(e.text); else for (const x of F) this.news(x); break; }
       default: this.toast(e.text);
     }
   }
   toast(t: string, bad = false) { const el = this.q('#toast'); el.textContent = t; el.className = bad ? 'bad' : ''; el.hidden = false; this.toastT = 3600; }
 
   // ---------- fiches, panneaux, fenêtres ----------
-  open(name: string, arg?: number) { this.sheet = { name, arg }; this.sheetKey = this.panelKey = ''; this.app.selected = name === 'node' ? arg! : null; this.app.mode = { t: 'idle' }; }
-  close() { if (this.huntState && !this.huntState.over) this.huntLost(); this.huntState = null; if (this.sheet?.name === 'hunt') this.app.busy = false; this.sheet = null; this.app.selected = null; }
-  setModal(kind: string, data: any = {}) {
-    const el = this.q('#modal'); this.modalName = kind; el.hidden = !kind; if (this.sheet?.name !== 'hunt') this.app.busy = !!kind && kind !== 'shed'; if (!kind) { el.innerHTML = ''; return; }
+  /** Élément mis en avant à l'ouverture de la liste de construction. */
+  hot = '';
+  private markSeen() { const n = this.sheet?.name, sim = this.app.sim; if (n === 'production') sim.see(sim.fresh.filter(x => x[0] === (this.tab === 'prod' ? 'p' : 's'))); else if (n === 'recherche') sim.see(sim.fresh.filter(x => x[0] === 't')); else if (n === 'fraude') sim.see(['f:fraude']); }
+  open(name: string, arg?: number) { this.markSeen(); this.hot = ''; this.sheet = { name, arg }; this.sheetKey = this.panelKey = ''; this.app.selected = name === 'node' ? arg! : null; this.app.mode = { t: 'idle' }; }
+  close() { this.markSeen(); if (this.huntState && !this.huntState.over) this.huntLost(); this.huntState = null; if (this.sheet?.name === 'hunt') this.app.busy = false; this.sheet = null; this.app.selected = null; }
+  setModal(kind: string, data: any = {}, keep = false) {
+    const el = this.q('#modal'); if (!keep) { this.guardEnd = 0; this.root.classList.remove('guard'); } this.modalName = kind; el.hidden = !kind; if (this.sheet?.name !== 'hunt') this.app.busy = !!kind && kind !== 'shed'; if (!kind) { el.innerHTML = ''; return; }
     el.className = kind; el.innerHTML = S.modal({ app: this.app, hud: this }, kind, data);
   }
 
   // ---------- rafraîchissement ----------
   frame(ms: number) {
     this.placeBadges(); if (this.toastT > 0 && (this.toastT -= ms) <= 0) this.q('#toast').hidden = true;
+    if (this.guardEnd && performance.now() > this.guardEnd) this.root.classList.remove('guard'); if (this.newsT > 0 && this.newsQ.length && !this.app.busy && (this.newsT -= ms) <= 0) { this.newsQ.shift(); this.showNews(); }
     const h = this.huntState; if (h && !h.over && (h.time -= ms / 1000) <= 0) { h.time = 0; this.huntLost(); }
-    if ((this.slow += ms) > 110) { this.slow = 0; this.refresh(); const T = this.app.sim.totals; this.sound.ambient(T.capacity ? T.demand / T.capacity : 0, this.app.started && this.app.speed > 0 && T.served > 0 && !this.app.busy); }
+    if ((this.slow += ms) > 110) { this.slow = 0; this.refresh(); const T = this.app.sim.totals; { const s = this.app.sim, fx = s.weatherDef()?.fx ?? '', go = this.app.started && this.app.speed > 0 && !this.app.busy; this.sound.scape({ load: T.capacity ? T.demand / T.capacity : 0, on: go && T.served > 0, day: s.light(), wind: s.s.wind * (fx === 'storm' || fx === 'wind' ? 1.4 : 1), rain: fx === 'storm' ? 1 : fx === 'rain' ? .7 : 0, mood: s.s.crisis && this.app.started ? 'crisis' : this.app.started ? s.era.theme as '1900' : '1900', playing: go, pan: this.map.life?.wx ?? 0 }); } }
   }
   private live(): Live {
     const { app } = this, sim = app.sim, s = sim.s, b = app.balance, T = sim.totals, o: Live = {}, w = T.worst;
@@ -195,10 +246,11 @@ export class Hud {
     if (s.weather) o.wx = `${sim.weatherDef()?.name}, encore ${s.weather.left > 60 ? `${Math.ceil(s.weather.left / b.time.weeksPerYear)} ans` : `${s.weather.left} sem.`}`;
     { const t = sim.trouble, P = (k: number, w: string) => k ? `${k} ${w}${k > 1 ? 's' : ''}` : ''; o.alarm = [P(t.broken.length, 'panne'), P(t.hot.length, 'surcharge'), t.off.length ? `${P(t.off.length, 'quartier')} dans le noir` : ''].filter(Boolean).slice(0, 2).join(', '); }
     const bad = s.nodes.filter(n => n.broken || (n.kind === 'substation' && n.load > 1) || ['deficit', 'blackout'].includes(sim.netOf(n.id).status)).length, al = s.lines.filter(l => l.broken || l.load > 1).length + bad; o.netban = `${s.nodes.length - bad}/${s.nodes.length} nœuds stables, ${al ? `${al} alerte${al > 1 ? 's' : ''}` : 'aucune alerte'}`;
+    { const G = [...s.play.goals].sort((x, y) => +y.done - +x.done || (sim.goalState(y).now / y.target) - (sim.goalState(x).now / x.target))[0]; if (G) { const q = sim.goalState(G); o.gText = sim.goalText(G); o.gW = q.now / q.target; o.gSub = G.done ? 'Touche pour ramasser' : `${G.kind === 'capacity' ? mw(q.now) : int(q.now)} sur ${G.kind === 'capacity' ? mw(q.target) : int(q.target)}`; o.gIcon = G.done ? 'ic_gift' : sim.missionDef(G.kind).icon; o.gDone = G.done; } }
     o.wind = pct(s.wind); S.live({ app, hud: this }, o); return o;
   }
   refresh() {
-    const { app } = this, sim = app.sim, m = app.mode, C: Ctx = { app, hud: this };
+    const fresh = this.app.sim.fresh, { app } = this, sim = app.sim, m = app.mode, C: Ctx = { app, hud: this };
     if (this.theme !== sim.era.theme) { this.theme = sim.era.theme; const e = (ds.colors.eras as Record<string, Record<string, string>>)[this.theme] ?? ds.colors.eras['1900']; for (const k in e) this.root.style.setProperty('--' + k, e[k]); }
     // fiche du bas et panneau plein écran partagent le même mécanisme : on ne reconstruit que si la clé change
     const put = (sel: string, r: S.View | null, old: string) => { const el = this.q(sel), vis = !!r && m.t === 'idle'; if (r && r.key !== old) { const id = this.sheet!.name + (this.sheet!.arg ?? ''), keep = el.dataset.n === id, sc = [...el.querySelectorAll('.scroll')].map(x => [x.scrollTop, x.scrollLeft]); el.innerHTML = r.html; el.dataset.n = id; if (keep) el.querySelectorAll('.scroll').forEach((x, k) => { if (sc[k]) [x.scrollTop, x.scrollLeft] = sc[k]; }); else r.ready?.(el); } el.hidden = !vis; return r?.key ?? ''; };
@@ -218,8 +270,10 @@ export class Hud {
     this.q('#wx').hidden = !sim.s.weather || !!cr || !this.q('#alarm').hidden; this.q('#netban').hidden = this.q('#legend').hidden = !app.network;
     const pi = ic(app.speed ? ds.icons.year : 'ic_pause'); if (this.q('#pp').dataset.h !== pi) { this.q('#pp').innerHTML = pi; this.q('#pp').dataset.h = pi; } this.q('#pYear').setAttribute('aria-label', `${sim.year}, ${app.speed ? 'mettre en pause' : 'reprendre'}`);
     this.root.querySelectorAll<HTMLElement>('#speed button').forEach((x, k) => x.setAttribute('aria-pressed', String(k === app.speed)));
-    this.root.querySelectorAll<HTMLElement>('#nav button').forEach(x => { const a = x.dataset.arg!; x.setAttribute('aria-pressed', String(a === 'reseau' ? app.network : this.sheet?.name === a)); (x.querySelector('.dot') as HTMLElement).hidden = !(a === 'recherche' ? app.balance.techs.some(t => sim.techState(t) === 'ready') : a === 'ville' ? sim.s.thieves.some(t => t.found) : false); });
+    this.root.querySelectorAll<HTMLElement>('#nav button').forEach(x => { const a = x.dataset.arg!; x.setAttribute('aria-pressed', String(a === 'reseau' ? app.network : this.sheet?.name === a)); (x.querySelector('.dot') as HTMLElement).hidden = !(a === 'recherche' ? app.balance.techs.some(t => sim.techState(t) === 'ready') : a === 'ville' ? sim.s.thieves.some(t => t.found) : false); x.classList.toggle('fresh', app.started && fresh.some(q => q[0] === ({ production: 'p', reseau: 's', recherche: 't', ville: 'f' } as Record<string, string>)[a])); });
+    this.root.querySelector('#nettools [data-act=open]')!.classList.toggle('fresh', fresh.some(q => q[0] === 's'));
     const th = this.tool(m), tool = this.q('#tool'); if (tool.dataset.h !== th) { tool.innerHTML = th; tool.dataset.h = th; }
+    { const g = this.q('#goal'), gi = ic(String(L.gIcon ?? 'ic_star')), box = g.firstElementChild as HTMLElement; g.hidden = !app.started || !!cr || !!th || !L.gText; g.classList.toggle('done', !!L.gDone); if (box.dataset.h !== gi) { box.innerHTML = gi; box.dataset.h = gi; } }
     tool.hidden = !th; this.q('#nav').hidden = this.q('#row').hidden = !!th; this.q('#nettools').hidden = !!th || !app.network;
     const hint = th || this.sheet || !app.started ? '' : this.hint(), hel = this.q('#hint'); hel.hidden = !hint; if (hint && hel.textContent !== hint) hel.textContent = hint;
     this.miniMap(); this.badgeSet(); this.debugText();
@@ -228,7 +282,7 @@ export class Hud {
   private miniMap() {
     const { app, map } = this, sim = app.sim, box = this.q('#mini'), show = app.started && !sim.s.crisis; box.hidden = !show; if (!show || !map.mini) return;
     this.root.style.setProperty('--foot', this.q('#foot').offsetHeight + 'px');
-    const day = sim.light() > .5, sc = this.q('#skychip'), icn = ic(day ? 'ic_sun' : 'ic_moon'), si = this.q('#sunic'); if (si.dataset.h !== icn) { si.innerHTML = icn; si.dataset.h = icn; } sc.classList.toggle('nuit', !day); sc.setAttribute('aria-label', `${day ? 'Jour' : 'Nuit'}, vent ${pct(sim.s.wind)}`);
+    const day = sim.light() > .5, sc = this.q('#skychip'), icn = ic(day ? 'ic_sun' : 'ic_moon'), si = this.q('#sunic'); if (si.dataset.h !== icn) { si.innerHTML = icn; si.dataset.h = icn; } this.q('#windic').style.transform = `rotate(${Math.atan2(map.life.wy, map.life.wx).toFixed(2)}rad)`; sc.classList.toggle('nuit', !day); sc.setAttribute('aria-label', `${day ? 'Jour' : 'Nuit'}, vent ${pct(sim.s.wind)}`);
     const cv = box.firstElementChild as HTMLCanvasElement, w = cv.clientWidth * 2, h = cv.clientHeight * 2; if (!w) return; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     const c = cv.getContext('2d')!, kx = w / W, ky = h / H; c.drawImage(map.mini, 0, 0, w, h); if (!day) { c.fillStyle = 'rgba(10,22,56,.4)'; c.fillRect(0, 0, w, h); }
     c.lineWidth = 2.5; for (const l of sim.s.lines) { const a = center(sim.node(l.a)!), b = center(sim.node(l.b)!); c.strokeStyle = l.broken || l.load > 1 ? '#ef4444' : '#22303a'; c.beginPath(); c.moveTo(a.x * kx, a.y * ky); c.lineTo(b.x * kx, b.y * ky); c.stroke(); }

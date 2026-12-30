@@ -3,7 +3,7 @@ import { build } from 'esbuild'; import { readFileSync as rd, writeFileSync, mkd
 const js = (await build({ entryPoints: ['src/main.ts'], bundle: true, format: 'iife', target: 'es2020', write: false, charset: 'utf8', loader: { '.jpg': 'dataurl' } })).outputFiles[0].text;
 const font = (fam, pkg, w) => `@font-face{font-family:"${fam}";font-weight:${w};font-display:swap;src:url(data:font/woff2;base64,${rd(`node_modules/@fontsource/${pkg}/files/${pkg}-latin-${w}-normal.woff2`).toString('base64')}) format("woff2")}`;
 const fonts = [['Outfit', 'outfit', 500], ['Outfit', 'outfit', 600], ['Outfit', 'outfit', 700], ['Rubik', 'rubik', 400], ['Rubik', 'rubik', 500], ['IBM Plex Mono', 'ibm-plex-mono', 400]].map(a => font(...a)).join('\n');
-const FILES = ['balance.json', 'plants.json', 'techs.json', 'events.json', 'eras.json'];
+const FILES = ['balance.json', 'plants.json', 'techs.json', 'events.json', 'eras.json', 'missions.json'];
 const safe = s => s.replace(/<\/script/gi, '<\\/script');
 const html = `<!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><title>COURANT — Les Lumières du Siècle</title>

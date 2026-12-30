@@ -16,7 +16,9 @@
     "_ticksPerSecond": "Semaines de jeu par seconde réelle, pour les vitesses x1, x2 et x3.",
     "ticksPerSecond": [0.5, 1.5, 5],
     "_dayNightWeeks": "Durée d'un cycle jour et nuit, en semaines de jeu. La nuit, le solaire ne produit plus.",
-    "dayNightWeeks": 12
+    "dayNightWeeks": 12,
+    "_windTurnWeeks": "Le vent fait un tour complet en ce nombre de semaines, avec des écarts. Effet visuel seulement.",
+    "windTurnWeeks": 150
   },
 
   "economy": {

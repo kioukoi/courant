@@ -5,7 +5,7 @@ import { startDistricts, terrain } from './world';
 export type Place = 'plant' | 'substation';
 export type Mode = { t: 'idle' } | { t: 'place'; kind: Place; type: string; i: number; j: number } | { t: 'line'; a: number | null; b: number | null };
 export interface SaveInfo { slot: string; year: number; pop: number; date: string }
-interface Prefs { sound: boolean; volume: number; debug: boolean; level: string }
+interface Prefs { sound: boolean; volume: number; music: boolean; musicVol: number; lively: boolean; autoSlow: boolean; debug: boolean; level: string }
 const KEY = 'courant.save.', SLOTS = ['auto', '1', '2', '3'];
 const store = { get(k: string) { try { return localStorage.getItem(k); } catch { return null; } }, set(k: string, v: string) { try { localStorage.setItem(k, v); return true; } catch { return false; } } };
 
@@ -16,10 +16,12 @@ export class App {
   selected: number | null = null;
   network = false; // vue réseau (écran 5)
   started = false; busy = false; // busy : une fenêtre bloque le temps
-  prefs: Prefs = { sound: true, volume: .6, debug: false, level: 'normal' };
+  prefs: Prefs = { sound: true, volume: .7, music: true, musicVol: .55, lively: !matchMedia('(prefers-reduced-motion: reduce)').matches, autoSlow: true, debug: false, level: 'normal' };
   acc = 0; private lastSave = 0;
   onEvent: (e: GameEvent) => void = () => {};
   onReset: () => void = () => {};
+  /** Un événement ramène le jeu en vitesse normale. Une partie en pause reste en pause. */
+  calmDown() { if (this.prefs.autoSlow && this.speed > 1) { this.setSpeed(1); return true; } return false; }
   constructor(public balance: Balance) {
     try { Object.assign(this.prefs, JSON.parse(store.get('courant.prefs') ?? '{}')); } catch { /* préférences illisibles */ }
     this.reset();

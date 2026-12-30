@@ -33,5 +33,11 @@ export const ICONS = `<svg width="0" height="0" style="position:absolute" aria-h
   s('ic_timer', '<circle cx="12" cy="13.500" r="7.500"/><path d="M12 9.500v4l2.500 1.500M9.500 2.500h5M12 2.500V6"/>'), s('ic_chart', '<path d="M3.500 20.500h17M6.500 17v-4M11 17V6.500M15.500 17v-7M20 17V4"/>'),
   s('ic_save', '<path d="M4 4h13l3 3v13H4zM8 4v5h7V4M8 20v-6h8v6"/>'), s('ic_sound', '<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>'),
   s('ic_flame', '<path d="M12 2.500c.8 4 5.500 5.700 5.500 11a5.500 5.500 0 0 1-11 0c0-2.200 1-3.500 2-4.700.3 1.500 1 2.200 1.800 2.500C10 8 10.500 5 12 2.500z"/>'),
+  s('ic_star', '<path d="m12 2.800 2.800 6 6.500.8-4.800 4.500 1.300 6.500L12 17.400l-5.800 3.200 1.300-6.500L2.700 9.600l6.500-.8z" fill="currentColor"/>'),
+  s('ic_gift', '<path d="M4 11h16v9.500H4zM2.800 7h18.400v4H2.800zM12 7v13.500M12 7C9 7 6.500 6 7 4s4-1.500 5 3c1-4.500 4.500-5 5-3s-2 3-5 3"/>'),
+  s('ic_swap', '<path d="M4 9a8 8 0 0 1 14-2.500L20 9M20 4v5h-5M20 15a8 8 0 0 1-14 2.500L4 15M4 20v-5h5"/>'),
+  s('ic_book', '<path d="M5 4.500A2 2 0 0 1 7 2.500h12v16H7a2 2 0 0 0-2 2zM5 20.500a2 2 0 0 0 2 1h12v-3M9 7h6.500M9 10.500h6.500"/>'),
+  s('ic_music', '<path d="M9 17.500V5l10.500-2v12.500"/><circle cx="6.500" cy="17.500" r="2.500" fill="currentColor"/><circle cx="17" cy="15.500" r="2.500" fill="currentColor"/>'),
+  s('ic_arrow', '<path d="M4 12h15M13 6l6 6-6 6" stroke-width="2.800"/>'),
 ].join('') + '</svg>';
 export const ic = (id: string) => `<svg class="ic" aria-hidden="true"><use href="#${id}"/></svg>`;

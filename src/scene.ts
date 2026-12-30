@@ -4,6 +4,7 @@ declare const Phaser: typeof PhaserNS;
 import { App } from './app';
 import { GLine, GNode, NetStatus } from './sim';
 import { W, H, MAP, RIVERS, Pt, anchorAt, center, distToPath, iso, terrain } from './world';
+import { Life } from './life';
 import { BLADES, SPRITES, STACKS, HOOK, riverOverlay, terrainArt, trees } from './art';
 
 type Img = PhaserNS.GameObjects.Image;
@@ -15,26 +16,28 @@ const D = { ground: 0, mark: 2, objects: 10, wires: 4000, flow: 4100, smoke: 420
 export class MapView {
   cam = { x: MAP.start.focus[0], y: MAP.start.focus[1], z: .4 };
   vw = 390; vh = 700; dpr = 1; minZ = .3;
-  private scene!: PhaserNS.Scene; private game: PhaserNS.Game;
+  life!: Life; scene!: PhaserNS.Scene; private game: PhaserNS.Game;
   private nodes = new Map<number, NodeView>(); private lines: LineView[] = [];
   private treeImgs: { x: number; y: number; img: Img; off: boolean }[] = [];
   /** Vignette du terrain, pour la mini-carte. */
   mini: HTMLCanvasElement | null = null; private gridAt = '';
   private wires!: PhaserNS.GameObjects.Graphics; private grid!: PhaserNS.GameObjects.Graphics;
-  private night!: PhaserNS.GameObjects.Rectangle; private nightA = 0;
+  private night!: PhaserNS.GameObjects.Rectangle; nightA = 0;
   private dots: Img[] = []; private smokes: Img[] = []; private glints: { img: Img; r: number; p: number; o: number; v: number }[] = []; private marks: Img[] = [];
-  private ghost!: Img; private ghostCell!: Img; private sig = ''; private time = 0; private ts = 1;
+  private ghost!: Img; private ghostCell!: Img; private sig = ''; time = 0; ts = 1; private simRef: unknown = null; private known = new Map<number, { ready: boolean; path: Pt[] }>(); private glide: { x: number; y: number; t: number } | null = null; private spinA = 0; private drift = 0;
   ready = false;
   private blades: Img[] = []; private flames: Img[] = []; private sky: Img[] = []; private discs: Img[] = []; private icons: Img[] = []; private netdots: Img[] = [];
   private sparks!: PhaserNS.GameObjects.Graphics; private gnet!: PhaserNS.GameObjects.Graphics; private netbg!: PhaserNS.GameObjects.Rectangle; private netA = 0;
   private snow!: PhaserNS.GameObjects.Rectangle; private tintR!: PhaserNS.GameObjects.Rectangle; private flash!: PhaserNS.GameObjects.Rectangle; private dry!: Img; private wet!: Img;
   private fxA = { snow: 0, warm: 0, cold: 0, dark: 0, dry: 0, wet: 0 }; private flashT = 3; private shakeT = 0; private calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   onLightning: () => void = () => {};
+  /** Prévient l'interface d'un moment fort sur la carte : son et texte flottant. */
+  onMoment: (kind: 'born' | 'opened' | 'evolved' | 'gone' | 'strung' | 'lit', x: number, y: number, n?: GNode) => void = () => {};
   shake() { if (!this.calm) this.shakeT = .6; }
   onFrame: (ms: number) => void = () => {};
   onTap: (x: number, y: number) => void = () => {};
 
-  constructor(private app: App, private el: HTMLElement) {
+  constructor(readonly app: App, private el: HTMLElement) {
     const self = this; this.measure();
     this.game = new Phaser.Game({
       type: Phaser.AUTO, parent: el, width: this.vw * this.dpr, height: this.vh * this.dpr, backgroundColor: '#93ad57', banner: false, disableContextMenu: true,
@@ -57,8 +60,8 @@ export class MapView {
   }
   toScreen(x: number, y: number): Pt { return { x: (x - this.cam.x) * this.cam.z + this.vw / 2, y: (y - this.cam.y) * this.cam.z + this.vh / 2 }; }
   toWorld(x: number, y: number): Pt { return { x: (x - this.vw / 2) / this.cam.z + this.cam.x, y: (y - this.vh / 2) / this.cam.z + this.cam.y }; }
-  focusAt(x: number, y: number) { this.cam.x = x; this.cam.y = y; this.clamp(); }
-  focus(n: GNode) { const p = center(n); this.cam.x = p.x; this.cam.y = p.y + this.vh * .12 / this.cam.z; this.clamp(); }
+  focusAt(x: number, y: number) { this.glide = null; this.cam.x = x; this.cam.y = y; this.clamp(); }
+  focus(n: GNode) { const p = center(n); this.glide = { x: p.x, y: p.y + this.vh * .12 / this.cam.z, t: 0 }; }
 
   // ---------- entrées tactiles : glisser, pincer, toucher ----------
   private pointers() {
@@ -66,7 +69,7 @@ export class MapView {
     const at = (e: PointerEvent | WheelEvent) => { const r = el.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
     const zoomAt = (p: Pt, f: number) => { const w = this.toWorld(p.x, p.y); this.cam.z = Math.min(1.25, Math.max(this.minZ, this.cam.z * f)); this.cam.x = w.x - (p.x - this.vw / 2) / this.cam.z; this.cam.y = w.y - (p.y - this.vh / 2) / this.cam.z; this.clamp(); };
     el.addEventListener('pointerdown', e => {
-      el.setPointerCapture(e.pointerId); const p = at(e); pts.set(e.pointerId, p);
+      el.setPointerCapture(e.pointerId); this.glide = null; const p = at(e); pts.set(e.pointerId, p);
       if (pts.size === 1) { moved = 0; start = p; multi = false; const m = this.app.mode; if (m.t === 'place') { const c = center(m), w = this.toWorld(p.x, p.y); dragGhost = Math.abs(w.x - c.x) / 150 + Math.abs(w.y - c.y + 20) / 110 < 1; } else dragGhost = false; } else { multi = true; dragGhost = false; }
     });
     el.addEventListener('pointermove', e => {
@@ -115,7 +118,7 @@ export class MapView {
     this.wires = scene.add.graphics().setDepth(D.wires);
     this.night = scene.add.rectangle(W / 2, H / 2, W * 1.4, H * 1.4, 0x0b0f17).setDepth(D.night).setAlpha(0);
     this.ghostCell = this.sprite('cell_ok', 0, 0, D.ghost).setVisible(false); this.ghost = this.sprite('coal', 0, 0, D.ghost + 1).setVisible(false).setAlpha(.85);
-    this.cam.z = Math.max(this.minZ, MAP.start.zoom); this.ready = true; this.resize();
+    this.life = new Life(this); this.cam.z = Math.max(this.minZ, MAP.start.zoom); this.ready = true; this.resize();
   }
   /** Le décor est dessiné une fois, puis découpé en tuiles : aucune texture ne dépasse la limite des téléphones. */
   private ground(scene: PhaserNS.Scene) {
@@ -123,10 +126,10 @@ export class MapView {
     for (let x = 0; x < nx; x++) for (let y = 0; y < ny; y++) { const cv = document.createElement('canvas'); cv.width = Math.ceil(tw * k) + 2; cv.height = Math.ceil(th * k) + 2; cv.getContext('2d')!.drawImage(big, -Math.round(x * tw * k), -Math.round(y * th * k)); const key = 'g' + x + y; scene.textures.addCanvas(key, cv); scene.add.image(Math.round(x * tw * k) / k, Math.round(y * th * k) / k, key).setOrigin(0).setScale(1 / k).setDepth(D.ground); }
     const m = this.mini = document.createElement('canvas'); m.width = 420; m.height = 324; const c = m.getContext('2d')!; c.imageSmoothingQuality = 'high'; c.drawImage(big, 0, 0, 420, 324); big.width = big.height = 1;
   }
-  private sprite(key: string, x: number, y: number, depth: number): Img {
+  sprite(key: string, x: number, y: number, depth: number): Img {
     const s = SPRITES.find(q => q.key === key)!; return this.scene.add.image(x, y, key).setOrigin(s.ox / s.w, s.oy / s.h).setScale(1 / this.ts).setDepth(depth);
   }
-  private setKey(img: Img, key: string) { const s = SPRITES.find(q => q.key === key)!; img.setTexture(key).setOrigin(s.ox / s.w, s.oy / s.h); }
+  setKey(img: Img, key: string) { const s = SPRITES.find(q => q.key === key)!; img.setTexture(key).setOrigin(s.ox / s.w, s.oy / s.h); }
   private levelOf(n: GNode) { const L = this.app.balance.districts.visualLevels; let l = 0; for (let k = 0; k < Math.min(5, L.length); k++) if (n.pop >= L[k]) l = k; return l; }
   private keyOf(n: GNode) { if (!this.app.sim.ready(n)) return 'site'; if (n.kind === 'plant') return this.plantKey(n.type); if (n.kind === 'substation') return 'poste' + (Math.max(0, this.app.balance.substationTypes.findIndex(t => t.id === n.type)) % 3 + 1); return 'd' + this.levelOf(n); }
 
@@ -134,27 +137,29 @@ export class MapView {
 
   // ---------- synchronisation ----------
   private sync() {
-    const sim = this.app.sim, live = new Set<number>();
+    const sim = this.app.sim, live = new Set<number>(), quiet = this.simRef !== sim, fx = !quiet && this.app.started;
+    if (quiet) { this.simRef = sim; for (const v of this.nodes.values()) { v.img.destroy(); v.lit?.destroy(); } this.nodes.clear(); this.known.clear(); this.sig = ''; }
     let topo = '';
     for (const n of sim.s.nodes) {
       live.add(n.id); const key = this.keyOf(n); let v = this.nodes.get(n.id);
-      if (!v) { const c = center(n); v = { img: this.sprite(key, c.x, c.y, D.objects + c.y + 20), lit: null, key, x: c.x, y: c.y }; this.nodes.set(n.id, v); }
-      else if (v.key !== key) { this.setKey(v.img, key); v.key = key; v.lit?.destroy(); v.lit = null; }
+      if (!v) { const c = center(n); v = { img: this.sprite(key, c.x, c.y, D.objects + c.y + 20), lit: null, key, x: c.x, y: c.y }; this.nodes.set(n.id, v); if (fx) { this.life.born(v.img, c); this.onMoment('born', c.x, c.y, n); } }
+      else if (v.key !== key) { const was = v.key; this.setKey(v.img, key); v.key = key; if (fx) { if (was === 'site') { this.life.opened(v.img, v); this.onMoment('opened', v.x, v.y, n); } else if (n.kind !== 'district' || +key[1] > +was[1]) { this.life.evolved(v.img, v); this.onMoment('evolved', v.x, v.y, n); } } v.lit?.destroy(); v.lit = null; }
       if (n.kind === 'district' && key !== 'site') {
         v.lit ??= this.sprite(key + 'lit', v.x, v.y, D.lit); v.lit.setAlpha(n.served > 0 ? Math.min(1, this.nightA * 2.2) : 0);
         const off = sim.netOf(n.id)!.capacity > 0 && n.served <= 0; v.img.setTint(off ? 0x6f7685 : 0xffffff);
       } else v.img.setTint(n.broken ? 0x7a6a66 : 0xffffff);
       topo += n.id + ',';
     }
-    for (const [id, v] of this.nodes) if (!live.has(id)) { v.img.destroy(); v.lit?.destroy(); this.nodes.delete(id); topo += 'x' + id; }
+    for (const [id, v] of this.nodes) if (!live.has(id)) { if (fx) { this.life.gone(v.key, v); this.onMoment('gone', v.x, v.y); } this.scene.tweens.killTweensOf(v.img); v.img.destroy(); v.lit?.destroy(); this.nodes.delete(id); topo += 'x' + id; }
     const sig = sim.version + '|' + sim.s.techs.length + '|' + topo + sim.s.nets.map(n => n.id + n.status).join() + sim.s.lines.length + sim.s.lines.map(l => l.load > 1 ? 'x' : l.load > .85 ? 'y' : '').join(',');
-    if (sig !== this.sig) { this.sig = sig; this.rebuildLines(); this.hideTrees(); }
+    if (sig !== this.sig) { this.sig = sig; this.rebuildLines(fx); this.hideTrees(); }
   }
   private hideTrees() { const cs = this.app.sim.s.nodes.map(center); for (const t of this.treeImgs) t.off = cs.some(c => { const dy = t.y - c.y; return Math.abs(t.x - c.x) / 150 + Math.abs(dy) / (dy > 0 ? 105 : 72) < 1; }); }
   hook(n: GNode): Pt { const c = center(n), h = HOOK[n.kind]; return { x: c.x + h.x, y: c.y + h.y }; }
-  private rebuildLines() {
+  private rebuildLines(fx: boolean) {
+    const had = new Set(this.known.keys());
     const sim = this.app.sim, g = this.wires; g.clear();
-    for (const l of this.lines) l.poles.forEach(p => p.destroy()); this.lines = [];
+    for (const l of this.lines) l.poles.forEach(p => { this.scene.tweens.killTweensOf(p); p.destroy(); }); this.lines = [];
     for (const l of sim.s.lines) {
       const a = sim.node(l.a)!, b = sim.node(l.b)!, A = center(a), B = center(b), d = Math.hypot(A.x - B.x, A.y - B.y), steel = sim.circuitMW >= 100, top = steel ? 56 : 58, n = Math.max(2, Math.round(d / (steel ? 165 : 125))), ready = sim.ready(l), poles: Img[] = [];
       const pts: Pt[] = [this.hook(a)];
@@ -175,7 +180,10 @@ export class MapView {
         const bad = hot || st === 'deficit' || st === 'blackout'; if (sim.s.lines.length > 26) { g.lineStyle(1.2 + l.n * .7, bad ? 0xb3261e : 0x35322e, ready ? .62 : .3); stroke(0); } else { g.lineStyle(2, bad ? 0xb3261e : 0x35322e, ready ? .95 : .4); for (const o of l.n === 1 ? [-11, 11] : l.n === 2 ? [-11, 0, 11] : [-13, -5, 5, 13]) stroke(o); } if (bad) { g.lineStyle(2, 0xff7a5c, .9); stroke(0); }
       }
       this.lines.push({ id: l.id, path, cum, len: cum[cum.length - 1], poles });
+      const k = this.known.get(l.id), m = path[path.length >> 1]; had.delete(l.id); this.known.set(l.id, { ready, path });
+      if (fx && !k) { this.life.strung(poles, path); this.onMoment('strung', m.x, m.y); } else if (fx && k && !k.ready && ready) { this.life.run(l.flow < 0 ? [...path].reverse() : path); this.onMoment('lit', m.x, m.y); }
     }
+    for (const id of had) { if (fx) this.life.cut(this.known.get(id)!.path); this.known.delete(id); }
   }
   private along(l: LineView, d: number): Pt { let k = 1; while (k < l.cum.length - 1 && l.cum[k] < d) k++; const t = (d - l.cum[k - 1]) / (l.cum[k] - l.cum[k - 1] || 1), a = l.path[k - 1], b = l.path[k]; return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }; }
   /** Ligne touchée : la plus proche du doigt, à moins de 26 px d'écran. */
@@ -206,18 +214,21 @@ export class MapView {
     k = 0;
     for (const n of sim.s.nodes) if (n.kind === 'plant' && n.prod > 0) {
       const v = this.nodes.get(n.id)!, st = STACKS[v.key]; if (!st) continue; const load = Math.min(1, n.prod / sim.plantDef(n.type).mw), big = v.key === 'nuclear' ? 1.9 : v.key === 'geo' ? .7 : 1;
-      for (const [sx, sy] of st) for (let q = 0; q < 4 && k < 260; q++) { const t = (this.time * .28 + q / 4 + sx * .013) % 1; this.pool(this.smokes, k++, 'smoke', D.smoke).setPosition(v.x + sx + t * (14 + sim.s.wind * 70) + Math.sin(t * 5 + sx) * 4, v.y + sy - 6 - t * 62).setScale((.35 + t * 1.25) * big / this.ts).setAlpha((1 - t) * Math.min(1, t * 6) * (.3 + load * .5)); }
+      for (const [sx, sy] of st) for (let q = 0; q < 4 && k < 260; q++) { const t = (this.time * .28 + q / 4 + sx * .013) % 1; this.pool(this.smokes, k++, 'smoke', D.smoke).setPosition(v.x + sx + t * this.life.wx * (14 + this.life.wind * 95) + Math.sin(t * 5 + sx) * 4, v.y + sy - 6 - t * (62 - this.life.wy * this.life.wind * 60)).setScale((.35 + t * 1.25) * big / this.ts).setAlpha((1 - t) * Math.min(1, t * 6) * (.3 + load * .5)); }
     }
     this.trim(this.smokes, k);
     for (const g of this.glints) { const R = RIVERS[g.r], P = R.path, q = R.width / 108; g.p = (g.p + g.v * dt) % 1; const f = g.p * (P.length - 2), a = P[f | 0], b = P[(f | 0) + 1], t = f % 1, an = Math.atan2(b.y - a.y, b.x - a.x); g.img.setPosition(a.x + (b.x - a.x) * t - Math.sin(an) * g.o * q, a.y + (b.y - a.y) * t + Math.cos(an) * g.o * q + 7 * q).setRotation(an).setAlpha(.5 * (1 - this.fxA.dry)); }
-    this.fx(dt); this.netView(dt);
+    this.life.update(dt, sp); this.sway(); this.fx(dt); this.netView(dt);
     this.modes();
+    if (this.glide) { const g = this.glide; g.t += dt; const e = Math.min(1, dt * 9); this.cam.x += (g.x - this.cam.x) * e; this.cam.y += (g.y - this.cam.y) * e; this.clamp(); if (g.t > .8) this.glide = null; }
     const cam = this.scene.cameras.main; cam.setZoom(this.cam.z * this.dpr); this.shakeT = Math.max(0, this.shakeT - dt); const sh = this.shakeT * 16; cam.centerOn(this.cam.x + (Math.random() - .5) * sh, this.cam.y + (Math.random() - .5) * sh);
   }
+  /** Les arbres penchent et ondulent avec le vent. */
+  private sway() { if (!this.app.prefs.lively || this.app.network) return; const T = performance.now() / 1000, L = this.life, k = .012 + L.wind * .05, lean = L.wx * L.wind * .06; for (const t of this.treeImgs) if (t.img.visible) t.img.rotation = lean + Math.sin(T * (1.2 + L.wind * 1.6) + t.x * .011 + t.y * .017) * k; }
   /** Éoliennes, incendies, étincelles, météo. */
   private fx(dt: number) {
-    const sim = this.app.sim, s = sim.s, T = performance.now() / 1000; let k = 0;
-    for (const n of s.nodes) if (n.kind === 'plant' && this.nodes.get(n.id)?.key === 'wind') { const v = this.nodes.get(n.id)!; BLADES.forEach(([x, y], q) => this.pool(this.blades, k++, 'blade', 0).setPosition(v.x + x, v.y + y).setDepth(v.img.depth + 1).setRotation(this.time * (n.broken ? 0 : .6 + n.eff * 2.6) + q)); }
+    const sim = this.app.sim, s = sim.s, T = performance.now() / 1000; let k = 0; this.spinA += this.app.speed ? dt * (.5 + this.life.wind * 3.4) : 0;
+    for (const n of s.nodes) if (n.kind === 'plant' && this.nodes.get(n.id)?.key === 'wind') { const v = this.nodes.get(n.id)!; BLADES.forEach(([x, y], q) => this.pool(this.blades, k++, 'blade', 0).setPosition(v.x + x, v.y + y).setDepth(v.img.depth + 1).setRotation((n.broken ? 0 : this.spinA) + q)); }
     this.trim(this.blades, k); k = 0;
     const burn = (x: number, y: number, z: number) => { for (let q = 0; q < 3; q++) { const f = 1 + Math.sin(T * (9 + q * 3) + x + q) * .18; this.pool(this.flames, k++, 'flame', D.smoke + 20).setPosition(x + (q - 1) * 13 * z, y + (q % 2) * 5).setScale(z * (q === 1 ? .95 : .62) / this.ts, z * f * (q === 1 ? .95 : .62) / this.ts); } };
     for (const n of s.nodes) if (n.broken && n.fire) { const v = this.nodes.get(n.id)!; burn(v.x + 6, v.y - 14, 1); }
@@ -228,8 +239,8 @@ export class MapView {
     const w = sim.weatherDef()?.fx ?? '', e = Math.min(1, dt * 1.6), A = this.fxA, q = s.rivers[0].q / RIVERS[0].flow, to = (key: keyof typeof A, v: number) => { A[key] += (v - A[key]) * e; };
     to('snow', w === 'snow' ? .62 : w === 'frost' ? .34 : 0); to('warm', w === 'heat' ? .16 : w === 'oil' ? .07 : w === 'drought' ? .2 : 0); to('cold', w === 'frost' || w === 'snow' ? .1 : 0); to('dark', w === 'storm' ? .34 : w === 'rain' ? .2 : w === 'war' ? .15 : w === 'gloom' ? .08 : 0); to('dry', Math.min(1, Math.max(0, (.72 - q) * 3))); to('wet', Math.min(1, Math.max(0, (q - 1.55) * 2)));
     this.snow.setAlpha(A.snow); this.dry.setAlpha(A.dry); this.wet.setAlpha(A.wet); const warm = A.warm > Math.max(A.cold, A.dark); this.tintR.setFillStyle(warm ? 0xe08a2e : A.dark > A.cold ? 0x16202e : 0x9cc4e6).setAlpha(warm ? A.warm : Math.max(A.dark, A.cold));
-    const windy = w === 'wind' || (s.wind > .62 && !['snow', 'frost', 'rain', 'storm'].includes(w)), n = w === 'snow' ? 110 : w === 'frost' ? 24 : w === 'rain' ? 90 : w === 'storm' ? 120 : w === 'wind' ? 14 : windy ? 6 : 0, streak = w === 'rain' || w === 'storm', key = streak ? 'drop' : windy ? 'glint' : 'flake', z = this.cam.z;
-    for (let i = 0; i < n; i++) { const a = (i * 97.13) % 1, h = (i * 61.7 % 10) / 10, sp = streak ? 1.5 + h * .5 : windy ? .35 : .09 + h * .06, im = this.pool(this.sky, i, key, D.sky); if (im.texture.key !== key) this.setKey(im, key); const u = ((i * .618) % 1 + (windy ? T * sp : streak ? -T * .12 : Math.sin(T * .5 + i) * .02)) % 1, v = (h + a + T * (windy ? .02 : sp)) % 1; im.setPosition(this.cam.x + ((u + 1) % 1 - .5) * this.vw * 1.1 / z, this.cam.y + (v - .5) * this.vh * 1.1 / z).setRotation(streak ? (w === 'storm' ? .42 : .14) : 0).setScale((streak ? .8 : windy ? 2.6 : .5 + h * .7) / z * .8 / this.ts).setAlpha(windy ? .4 : .55 + h * .4); }
+    const n = w === 'snow' ? 110 : w === 'frost' ? 24 : w === 'rain' ? 90 : w === 'storm' ? 120 : 0, streak = w === 'rain' || w === 'storm', key = streak ? 'drop' : 'flake', z = this.cam.z, L = this.life, push = L.wx * L.wind * (streak ? .5 : .16); this.drift = (this.drift + push * dt) % 1;
+    for (let i = 0; i < n; i++) { const h = (i * 61.7 % 10) / 10, sp = streak ? 1.5 + h * .5 : .09 + h * .06, im = this.pool(this.sky, i, key, D.sky); if (im.texture.key !== key) this.setKey(im, key); const u = (((i * .618) % 1 + this.drift * (1 + h) + (streak ? 0 : Math.sin(T * .5 + i) * .02)) % 1 + 1) % 1, v = (h + (i * 97.13) % 1 + T * sp) % 1; im.setPosition(this.cam.x + (u - .5) * this.vw * 1.1 / z, this.cam.y + (v - .5) * this.vh * 1.1 / z).setRotation(streak ? -L.wx * L.wind * (w === 'storm' ? .75 : .4) : 0).setScale((streak ? .8 : .5 + h * .7) / z * .8 / this.ts).setAlpha(.55 + h * .4); }
     this.trim(this.sky, n);
     if (w === 'storm' && this.app.speed && (this.flashT -= dt) < 0) { this.flashT = 3 + Math.random() * 6; if (!this.calm) this.flash.setAlpha(.5); this.onLightning(); } this.flash.setAlpha(this.flash.alpha * Math.max(0, 1 - dt * 6));
   }
