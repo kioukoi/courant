@@ -1,0 +1,7 @@
+node_modules/
+dist/
+mobile/www/
+*.keystore
+*.jks
+local.properties
+.DS_Store

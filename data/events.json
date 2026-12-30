@@ -1,0 +1,92 @@
+{
+  "_lisezmoi": "events = aléas météo, history = crises historiques à date fixe (year, month, weeks = durée). perYear = probabilité par an, un nombre ou une liste [année, valeur] interpolée. months = mois possibles (1 à 12).",
+  "_mods": "Multiplicateurs pendant l'événement : demand, flow, thermal, nuclear, hydro, wind, solar, lineFail, plantFail, fuel (prix du combustible), growth (croissance de la population), build (prix des travaux). cost négatif = argent reçu, rp = points de recherche. satisfaction = points retirés ou ajoutés au moment du choix.",
+  "minWeeksBetween": 130,
+  "events": [
+    { "id": "secheresse", "name": "Sécheresse extrême", "fx": "drought", "months": [6, 7, 8], "perYear": [[1900, 0.05], [1970, 0.08], [2025, 0.2]], "weeks": [14, 24], "text": "Le fleuve baisse. Refroidissement et barrages en souffrent.", "mods": { "flow": 0.5, "demand": 1.03 },
+      "choices": [
+        { "title": "Réduire la puissance", "text": "Brider barrages et réacteurs pour garder l'eau.", "cost": 0, "satisfaction": -4, "mods": { "flow": 1.35, "hydro": 0.75, "nuclear": 0.85 } },
+        { "title": "Tour aéroréfrigérante", "text": "Une tour en circuit fermé pour chaque réacteur, pour toujours.", "cost": 6000000, "needs": "nuclear", "give": "tower" },
+        { "title": "Forage d'appoint", "text": "Pomper dans les nappes souterraines.", "cost": 250000, "satisfaction": -6, "mods": { "flow": 1.25 } }
+      ] },
+    { "id": "canicule", "name": "Canicule", "fx": "heat", "months": [6, 7, 8], "perYear": [[1900, 0.05], [1980, 0.12], [2025, 0.35]], "weeks": [3, 8], "text": "La chaleur s'installe. Les climatiseurs tournent à plein.", "mods": { "demand": [[1900, 1.02], [1960, 1.08], [2025, 1.25]], "thermal": 0.94, "nuclear": 0.94, "flow": 0.85 },
+      "choices": [
+        { "title": "Appel à la sobriété", "text": "Demander aux habitants de couper ce qui peut l'être.", "cost": 0, "satisfaction": -5, "mods": { "demand": 0.9 } },
+        { "title": "Primes d'effacement", "text": "Payer les usines pour qu'elles ralentissent.", "cost": 180000, "mods": { "demand": 0.88 } },
+        { "title": "Laisser faire", "text": "Tenir avec les réserves actuelles.", "cost": 0 }
+      ] },
+    { "id": "gel", "name": "Grand froid", "fx": "frost", "months": [12, 1, 2], "perYear": [[1900, 0.22], [2025, 0.1]], "weeks": [3, 7], "text": "Le thermomètre plonge. Tout le monde se chauffe, l'eau gèle.", "mods": { "demand": [[1900, 1.08], [1960, 1.2], [2025, 1.22]], "flow": 0.75, "lineFail": 1.5 },
+      "choices": [
+        { "title": "Stocker du combustible", "text": "Sécuriser les centrales thermiques.", "cost": 120000, "mods": { "thermal": 1.1 } },
+        { "title": "Baisser la tension", "text": "Moins de demande, lumières plus faibles.", "cost": 0, "satisfaction": -6, "mods": { "demand": 0.9 } },
+        { "title": "Laisser faire", "text": "Tenir avec les réserves actuelles.", "cost": 0 }
+      ] },
+    { "id": "neige", "name": "Tempête de neige", "fx": "snow", "months": [12, 1, 2], "perYear": [[1900, 0.22], [2025, 0.08]], "weeks": [3, 6], "text": "La neige colle aux câbles et les alourdit.", "mods": { "demand": 1.08, "lineFail": 4, "solar": 0.4 },
+      "choices": [
+        { "title": "Équipes de déneigement", "text": "Dégager les lignes jour et nuit.", "cost": 110000, "mods": { "lineFail": 0.25 } },
+        { "title": "Laisser faire", "text": "Réparer au fur et à mesure.", "cost": 0 }
+      ] },
+    { "id": "tempete", "name": "Tempête", "fx": "storm", "months": [10, 11, 12, 1, 2, 3], "perYear": [[1900, 0.1], [2025, 0.18]], "weeks": [1, 3], "text": "Des vents violents couchent arbres et poteaux.", "mods": { "lineFail": 14, "wind": 0.4 },
+      "choices": [
+        { "title": "Couper les lignes exposées", "text": "Moins de casse, quelques quartiers mécontents.", "cost": 0, "satisfaction": -5, "mods": { "lineFail": 0.3 } },
+        { "title": "Renforts en alerte", "text": "Des équipes prêtes à réparer partout.", "cost": 160000, "give": "teams", "mods": { "lineFail": 0.7 } },
+        { "title": "Laisser faire", "text": "Espérer que les poteaux tiennent.", "cost": 0 }
+      ] },
+    { "id": "inondation", "name": "Inondation", "fx": "rain", "months": [2, 3, 4, 5, 10, 11], "perYear": [[1900, 0.08], [2025, 0.14]], "weeks": [3, 6], "text": "Le fleuve déborde et menace les postes proches de l'eau.", "mods": { "flow": 2.2, "hydro": 0.7, "plantFail": 5 },
+      "choices": [
+        { "title": "Digues provisoires", "text": "Protéger les installations au bord de l'eau.", "cost": 170000, "mods": { "plantFail": 0.2 } },
+        { "title": "Ouvrir les vannes", "text": "Évacuer l'eau, les barrages tournent au ralenti.", "cost": 0, "mods": { "hydro": 0.5, "plantFail": 0.5 } },
+        { "title": "Laisser faire", "text": "Le fleuve finira par redescendre.", "cost": 0 }
+      ] },
+    { "id": "vents", "name": "Grands vents", "fx": "wind", "minor": true, "months": [1, 2, 3, 4, 9, 10, 11], "perYear": 0.25, "weeks": [2, 5], "text": "Les éoliennes tournent à plein, les lignes balancent.", "mods": { "wind": 1.5, "lineFail": 2.2 } }
+  ],
+  "history": [
+    { "id": "guerre14", "name": "Première Guerre mondiale", "fx": "war", "year": 1914, "month": 8, "weeks": [222, 222], "text": "Les hommes partent, le charbon devient rare et les usines tournent jour et nuit.", "mods": { "demand": 1.08, "fuel": 1.6, "growth": 0.25, "build": 1.2 },
+      "choices": [
+        { "title": "Servir les usines d'abord", "text": "L'État paie d'avance, les foyers passent après.", "cost": -350000, "satisfaction": -8, "mods": { "demand": 1.08 } },
+        { "title": "Protéger les foyers", "text": "Stocks de charbon et tarifs sociaux.", "cost": 220000, "satisfaction": 6, "mods": { "fuel": 0.85 } },
+        { "title": "Rationner le courant", "text": "Éclairage réduit le soir, pour tous.", "cost": 0, "satisfaction": -5, "mods": { "demand": 0.88 } }
+      ] },
+    { "id": "krach29", "name": "Grande Dépression", "fx": "gloom", "year": 1931, "month": 1, "weeks": [208, 208], "text": "Après le krach de 1929, les usines ferment et les familles comptent chaque sou.", "mods": { "demand": 0.88, "growth": 0.4 },
+      "choices": [
+        { "title": "Grands travaux", "text": "Embaucher sur les chantiers du réseau.", "cost": 700000, "satisfaction": 6, "mods": { "build": 0.8, "growth": 1.6 } },
+        { "title": "Étaler les factures", "text": "Moins de rentrées, plus de confiance.", "cost": 300000, "satisfaction": 5 },
+        { "title": "Serrer les dépenses", "text": "Garder la caisse, au prix de la colère.", "cost": 0, "satisfaction": -6 }
+      ] },
+    { "id": "guerre39", "name": "Seconde Guerre mondiale", "fx": "war", "year": 1939, "month": 9, "weeks": [295, 295], "text": "Pénuries, bombardements, sabotages : le réseau est en première ligne.", "mods": { "demand": 0.95, "fuel": 1.9, "growth": 0.05, "build": 1.35, "lineFail": 5, "plantFail": 2.5 },
+      "choices": [
+        { "title": "Protéger les ouvrages", "text": "Abris, pièces de rechange et équipes de garde.", "cost": 1300000, "give": "teams", "mods": { "lineFail": 0.4, "plantFail": 0.4 } },
+        { "title": "Éteindre la nuit", "text": "Fenêtres masquées, rues sombres, moins de cibles.", "cost": 0, "satisfaction": -7, "mods": { "demand": 0.86, "lineFail": 0.75 } },
+        { "title": "Tenir coûte que coûte", "text": "Réparer au jour le jour.", "cost": 0 }
+      ] },
+    { "id": "reconstruction", "name": "Reconstruction", "fx": "dawn", "year": 1946, "month": 1, "weeks": [208, 208], "text": "La paix revient. On rebâtit, on se marie, on s'équipe.", "mods": { "demand": 1.05, "growth": 1.6 },
+      "choices": [
+        { "title": "Plan de modernisation", "text": "Des chantiers moins chers pendant quatre ans.", "cost": 1500000, "mods": { "build": 0.75 } },
+        { "title": "Laboratoires", "text": "Investir dans les ingénieurs, +10 points de recherche.", "cost": 1000000, "rp": 10 },
+        { "title": "Aide d'urgence", "text": "Courant bon marché pour les sinistrés.", "cost": 500000, "satisfaction": 8 }
+      ] },
+    { "id": "petrole73", "name": "Choc pétrolier", "fx": "oil", "year": 1973, "month": 10, "weeks": [110, 110], "text": "Le prix du pétrole quadruple en quelques mois. Chaque mégawattheure thermique coûte une fortune.", "mods": { "fuel": 2.2, "growth": 0.7 },
+      "choices": [
+        { "title": "Chasse au gaspillage", "text": "Vitrines éteintes et chauffage à 20 degrés.", "cost": 0, "satisfaction": -4, "mods": { "demand": 0.92 } },
+        { "title": "Miser sur la recherche", "text": "Sortir du pétrole, +15 points de recherche.", "cost": 12000000, "rp": 15 },
+        { "title": "Contrats à long terme", "text": "Payer d'avance pour amortir le choc.", "cost": 7000000, "mods": { "fuel": 0.7 } }
+      ] },
+    { "id": "tempete99", "name": "Tempête du siècle", "fx": "storm", "year": 1999, "month": 12, "weeks": [3, 3], "text": "Des vents jamais vus balaient tout le pays et couchent les pylônes par centaines.", "mods": { "lineFail": 45, "wind": 0.2 },
+      "choices": [
+        { "title": "Force d'intervention", "text": "Des équipes venues de partout.", "cost": 9000000, "give": "teams", "mods": { "lineFail": 0.45 } },
+        { "title": "Couper les lignes exposées", "text": "Moins de casse, des soirées à la bougie.", "cost": 0, "satisfaction": -6, "mods": { "lineFail": 0.4 } },
+        { "title": "Laisser passer", "text": "Réparer ensuite.", "cost": 0 }
+      ] },
+    { "id": "pandemie", "name": "Pandémie", "fx": "gloom", "year": 2020, "month": 3, "weeks": [64, 64], "text": "Tout s'arrête. Bureaux vides, logements pleins, chantiers au ralenti.", "mods": { "demand": 0.92, "growth": 0.5, "build": 1.15 },
+      "choices": [
+        { "title": "Aucune coupure", "text": "Suspendre les impayés des foyers.", "cost": 9000000, "satisfaction": 6 },
+        { "title": "Équipes réduites", "text": "Protéger le personnel, réparer moins vite.", "cost": 0, "mods": { "lineFail": 1.5 } }
+      ] },
+    { "id": "gaz22", "name": "Crise de l'énergie", "fx": "oil", "year": 2022, "month": 2, "weeks": [80, 80], "text": "La guerre revient en Europe. Le prix du gaz s'envole.", "mods": { "fuel": 2.4 },
+      "choices": [
+        { "title": "Plan de sobriété", "text": "Moins de chauffage, moins d'éclairage.", "cost": 0, "satisfaction": -4, "mods": { "demand": 0.9 } },
+        { "title": "Bouclier tarifaire", "text": "Protéger les factures des habitants.", "cost": 14000000, "satisfaction": 8 },
+        { "title": "Stocks stratégiques", "text": "Remplir les réserves au prix fort.", "cost": 10000000, "mods": { "fuel": 0.65 } }
+      ] }
+  ]
+}

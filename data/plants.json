@@ -1,0 +1,37 @@
+{
+  "_lisezmoi": "Centrales, lignes et postes. minYear et tech doivent être remplis tous les deux pour débloquer.",
+  "_site": "land = terrain, river = barrage posé sur un fleuve. nearWaterPx = distance maximale au fleuve.",
+  "_flow": "flowNominal : débit (m3/s) donnant la pleine puissance. damLoss : part du débit perdue en aval. flowRequired et flowScram : refroidissement nucléaire.",
+  "plants": [
+    { "id": "mill", "name": "Moulin à dynamo", "short": "Moulin", "sprite": "mill", "family": "hydraulique", "tech": "moulins", "minYear": 1900, "site": "river",
+      "cost": 520000, "mw": 2, "buildWeeks": 16, "maintenancePerWeek": 500, "fuelCostPerMWh": 0, "flowNominal": 110, "damLoss": 0.02, "needs": ["débit du fleuve"] },
+    { "id": "coal", "name": "Centrale à charbon", "short": "Charbon", "sprite": "coal", "family": "thermique", "tech": "dynamos", "minYear": 1901,
+      "cost": 600000, "mw": 3, "buildWeeks": 20, "maintenancePerWeek": 1200, "fuelCostPerMWh": 45, "needs": ["charbon"] },
+    { "id": "coal_big", "name": "Grande centrale à charbon", "short": "Grand charbon", "sprite": "coal_big", "family": "thermique", "tech": "pulverise", "minYear": 1912,
+      "cost": 2200000, "mw": 14, "buildWeeks": 36, "maintenancePerWeek": 3600, "fuelCostPerMWh": 38, "needs": ["charbon"] },
+    { "id": "hydro", "name": "Barrage hydroélectrique", "short": "Barrage", "sprite": "hydro", "family": "hydraulique", "tech": "barrages", "minYear": 1920, "site": "river",
+      "cost": 15000000, "mw": 60, "buildWeeks": 104, "maintenancePerWeek": 6000, "fuelCostPerMWh": 0, "flowNominal": 480, "damLoss": 0.14, "needs": ["débit du fleuve"] },
+    { "id": "oil", "name": "Centrale au fioul", "short": "Fioul", "sprite": "oil", "family": "thermique", "tech": "turbines", "minYear": 1935,
+      "cost": 15000000, "mw": 70, "buildWeeks": 40, "maintenancePerWeek": 9000, "fuelCostPerMWh": 42, "needs": ["fioul"] },
+    { "id": "nuclear", "name": "Centrale nucléaire", "short": "Nucléaire", "sprite": "nuclear", "family": "nucléaire", "tech": "rep", "minYear": 1965, "nearWaterPx": 215,
+      "cost": 190000000, "mw": 900, "buildWeeks": 220, "maintenancePerWeek": 130000, "fuelCostPerMWh": 9, "flowRequired": 350, "flowScram": 110, "withdraw": 22, "needs": ["uranium", "refroidissement"] },
+    { "id": "gas", "name": "Centrale à gaz", "short": "Gaz", "sprite": "gas", "family": "thermique", "tech": "cycles", "minYear": 1970,
+      "cost": 52000000, "mw": 280, "buildWeeks": 60, "maintenancePerWeek": 38000, "fuelCostPerMWh": 34, "needs": ["gaz"] },
+    { "id": "wind", "name": "Parc éolien", "short": "Éolien", "sprite": "wind", "family": "renouvelable", "tech": "eoliennes", "minYear": 1955,
+      "cost": 13000000, "mw": 70, "buildWeeks": 26, "maintenancePerWeek": 7000, "fuelCostPerMWh": 0, "variable": "wind", "needs": ["vent"] },
+    { "id": "geo", "name": "Centrale géothermique", "short": "Géothermie", "sprite": "geo", "family": "renouvelable", "tech": "geothermie", "minYear": 1975,
+      "cost": 32000000, "mw": 120, "buildWeeks": 80, "maintenancePerWeek": 16000, "fuelCostPerMWh": 0, "needs": ["chaleur du sol"] },
+    { "id": "solar", "name": "Centrale solaire", "short": "Solaire", "sprite": "solar", "family": "renouvelable", "tech": "photovoltaique", "minYear": 2000,
+      "cost": 16000000, "mw": 110, "buildWeeks": 16, "maintenancePerWeek": 5000, "fuelCostPerMWh": 0, "variable": "solar", "needs": ["soleil"] }
+  ],
+  "_lineTypes": "Une seule ligne, la HTA. capacityMW = puissance d'un circuit, multipliée par les recherches (lineCap). y : facilité de passage du courant.",
+  "lineTypes": [
+    { "id": "hta", "name": "Ligne HTA", "short": "HTA", "tech": "lignes_hta", "minYear": 1900, "capacityMW": 12, "baseCost": 6000, "costPerCell": 5000, "maintenancePerCell": 7, "y": 1 }
+  ],
+  "_substationTypes": "Un poste source est un carrefour : il accepte beaucoup de lignes et porte le courant plus loin. throughputMW : puissance totale qui peut le traverser.",
+  "substationTypes": [
+    { "id": "poste1", "name": "Poste source", "short": "Poste", "tech": "transfos", "minYear": 1902, "throughputMW": 60, "cost": 120000, "buildWeeks": 8, "maintenancePerWeek": 250 },
+    { "id": "poste2", "name": "Grand poste source", "short": "Grand poste", "tech": "ht", "minYear": 1932, "throughputMW": 450, "cost": 1400000, "buildWeeks": 14, "maintenancePerWeek": 1500 },
+    { "id": "poste3", "name": "Poste source majeur", "short": "Poste majeur", "tech": "tht", "minYear": 1960, "throughputMW": 3000, "cost": 7000000, "buildWeeks": 20, "maintenancePerWeek": 6000 }
+  ]
+}

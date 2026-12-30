@@ -1,0 +1,41 @@
+{
+  "project": "COURANT — Les Lumières du Siècle",
+  "artDirection": "A_DIORAMA_ELECTRIQUE",
+  "viewport": {
+    "baseWidthPx": 1080,
+    "baseHeightPx": 1920,
+    "aspectRatio": "9:16",
+    "minTouchTargetPx": 44,
+    "safeArea": { "topMinPx": 48, "bottomMinPx": 34 }
+  },
+  "colors": {
+    "eras": {
+      "1900": { "bg": "#3E2C23", "primary": "#8C5A3C", "accent": "#D9A05B", "surface": "#E8DEC8", "danger": "#C44536" },
+      "1950": { "bg": "#3B5B5E", "primary": "#84B59F", "accent": "#E9C46A", "surface": "#F4F1DE", "danger": "#E76F51" },
+      "2000": { "bg": "#1E293B", "primary": "#38BDF8", "accent": "#10B981", "surface": "#F8FAFC", "danger": "#F43F5E" }
+    },
+    "semantic": { "ok": "#10B981", "warn": "#E9C46A", "critical": "#EF4444", "crisisBg": "#0B0F17" }
+  },
+  "typography": {
+    "display": "Outfit",
+    "body": "Rubik",
+    "mono": "IBM Plex Mono",
+    "sizesPx": { "h1": 40, "h2": 28, "hud": 24, "body": 20, "caption": 16 }
+  },
+  "spacingPx": { "xs": 8, "sm": 12, "md": 16, "lg": 24, "xl": 32 },
+  "radiiPx": { "sm": 8, "md": 14, "lg": 20, "pill": 999 },
+  "icons": {
+    "year": "ic_calendar_era",
+    "budget": "ic_coin_budget",
+    "power": "ic_bolt_mw",
+    "production": "ic_factory_cooling",
+    "grid": "ic_pylon_line",
+    "city": "ic_city_blocks",
+    "research": "ic_atom_bulb",
+    "water": "ic_river_level",
+    "alert": "ic_warning_triangle",
+    "crisis": "ic_siren_blackout",
+    "repair": "ic_wrench_alert",
+    "fraud": "ic_tap_radar"
+  }
+}

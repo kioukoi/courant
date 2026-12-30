@@ -1,0 +1,306 @@
+// Interface HTML : pilules, onglets, fiches, badges ancrés à la carte. Lit l'état, envoie des commandes.
+import ds from '../data/design-system.json';
+import { App, Mode, Place } from './app';
+import { readBalance } from './data';
+import { MapView } from './scene';
+import { Sound } from './audio';
+import { GameEvent, GNode, Result } from './sim';
+import { H, MAP, W, anchorAt, center } from './world';
+import { ICONS, ic } from './icons';
+import * as S from './screens';
+import { NB, dec, esc, int, money, mw, pct, short } from './ui';
+
+export interface Ctx { app: App; hud: Hud }
+type Live = Record<string, string | number | boolean>;
+
+export class Hud {
+  readonly sound: Sound;
+  sheet: { name: string; arg?: number } | null = null; tab = 'prod'; filter = 'tout'; tech: string | null = null; huntState: S.Hunt | null = null;
+  private sheetKey = ''; private panelKey = ''; private crisisKey = ''; private badges = new Map<string, HTMLElement>(); private toastT = 0; private slow = 0; private theme = ''; private calmed = false; private hudTxt = ''; private modalName = '';
+  private q = (s: string) => this.root.querySelector(s) as HTMLElement;
+  constructor(readonly app: App, readonly map: MapView, private root: HTMLElement) {
+    this.sound = new Sound(app); this.tokens();
+    const nav = [['production', 'Production', ds.icons.production], ['reseau', 'Réseau', ds.icons.grid], ['ville', 'Ville', ds.icons.city], ['recherche', 'Recherche', ds.icons.research]] as const;
+    root.insertAdjacentHTML('beforeend', ICONS + `
+      <div id="badges"></div><div id="vig" aria-hidden="true"></div>
+      <header id="hud">
+        <button class="pill" id="pYear" data-act="pause"><span id="pp"></span><b data-v="year"></b></button>
+        <button class="pill" id="pMoney" data-act="tab" data-arg="ville">${ic(ds.icons.budget)}<b><span data-v="money"></span><s data-v="cur"></s></b></button>
+        <button class="pill" id="pPower" data-act="tab" data-arg="reseau">${ic(ds.icons.power)}<span class="pw"><b><span data-v="power"></span><s>${NB}MW</s></b><i class="bar"><i data-w="load"></i></i></span></button>
+      </header>
+      <div id="under"><div id="banner" hidden>${ic(ds.icons.crisis)}<span data-v="banner"></span></div><button id="alarm" data-act="open" data-arg="pannes" hidden>${ic(ds.icons.alert)}<span data-v="alarm"></span><em>Voir</em></button><div id="wx" hidden>${ic(ds.icons.alert)}<span data-v="wx"></span></div><div id="netban" hidden><span data-v="netban"></span></div><div id="toast" role="status" aria-live="polite" hidden></div></div>
+      <div id="legend" hidden><span style="--c:#38bdf8">Léger</span><span style="--c:#10b981">Normal</span><span style="--c:#e9c46a">Tension</span><span style="--c:#ef4444">Surcharge</span></div><pre id="debug" hidden></pre>
+      <div id="mini"><canvas aria-label="Mini-carte, toucher pour se déplacer"></canvas></div>
+      <div id="foot">
+        <div id="row"><button class="rnd" data-act="options" aria-label="Options">${ic('ic_gear')}</button><div id="skychip" role="img"><span id="sunic"></span>${ic('ic_wind')}<b data-v="wind"></b></div><div id="speed" role="group" aria-label="Vitesse">${['pause', 'play', 'fast', 'faster'].map((k, n) => `<button data-act="speed" data-arg="${n}" aria-label="${n ? 'Vitesse x' + n : 'Pause'}">${ic('ic_' + k)}</button>`).join('')}</div></div>
+        <div id="nettools" hidden><button class="cta ghost" data-act="line">${ic(ds.icons.grid)}Ligne</button><button class="cta ghost" data-act="open" data-arg="postes">${ic(ds.icons.power)}Poste</button></div>
+        <div id="hint" hidden></div>
+        <nav id="nav">${nav.map(([k, l, i]) => `<button data-act="tab" data-arg="${k}">${ic(i)}<span>${l}</span><i class="dot" hidden></i></button>`).join('')}</nav>
+        <div id="tool" hidden></div>
+      </div>
+      <section id="sheet" hidden></section><section id="panel" hidden></section><section id="crisis" hidden></section><div id="modal" hidden></div>
+      <input type="file" id="file" accept=".json,application/json" multiple hidden>`);
+    root.addEventListener('click', e => { const b = (e.target as HTMLElement).closest('[data-act]') as HTMLButtonElement | null; if (b && !b.disabled) { this.sound.play('tap'); this.act(b.dataset.act!, b.dataset.arg ?? ''); } });
+    root.addEventListener('input', e => { const t = e.target as HTMLInputElement; if (t.id === 'vol') { app.prefs.volume = +t.value; app.savePrefs(); this.sound.volume(); } });
+    (this.q('#file') as HTMLInputElement).addEventListener('change', e => this.importJson(e.target as HTMLInputElement));
+    { const mc = this.q('#mini canvas') as HTMLCanvasElement, go = (e: PointerEvent) => { const r = mc.getBoundingClientRect(); map.focusAt((e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H); };
+      mc.addEventListener('pointerdown', e => { mc.setPointerCapture(e.pointerId); go(e); }); mc.addEventListener('pointermove', e => { if (mc.hasPointerCapture(e.pointerId)) go(e); }); }
+    const fit = () => { root.classList.toggle('wide', root.clientWidth > root.clientHeight * .9 && root.clientWidth >= 620); root.classList.toggle('lowh', root.clientHeight < 500); }; fit(); new ResizeObserver(fit).observe(root);
+    map.onTap = (x, y) => this.tap(x, y); map.onLightning = () => this.sound.play('thunder');
+    app.onEvent = e => this.event(e); app.onReset = () => { this.close(); this.tech = null; this.huntState = null; this.setModal(''); this.q('#toast').hidden = true; };
+    addEventListener('keydown', e => { if ((e.target as HTMLElement).tagName === 'INPUT') return; const k = e.key.toLowerCase(); if (k === 'd') this.act('debug', ''); else if (k === 'escape') { this.act('cancel', ''); this.close(); } else if (app.started && !app.busy && k === ' ') { e.preventDefault(); app.togglePause(); } else if (app.started && !app.busy && '123'.includes(k)) app.setSpeed(+k); else if (app.started && !app.busy) { const d = ({ arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] } as Record<string, number[]>)[k]; if (d) map.focusAt(map.cam.x + d[0] * 90 / map.cam.z, map.cam.y + d[1] * 90 / map.cam.z); else if (k === '+' || k === '=' || k === '-') { map.cam.z *= k === '-' ? .85 : 1.18; map.clamp(); } } });
+    this.setModal('title');
+  }
+  private tokens() {
+    const st = this.root.style, set = (k: string, v: string) => st.setProperty(k, v);
+    for (const [k, v] of Object.entries(ds.spacingPx)) set('--sp-' + k, v + 'px'); for (const [k, v] of Object.entries(ds.radiiPx)) set('--r-' + k, v + 'px');
+    for (const [k, v] of Object.entries(ds.colors.semantic)) set('--' + k, v); for (const [k, v] of Object.entries(ds.typography.sizesPx)) set('--n-' + k, String(v));
+    set('--display', `"${ds.typography.display}",system-ui,sans-serif`); set('--body', `"${ds.typography.body}",system-ui,sans-serif`); set('--mono', `"${ds.typography.mono}",ui-monospace,monospace`);
+    set('--touch', ds.viewport.minTouchTargetPx + 'px'); set('--safe-t', ds.viewport.safeArea.topMinPx + 'px'); set('--safe-b', ds.viewport.safeArea.bottomMinPx + 'px');
+  }
+  vibrate(p: number | number[]) { try { navigator.vibrate?.(p); } catch { /* non pris en charge */ } }
+  private try_(r: Result, ok = '', sound = 'coin') { if (r.ok) { this.sound.play(sound); if (ok) this.toast(ok); } else { this.sound.play('bad'); this.toast(r.reason, true); } this.sheetKey = this.panelKey = ''; return r.ok; }
+
+  // ---------- actions ----------
+  act(a: string, arg: string) {
+    const { app } = this, sim = app.sim, id = +arg;
+    switch (a) {
+      case 'speed': app.setSpeed(id); break;
+      case 'pause': app.togglePause(); break;
+      case 'tab':
+        if (arg === 'reseau') { const on = !app.network || !!this.sheet; this.close(); app.network = on; app.mode = { t: 'idle' }; }
+        else if (this.sheet?.name === arg) this.close(); else { app.network = false; if (arg === 'production') this.tab = 'prod'; this.open(arg); } break;
+      case 'open': if (arg === 'postes') { this.tab = 'net'; this.open('production'); } else if (arg.startsWith('line:')) this.open('line', +arg.slice(5)); else this.open(arg); break;
+      case 'options': this.open('options'); break;
+      case 'close': this.close(); break;
+      case 'seg': this.tab = arg; break; case 'filter': this.filter = arg; break;
+      case 'node': { const n = sim.node(id); if (n) { this.open('node', id); this.map.focus(n); } break; }
+      case 'build': { const [kind, type] = arg.split(':') as [Place, string]; this.close(); app.network = false; const at = this.map.freeSpot(type); app.mode = { t: 'place', kind, type, ...at }; const c = center(at); this.map.focusAt(c.x, c.y); break; }
+      case 'line': this.close(); app.mode = { t: 'line', a: arg ? id : null, b: null }; break;
+      case 'cancel': app.mode = { t: 'idle' }; break;
+      case 'confirm': this.confirm(); break;
+      case 'shed': sim.toggleShed(id); this.vibrate(80); this.sound.play('zap'); this.crisisKey = ''; break;
+      case 'tariff': sim.setTariff(id); break; case 'rd': sim.setRd(id); break;
+      case 'auto': sim.s.autoRepair = !sim.s.autoRepair; this.sheetKey = ''; break;
+      case 'fixall': if (this.try_(sim.fixAll(), 'Équipes en route, réseau remis en état', 'build')) { this.vibrate(30); this.close(); } break;
+      case 'upgrade': this.try_(sim.upgrade(id), 'Ouvrage renforcé', 'build'); break;
+      case 'modernize': this.try_(sim.modernize(id), 'Remis à neuf', 'build'); break;
+      case 'repair': this.try_(sim.repair(id), 'Équipe envoyée', 'build'); break;
+      case 'release': this.try_(sim.releaseWater(id), 'Vannes ouvertes'); break;
+      case 'tower': this.try_(sim.addTower(id), 'Tour construite', 'build'); break;
+      case 'emergency': this.try_(sim.emergency(id), 'Refroidissement d\'appoint en marche'); break;
+      case 'boost': this.setModal('ask', { title: 'Forcer la puissance ?', text: `+${pct(app.balance.nuclear.boost.mwShare)} de puissance pendant ${app.balance.nuclear.boost.weeks} semaines.${sim.has('safeNuclear') ? '' : ' Si l\'eau manque, le cœur peut fondre et la centrale est perdue.'}`, yes: `Forcer, ${money(app.balance, sim.scaled(app.balance.nuclear.boost.cost))}`, act: 'boost!', arg }); break;
+      case 'boost!': this.setModal(''); this.try_(sim.boost(id), 'Puissance forcée'); break;
+      case 'demolish': { const x = sim.line(id) ?? sim.node(id); if (x) this.setModal('ask', { title: 'Démolir ?', text: `${sim.nameOf(x)}. Tu récupères ${money(app.balance, sim.refundOf(x))}.`, yes: 'Démolir', act: 'demolish!', arg }); break; }
+      case 'demolish!': this.setModal(''); sim.demolish(id); this.sound.play('build'); if (this.sheet?.arg === id) this.close(); break;
+      case 'tech': this.tech = arg; break;
+      case 'research': if (this.try_(sim.research(arg), '', 'done')) this.vibrate(30); break;
+      case 'buyrp': this.try_(sim.buyRP(), '+1 point de recherche'); break;
+      case 'agent': this.try_(sim.assignAgent(id), '', 'tap'); break;
+      case 'hire': this.try_(sim.hireAgent(), 'Nouvel agent recruté'); break;
+      case 'hunt': this.huntState = S.newHunt(app, id); this.open('hunt', id); app.busy = true; break;
+      case 'probe': this.probe(id); break;
+      case 'huntend': this.huntState = null; app.busy = false; this.open('fraude'); break;
+      case 'crepair': this.try_(sim.crisisRepair(id), '', 'build'); this.crisisKey = ''; break;
+      case 'cimport': sim.crisisImport(!sim.s.crisis?.importing); this.crisisKey = ''; break;
+      case 'cshed': this.setModal('shed'); break;
+      case 'cgiveup': sim.endCrisis(false); break;
+      case 'choice': sim.choose(id); this.setModal(''); this.sound.play('coin'); break;
+      case 'debug': app.prefs.debug = !app.prefs.debug; app.savePrefs(); this.sheetKey = ''; break;
+      case 'sound': app.prefs.sound = !app.prefs.sound; app.savePrefs(); this.sound.volume(); this.sheetKey = ''; break;
+      case 'import': (this.q('#file') as HTMLInputElement).click(); break;
+      case 'report': this.setModal('report'); break;
+      case 'restart': this.setModal('ask', { title: 'Nouvelle partie ?', text: 'La sauvegarde automatique sera remplacée. Tes 3 emplacements restent intacts.', yes: 'Recommencer', act: 'new', arg: '' }); break;
+      case 'new': this.setModal('level', { from: app.started && sim.s.outcome !== 'bankrupt' ? 'game' : 'title' }); break;
+      case 'newlevel': app.prefs.level = arg; app.savePrefs(); app.reset(undefined, undefined, arg); app.started = true; this.map.focusAt(MAP.start.focus[0], MAP.start.focus[1]); this.setModal('intro'); break;
+      case 'level': sim.s.level = arg; this.sheetKey = ''; break;
+      case 'resume': if (app.load('auto')) this.toast(`Partie reprise en ${app.sim.year}`); break;
+      case 'loads': this.setModal('saves', { from: arg }); break;
+      case 'load': if (app.load(arg)) { this.setModal(''); this.toast(`Partie chargée, ${app.sim.year}`); } break;
+      case 'save': this.toast(app.save(arg) ? 'Partie sauvegardée' : 'Sauvegarde impossible sur ce navigateur', !app.save(arg)); this.setModal('saves', { from: 'game' }); break;
+      case 'titleopt': this.setModal('titleopt'); break;
+      case 'title': this.setModal(app.started ? '' : 'title'); break;
+      case 'dismiss': this.setModal(''); break;
+      case 'continue': if (sim.s.outcome === 'finished') sim.s.outcome = 'playing'; this.setModal(''); app.setSpeed(app.lastSpeed); break;
+    }
+    this.refresh();
+  }
+  private probe(k: number) {
+    const h = this.huntState; if (!h || h.over || h.seen[k] !== undefined) return; const d = S.huntDistance(h, k); h.seen[k] = d; h.left--;
+    if (d === 0) { h.over = 'won'; h.gain = this.app.sim.hunt(h.node, true); this.sound.play('win'); this.vibrate([30, 40, 80]); } else { this.sound.play(d === 1 ? 'warn' : 'tap'); if (h.left <= 0) this.huntLost(); } this.panelKey = '';
+  }
+  private huntLost() { const h = this.huntState!; h.over = 'lost'; this.app.sim.hunt(h.node, false); this.sound.play('bad'); this.panelKey = ''; }
+  private tap(x: number, y: number) {
+    const { app, map } = this, sim = app.sim, n = map.pick(x, y), m = app.mode; if (!app.started || app.busy || sim.s.crisis) return;
+    if (m.t === 'place') { const a = anchorAt(x, y); m.i = a.i; m.j = a.j; }
+    else if (m.t === 'line') { if (!n) this.toast('Touche un bâtiment'); else if (m.a === null) m.a = n.id; else if (n.id !== m.a) m.b = n.id; this.sound.play('tap'); }
+    else if (n) this.open('node', n.id); else { const l = map.pickLine(x, y); if (l) this.open('line', l.id); else this.close(); }
+    this.refresh();
+  }
+  private confirm() {
+    const { app } = this, sim = app.sim, m = app.mode;
+    if (m.t === 'place') {
+      const r = m.kind === 'plant' ? sim.placePlant(m.type, m.i, m.j) : sim.placeSubstation(m.type, m.i, m.j);
+      if (this.try_(r, '', 'build') && r.ok) { this.vibrate(30); app.mode = { t: 'line', a: r.id, b: null }; }
+    } else if (m.t === 'line' && m.a !== null && m.b !== null) { const b = m.b, r = sim.addLine(m.a, b); if (this.try_(r, `Ligne vers ${sim.node(b)?.name}, prête dans ${app.balance.network.lineBuildWeeks} semaines`, 'line')) { this.vibrate(20); app.mode = { t: 'idle' }; } }
+  }
+  private async importJson(inp: HTMLInputElement) {
+    const fs = [...(inp.files ?? [])]; inp.value = ''; if (!fs.length) return;
+    try { const { balance, errors } = readBalance(...await Promise.all(fs.map(async f => JSON.parse(await f.text())))); if (errors.length) { this.setModal('jsonerr', errors); return; } this.app.reset(balance); this.app.started = true; this.toast('Équilibrage chargé, nouvelle partie'); }
+    catch (e) { this.setModal('jsonerr', ['Fichier JSON illisible : ' + (e as Error).message]); }
+  }
+  private event(e: GameEvent) {
+    const { app } = this, slow = () => app.setSpeed(Math.min(1, app.speed)), P = (s: string) => this.sound.play(s);
+    switch (e.type) {
+      case 'deficit': slow(); this.vibrate(40); P('warn'); this.toast('Déficit : construis une centrale ou déleste un quartier', true); break;
+      case 'blackout': slow(); this.vibrate([120, 60, 120]); P('dark'); this.map.shake(); this.toast('Blackout', true); break;
+      case 'crisis': this.close(); app.mode = { t: 'idle' }; app.network = false; app.setSpeed(1); this.vibrate([200, 80, 200]); P('dark'); P('alarm'); this.map.shake(); break;
+      case 'crisisWon': app.setSpeed(0); P('win'); this.setModal('msg', { title: 'Réseau rétabli', text: 'Tu as évité la coupure générale. Les habitants te font davantage confiance.' }); break;
+      case 'crisisLost': app.setSpeed(0); P('dark'); this.setModal('msg', { title: 'Blackout total', text: `Le réseau reste coupé ${app.balance.blackout.durationWeeks} semaines. Profites-en pour construire ou réparer.` }); break;
+      case 'weather': if (app.sim.s.pending) { P('warn'); this.close(); app.mode = { t: 'idle' }; this.setModal('event'); } else this.toast(e.text); break;
+      case 'report': this.setModal('report'); P('done'); break;
+      case 'era': P('win'); break;
+      case 'final': app.setSpeed(0); P('win'); this.setModal('report'); break;
+      case 'bankrupt': app.setSpeed(0); P('dark'); app.mode = { t: 'idle' }; this.close(); this.setModal('bankrupt'); break;
+      case 'meltdown': app.setSpeed(0); P('alarm'); this.map.shake(); this.vibrate([300, 100, 300]); this.setModal('msg', { title: 'Accident nucléaire', text: `${e.text}. Le réacteur est détruit et la confiance s'effondre. La réparation coûtera très cher.` }); break;
+      case 'repaired': break;
+      case 'break': {
+        // une panne isolée s'annonce ; au-delà, tout est résumé dans la pastille d'alerte
+        const n = app.sim.trouble.broken.length; if (n < 2) { P('zap'); this.toast(e.text, true); }
+        else if (n >= 3 && !this.calmed) { this.calmed = true; P('warn'); app.setSpeed(0); app.mode = { t: 'idle' }; this.q('#toast').hidden = true; if (!this.sheet || !S.PANELS.includes(this.sheet.name)) this.open('pannes'); } break; } case 'scram': slow(); P('alarm'); this.toast(e.text, true); break; case 'warn': P('warn'); this.toast(e.text, true); break;
+      case 'fraudClue': case 'fraudFound': P('warn'); this.toast(e.text); break; case 'built': case 'town': P('done'); this.toast(e.text); break; case 'tech': case 'unlock': P('done'); this.toast(e.text); break;
+      default: this.toast(e.text);
+    }
+  }
+  toast(t: string, bad = false) { const el = this.q('#toast'); el.textContent = t; el.className = bad ? 'bad' : ''; el.hidden = false; this.toastT = 3600; }
+
+  // ---------- fiches, panneaux, fenêtres ----------
+  open(name: string, arg?: number) { this.sheet = { name, arg }; this.sheetKey = this.panelKey = ''; this.app.selected = name === 'node' ? arg! : null; this.app.mode = { t: 'idle' }; }
+  close() { if (this.huntState && !this.huntState.over) this.huntLost(); this.huntState = null; if (this.sheet?.name === 'hunt') this.app.busy = false; this.sheet = null; this.app.selected = null; }
+  setModal(kind: string, data: any = {}) {
+    const el = this.q('#modal'); this.modalName = kind; el.hidden = !kind; if (this.sheet?.name !== 'hunt') this.app.busy = !!kind && kind !== 'shed'; if (!kind) { el.innerHTML = ''; return; }
+    el.className = kind; el.innerHTML = S.modal({ app: this.app, hud: this }, kind, data);
+  }
+
+  // ---------- rafraîchissement ----------
+  frame(ms: number) {
+    this.placeBadges(); if (this.toastT > 0 && (this.toastT -= ms) <= 0) this.q('#toast').hidden = true;
+    const h = this.huntState; if (h && !h.over && (h.time -= ms / 1000) <= 0) { h.time = 0; this.huntLost(); }
+    if ((this.slow += ms) > 110) { this.slow = 0; this.refresh(); const T = this.app.sim.totals; this.sound.ambient(T.capacity ? T.demand / T.capacity : 0, this.app.started && this.app.speed > 0 && T.served > 0 && !this.app.busy); }
+  }
+  private live(): Live {
+    const { app } = this, sim = app.sim, s = sim.s, b = app.balance, T = sim.totals, o: Live = {}, w = T.worst;
+    o.year = String(sim.year); [o.money, o.cur] = short(b, s.budget); o.power = w ? `−${mw(Math.max(.1, w.demand - w.capacity))}` : `${T.capacity >= 30 ? int(T.demand) : mw(T.demand)}/${T.capacity >= 30 ? int(T.capacity) : mw(T.capacity)}`; o.load = T.capacity ? Math.min(1, T.demand / T.capacity) : 0;
+    const bo = s.nets.filter(n => n.status === 'blackout'); if (bo.length) o.banner = `Blackout, retour dans ${bo.reduce((a, n) => Math.max(a, n.weeksLeft), 0)} sem.`;
+    if (s.weather) o.wx = `${sim.weatherDef()?.name}, encore ${s.weather.left > 60 ? `${Math.ceil(s.weather.left / b.time.weeksPerYear)} ans` : `${s.weather.left} sem.`}`;
+    { const t = sim.trouble, P = (k: number, w: string) => k ? `${k} ${w}${k > 1 ? 's' : ''}` : ''; o.alarm = [P(t.broken.length, 'panne'), P(t.hot.length, 'surcharge'), t.off.length ? `${P(t.off.length, 'quartier')} dans le noir` : ''].filter(Boolean).slice(0, 2).join(', '); }
+    const bad = s.nodes.filter(n => n.broken || (n.kind === 'substation' && n.load > 1) || ['deficit', 'blackout'].includes(sim.netOf(n.id).status)).length, al = s.lines.filter(l => l.broken || l.load > 1).length + bad; o.netban = `${s.nodes.length - bad}/${s.nodes.length} nœuds stables, ${al ? `${al} alerte${al > 1 ? 's' : ''}` : 'aucune alerte'}`;
+    o.wind = pct(s.wind); S.live({ app, hud: this }, o); return o;
+  }
+  refresh() {
+    const { app } = this, sim = app.sim, m = app.mode, C: Ctx = { app, hud: this };
+    if (this.theme !== sim.era.theme) { this.theme = sim.era.theme; const e = (ds.colors.eras as Record<string, Record<string, string>>)[this.theme] ?? ds.colors.eras['1900']; for (const k in e) this.root.style.setProperty('--' + k, e[k]); }
+    // fiche du bas et panneau plein écran partagent le même mécanisme : on ne reconstruit que si la clé change
+    const put = (sel: string, r: S.View | null, old: string) => { const el = this.q(sel), vis = !!r && m.t === 'idle'; if (r && r.key !== old) { const id = this.sheet!.name + (this.sheet!.arg ?? ''), keep = el.dataset.n === id, sc = [...el.querySelectorAll('.scroll')].map(x => [x.scrollTop, x.scrollLeft]); el.innerHTML = r.html; el.dataset.n = id; if (keep) el.querySelectorAll('.scroll').forEach((x, k) => { if (sc[k]) [x.scrollTop, x.scrollLeft] = sc[k]; }); else r.ready?.(el); } el.hidden = !vis; return r?.key ?? ''; };
+    const full = this.sheet && S.PANELS.includes(this.sheet.name); const view = this.sheet ? S.view(C, this.sheet.name, this.sheet.arg) : null; if (this.sheet && !view) this.close();
+    this.sheetKey = put('#sheet', full ? null : view, this.sheetKey); this.panelKey = put('#panel', full ? view : null, this.panelKey);
+    const cr = sim.s.crisis, ce = this.q('#crisis'); ce.hidden = !cr || !app.started; if (cr) { const v = S.crisis(C); if (v.key !== this.crisisKey) { ce.innerHTML = v.html; this.crisisKey = v.key; } } else this.crisisKey = '';
+    if (this.modalName === 'shed') { if (!cr) this.setModal(''); else { const h = S.modal(C, 'shed', {}), el = this.q('#modal'); if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; } } }
+    const L = this.live();
+    for (const x of this.root.querySelectorAll<HTMLElement>('[data-v]')) { const v = L[x.dataset.v!]; if (v !== undefined && x.textContent !== v) x.textContent = String(v); }
+    for (const x of this.root.querySelectorAll<HTMLElement>('[data-w]')) { const v = `scaleX(${Math.min(1, +(L[x.dataset.w!] ?? 0)).toFixed(3)})`; if (x.style.transform !== v) x.style.transform = v; }
+    for (const x of this.root.querySelectorAll<HTMLButtonElement>('[data-dis]')) x.disabled = !!L[x.dataset.dis!];
+    for (const x of this.root.querySelectorAll<HTMLElement>('[data-show]')) x.hidden = !L[x.dataset.show!];
+    const hud = this.q('#hud'), txt = hud.textContent! + hud.clientWidth; if (this.hudTxt !== txt || hud.scrollWidth > hud.clientWidth) { this.hudTxt = txt; for (let t = 1; t > .55; t -= .05) { hud.style.setProperty('--tight', String(t)); if (hud.scrollWidth <= hud.clientWidth) break; } }
+    const st = sim.s.nets.map(n => n.status), dark = st.includes('blackout'), alert = dark || st.includes('deficit'), cls = (k: string, v: boolean) => this.root.classList.toggle(k, v);
+    cls('crisis', dark); cls('alert', alert); cls('low', !alert && st.includes('warn')); cls('debt', sim.s.budget < 0); cls('oncrisis', !!cr && app.started); cls('net', app.network);
+    this.q('#banner').hidden = !dark || !!cr; { const t = sim.trouble, k = t.broken.length + t.hot.length; if (!k) this.calmed = false; this.q('#alarm').hidden = !!cr || !app.started || (!k && !(t.off.length > 1 && sim.s.lines.length > 0)); }
+    this.q('#wx').hidden = !sim.s.weather || !!cr || !this.q('#alarm').hidden; this.q('#netban').hidden = this.q('#legend').hidden = !app.network;
+    const pi = ic(app.speed ? ds.icons.year : 'ic_pause'); if (this.q('#pp').dataset.h !== pi) { this.q('#pp').innerHTML = pi; this.q('#pp').dataset.h = pi; } this.q('#pYear').setAttribute('aria-label', `${sim.year}, ${app.speed ? 'mettre en pause' : 'reprendre'}`);
+    this.root.querySelectorAll<HTMLElement>('#speed button').forEach((x, k) => x.setAttribute('aria-pressed', String(k === app.speed)));
+    this.root.querySelectorAll<HTMLElement>('#nav button').forEach(x => { const a = x.dataset.arg!; x.setAttribute('aria-pressed', String(a === 'reseau' ? app.network : this.sheet?.name === a)); (x.querySelector('.dot') as HTMLElement).hidden = !(a === 'recherche' ? app.balance.techs.some(t => sim.techState(t) === 'ready') : a === 'ville' ? sim.s.thieves.some(t => t.found) : false); });
+    const th = this.tool(m), tool = this.q('#tool'); if (tool.dataset.h !== th) { tool.innerHTML = th; tool.dataset.h = th; }
+    tool.hidden = !th; this.q('#nav').hidden = this.q('#row').hidden = !!th; this.q('#nettools').hidden = !!th || !app.network;
+    const hint = th || this.sheet || !app.started ? '' : this.hint(), hel = this.q('#hint'); hel.hidden = !hint; if (hint && hel.textContent !== hint) hel.textContent = hint;
+    this.miniMap(); this.badgeSet(); this.debugText();
+  }
+  /** Mini-carte : terrain, réseau, quartiers sans courant et zone affichée. */
+  private miniMap() {
+    const { app, map } = this, sim = app.sim, box = this.q('#mini'), show = app.started && !sim.s.crisis; box.hidden = !show; if (!show || !map.mini) return;
+    this.root.style.setProperty('--foot', this.q('#foot').offsetHeight + 'px');
+    const day = sim.light() > .5, sc = this.q('#skychip'), icn = ic(day ? 'ic_sun' : 'ic_moon'), si = this.q('#sunic'); if (si.dataset.h !== icn) { si.innerHTML = icn; si.dataset.h = icn; } sc.classList.toggle('nuit', !day); sc.setAttribute('aria-label', `${day ? 'Jour' : 'Nuit'}, vent ${pct(sim.s.wind)}`);
+    const cv = box.firstElementChild as HTMLCanvasElement, w = cv.clientWidth * 2, h = cv.clientHeight * 2; if (!w) return; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    const c = cv.getContext('2d')!, kx = w / W, ky = h / H; c.drawImage(map.mini, 0, 0, w, h); if (!day) { c.fillStyle = 'rgba(10,22,56,.4)'; c.fillRect(0, 0, w, h); }
+    c.lineWidth = 2.5; for (const l of sim.s.lines) { const a = center(sim.node(l.a)!), b = center(sim.node(l.b)!); c.strokeStyle = l.broken || l.load > 1 ? '#ef4444' : '#22303a'; c.beginPath(); c.moveTo(a.x * kx, a.y * ky); c.lineTo(b.x * kx, b.y * ky); c.stroke(); }
+    for (const n of sim.s.nodes) { const p = center(n), off = n.kind === 'district' && sim.ready(n) && n.served <= 0, r = n.kind === 'district' ? 6 : 4.5; c.fillStyle = n.broken || off ? '#ef4444' : n.kind === 'district' ? '#fff3c4' : n.kind === 'plant' ? '#38bdf8' : '#e9c46a'; c.strokeStyle = '#12181f'; c.lineWidth = 1.5; c.beginPath(); if (n.kind === 'district') c.arc(p.x * kx, p.y * ky, r, 0, 7); else c.rect(p.x * kx - r, p.y * ky - r, r * 2, r * 2); c.fill(); c.stroke(); }
+    const a = map.toWorld(0, 0), b = map.toWorld(map.vw, map.vh); c.strokeStyle = '#fff'; c.lineWidth = 3; c.strokeRect(a.x * kx + 1.5, a.y * ky + 1.5, (b.x - a.x) * kx - 3, (b.y - a.y) * ky - 3);
+  }
+  private tool(m: Mode): string {
+    const { app } = this, sim = app.sim, b = app.balance;
+    if (m.t === 'place') {
+      const why = sim.canPlace(m.i, m.j, m.type), cost = m.kind === 'plant' ? sim.plantCost(m.type) : sim.subCost(m.type), d = m.kind === 'plant' ? sim.plantDef(m.type) : null;
+      const extra = d?.flowNominal || d?.flowRequired ? S.waterHint(sim, m.type, m.i, m.j) : '';
+      return `<p>${why ?? (extra || 'Fais glisser le bâtiment, puis valide')}</p><button class="cta ghost" data-act="cancel">Annuler</button><button class="cta" data-act="confirm" ${why || sim.s.budget < cost ? 'disabled' : ''}>Bâtir <em>${money(b, cost)}</em></button>`;
+    }
+    if (m.t !== 'line') return '';
+    const a = m.a !== null ? sim.node(m.a) : null, c = m.b !== null ? sim.node(m.b) : null; if (m.a !== null && !a) { app.mode = { t: 'idle' }; return ''; }
+    const far = !!a && !c && !sim.s.nodes.some(n => sim.checkLine(a.id, n.id).ok);
+    if (!a) return `<p>Touche le bâtiment de départ</p><button class="cta ghost" data-act="cancel">Annuler</button>`;
+    if (far) return `<p>${esc(a.name)} est trop loin du réseau. Pose un poste source entre les deux, il servira de relais.</p><button class="cta ghost" data-act="cancel">Plus tard</button><button class="cta" data-act="${sim.bestSub ? 'build' : 'open'}" data-arg="${sim.bestSub ? 'substation:' + sim.bestSub.id : 'recherche'}">${sim.bestSub ? 'Poste source' : 'Recherche'}</button>`;
+    if (!c) return `<p>Relier ${esc(a.name)} : touche un bâtiment en vert</p><button class="cta ghost" data-act="cancel">Plus tard</button>`;
+    const r = sim.checkLine(a.id, c.id), cost = sim.lineCost(sim.lineLength(a, c), b.lineTypes[0].id);
+    return `<p>${r.ok ? `Ligne de ${esc(a.name)} à ${esc(c.name)}` : esc(r.reason)}</p><button class="cta ghost" data-act="cancel">Annuler</button><button class="cta" data-act="confirm" ${r.ok ? '' : 'disabled'}>Relier <em>${money(b, cost)}</em></button>`;
+  }
+  private hint() {
+    const sim = this.app.sim, s = sim.s; if (s.tick > 200) return '';
+    if (!s.nodes.some(n => n.kind === 'plant')) return 'Ouvre Production et pose ton premier moulin au bord du fleuve.';
+    if (!s.lines.length) return 'Ouvre Réseau, puis Ligne, et relie le moulin à Valbourg.';
+    if (!this.app.speed && s.tick < 30) return 'Lance le temps avec les boutons de vitesse.';
+    if (sim.techState(this.app.balance.techs.find(t => t.id === 'dynamos') ?? this.app.balance.techs[0]) === 'ready') return 'Ouvre Recherche et débloque les dynamos à vapeur, pour passer au charbon.';
+    if (sim.districts.some(d => sim.ready(d) && !sim.linesOf(d.id).length)) return 'Un quartier attend le courant : touche-le, puis Raccorder.';
+    return '';
+  }
+
+  // ---------- badges ancrés à la carte ----------
+  private want: { id: string; x: number; y: number }[] = [];
+  private badgeSet() {
+    const { app } = this, sim = app.sim, out: { id: string; x: number; y: number; html: string; cls: string }[] = [], warn = ic(ds.icons.alert);
+    const on = (n: GNode, cls: string, html: string, dy = 80) => { const c = center(n); out.push({ id: 'n' + n.id, x: c.x, y: c.y - (app.network ? 42 : dy), cls, html }); };
+    const m = app.mode;
+    if (m.t === 'line' && m.a !== null && m.b !== null) { const c = sim.node(m.b), a = sim.node(m.a); if (c && a) { const r = sim.checkLine(m.a, m.b); on(c, r.ok ? 'good' : 'crit', r.ok ? money(app.balance, r.cost) : esc(r.reason)); } }
+    else if (m.t === 'idle') {
+      const lab = app.network && (sim.s.nodes.length <= 16 || this.map.cam.z > .62);
+      for (const n of sim.s.nodes) {
+        const net = sim.netOf(n.id), high = n.kind === 'plant' ? 130 : 84;
+        if (n.repair) on(n, 'mute', `${ic(ds.icons.repair)}${n.repair} sem.`, high); else if (n.broken) on(n, 'crit', `${warn}${n.fire ? 'Incendie' : 'En panne'}`, high);
+        else if (!sim.ready(n)) on(n, 'mute', `${ic(ds.icons.repair)}${n.readyTick - sim.s.tick} sem.`);
+        else if (n.kind === 'district' && sim.s.thieves.some(t => t.node === n.id && t.found)) on(n, 'good', `${ic(ds.icons.fraud)}Voleur localisé`);
+        else if (n.kind === 'district' && n.shed !== 'none') on(n, 'warn', `${warn}Délesté`); else if (n.kind === 'district' && net.status === 'blackout') on(n, 'crit', `${warn}Blackout`); else if (n.kind === 'district' && !net.capacity) on(n, 'warn', `${warn}Non raccordé`);
+        else if (n.scram) on(n, 'crit', `${warn}Arrêt d'urgence`, high); else if (n.kind === 'substation' && n.load > 1) on(n, 'crit', `${warn}Poste ${pct(n.load)}`);
+        else if (n.kind === 'plant' && n.id === net.nodes.find(i => { const q = sim.node(i)!; return q.kind === 'plant' && sim.up(q); }) && ['deficit', 'warn', 'idle'].includes(net.status)) {
+          if (net.status === 'deficit') on(n, 'crit big', `${warn}<span><b>Déficit, ${Math.ceil(net.load * 100)}${NB}%</b><small>Coupure dans ${net.weeksLeft} sem.</small></span>`, high); else if (net.status === 'warn') on(n, 'warn', `${warn}Charge ${pct(net.load)}`, high); else on(n, 'warn', `${warn}Non raccordée`, high);
+        } else if (lab) { const c = center(n); out.push({ id: 'n' + n.id, x: c.x, y: c.y + 78, cls: 'lab', html: `<b>${esc(n.name)}</b>${n.kind === 'plant' ? `${mw(n.prod)}/${mw(n.avail)}` : mw(n.kind === 'district' ? n.demand : sim.capacityOf(n))}${NB}MW` }); }
+      }
+      const hot = sim.s.lines.filter(l => l.broken || l.load > 1).sort((a, b) => +b.broken - +a.broken || b.load - a.load).slice(0, 7);
+      for (const l of hot) { const p = this.map.mid(l.id); if (p) out.push({ id: 'l' + l.id, x: p.x, y: p.y - 6, cls: 'crit', html: l.repair ? `${ic(ds.icons.repair)}${l.repair} sem.` : l.broken ? `${warn}Ligne rompue` : `${warn}Ligne ${pct(l.load)}` }); }
+    }
+    if (app.prefs.debug) for (const l of sim.s.lines) if (!out.some(q => q.id === 'l' + l.id)) { const p = this.map.mid(l.id); if (p) out.push({ id: 'l' + l.id, x: p.x, y: p.y, cls: 'dbg', html: sim.ready(l) ? `${mw(Math.abs(l.flow))}/${mw(sim.capacityOf(l))}` : 'chantier' }); }
+    // Plus de trois alertes : de simples pastilles, le détail est dans la fiche « Voir ».
+    const rank = (c: string) => c.includes('big') ? 0 : c.startsWith('crit') ? 1 : c.startsWith('good') ? 2 : c.startsWith('warn') ? 3 : 4; out.sort((a, b) => rank(a.cls) - rank(b.cls));
+    if (m.t === 'idle' && out.filter(q => /^(crit|warn)/.test(q.cls)).length > 3) for (const q of out) if (/^(crit|warn|mute)/.test(q.cls) && !q.cls.includes('big')) { q.html = q.html.match(/<svg[\s\S]*?<\/svg>/)?.[0] ?? q.html; q.cls += ' pin'; }
+    { let k = 0; for (let i = 0; i < out.length; i++) if (out[i].cls.includes('pin') && ++k > 6) out.splice(i--, 1); }
+    const box = this.q('#badges'), keep = new Set(out.map(q => q.id)); for (const [id, el] of this.badges) if (!keep.has(id)) { el.remove(); this.badges.delete(id); }
+    for (const q of out) { let el = this.badges.get(q.id); if (!el) { el = document.createElement('div'); box.append(el); this.badges.set(q.id, el); } if (el.className !== 'badge ' + q.cls) el.className = 'badge ' + q.cls; if (el.dataset.h !== q.html) { el.innerHTML = q.html; el.dataset.h = q.html; } }
+    this.want = out;
+  }
+  private placeBadges() { const used: { x: number; y: number; w: number; h: number }[] = []; for (const o of this.want) { const el = this.badges.get(o.id); if (!el) continue; const p = this.map.toScreen(o.x, o.y);
+    // deux étiquettes ne se recouvrent jamais : la plus grave gagne
+    let W = +(el.dataset.bw ?? 0), H = +(el.dataset.t ?? 0); if (!W || el.dataset.k !== el.className + o.id + el.textContent) { W = el.offsetWidth; H = el.offsetHeight; el.dataset.bw = String(W); el.dataset.t = String(H); el.dataset.k = el.className + o.id + el.textContent; }
+    const hit = used.some(u => Math.abs(u.x - p.x) < (u.w + W) / 2 + 2 && p.y - H < u.y && u.y - u.h < p.y); el.style.visibility = hit ? 'hidden' : ''; if (!hit) used.push({ x: p.x, y: p.y, w: W, h: H }); el.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-100%)`; } }
+  private debugText() {
+    const el = this.q('#debug'), { app } = this, sim = app.sim; el.hidden = !app.prefs.debug || !app.started; if (el.hidden) return;
+    const T = sim.totals, nm = (i: number) => (sim.node(i)?.name ?? '?').replace(/^(.{1,7}).* n° (\d+)$/, '$1 $2').slice(0, 11).padEnd(11), f = (v: number) => dec(v, 2).padStart(8), s = sim.s;
+    el.textContent = `tick ${s.tick}  ${sim.year} S${sim.week}  ${Math.round(this.map.fps)} img/s\nproduction ${f(T.served)} / ${dec(T.capacity)} MW\ndemande    ${f(T.demand)} MW\nhab ${int(sim.population)}  sat ${sim.satisfaction.toFixed(0)}  RP ${dec(s.rp)}\n` + s.rivers.map((r, k) => `${sim.terrain.rivers[k].name.padEnd(9)} ${int(r.q)} m³/s`).join('  ') + `\nvent ${pct(s.wind)}  soleil ${pct(s.sun)}  ${s.weather?.id ?? 'météo calme'}\n`
+      + s.nets.map(n => `réseau ${n.id}: ${n.status} ${n.capacity ? pct(n.load) : ''}`).slice(0, 4).join('\n') + '\n' + s.lines.slice().sort((a, b) => b.load - a.load).slice(0, 6).map(l => `${nm(l.a)}${l.flow < 0 ? '<' : '>'}${nm(l.b)}${f(Math.abs(l.flow))} ${l.broken ? 'HS' : pct(l.load)}`).join('\n');
+  }
+}

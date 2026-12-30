@@ -1,0 +1,217 @@
+{
+  "_lisezmoi": "Équilibrage général de COURANT. Modifie un nombre, enregistre, puis dans le jeu : Options > Charger un équilibrage. Tu peux charger aussi plants.json, techs.json, events.json et eras.json. Les clés qui commencent par _ sont des commentaires. Une clé absente garde sa valeur par défaut. Une liste [année, valeur] est interpolée entre les années.",
+  "version": 3,
+
+  "_levels": "Niveaux de difficulté, multiplicateurs : budget = caisse de départ, price = prix de vente, cost = travaux, calm = délai entre deux aléas, failures = pannes, fraud = voleurs, debt = dette tolérée avant la faillite.",
+  "levels": [
+    { "id": "facile", "name": "Facile", "text": "Caisse confortable, peu d'aléas.", "budget": 1.5, "price": 1.12, "cost": 0.9, "calm": 1.5, "failures": 0.6, "fraud": 0.6, "debt": 1.6 },
+    { "id": "normal", "name": "Normal", "text": "Chaque chantier se prévoit.", "budget": 1, "price": 1, "cost": 1, "calm": 1, "failures": 1, "fraud": 1, "debt": 1 },
+    { "id": "difficile", "name": "Difficile", "text": "Marges minces, banques sévères.", "budget": 0.85, "price": 0.92, "cost": 1.1, "calm": 0.7, "failures": 1.5, "fraud": 1.5, "debt": 0.6 }
+  ],
+
+  "time": {
+    "startYear": 1900,
+    "endYear": 2025,
+    "weeksPerYear": 52,
+    "_ticksPerSecond": "Semaines de jeu par seconde réelle, pour les vitesses x1, x2 et x3.",
+    "ticksPerSecond": [0.5, 1.5, 5],
+    "_dayNightWeeks": "Durée d'un cycle jour et nuit, en semaines de jeu. La nuit, le solaire ne produit plus.",
+    "dayNightWeeks": 12
+  },
+
+  "economy": {
+    "currency": "₣",
+    "startBudget": 1100000,
+    "_kwhPrice": "ref = prix normal du kWh en 1900, il augmente chaque année de refGrowthPerYear. Le joueur règle un tarif en % de ce prix.",
+    "kwhPrice": { "ref": 0.12, "refGrowthPerYear": 0.019, "min": 0.5, "max": 2, "step": 0.05 },
+    "_loadFactor": "Part de la pointe réellement consommée en moyenne sur la semaine.",
+    "loadFactor": 0.35,
+    "_overheadShare": "Frais généraux : part des ventes qui paie bureaux, salaires et impôts.",
+    "overheadShare": [[1900, 0.0], [1908, 0.08], [1920, 0.26], [1950, 0.42], [2025, 0.5]],
+    "_treasuryTax": "Au-delà de freeWeeks semaines de ventes en caisse, l'État prélève ratePerYear du surplus.",
+    "treasuryTax": { "freeWeeks": 45, "ratePerYear": 0.9 },
+    "demolishRefund": 0.3,
+    "_costInflationPerYear": "Hausse annuelle des coûts de construction, d'entretien et de combustible.",
+    "costInflationPerYear": 0.025,
+    "_modernizeShare": "Moderniser remet un ouvrage à neuf pour cette part de son prix.",
+    "modernizeShare": 0.35,
+    "_bankruptcyDebtWeeks": "Faillite si la dette dépasse ce nombre de semaines de ventes, avec un minimum en francs.",
+    "bankruptcyDebtWeeks": 40,
+    "bankruptcyDebtMin": 200000
+  },
+
+  "network": {
+    "_reachCells": "Portée d'une ligne HTA, en cases : direct = entre deux bâtiments, poste = si un bout est un poste source, hub = entre deux postes sources.",
+    "reachCells": { "direct": 10, "poste": 18, "hub": 32 },
+    "_maxCircuits": "Une ligne peut être renforcée jusqu'à ce nombre de circuits. circuitShare = prix d'un circuit de plus, par rapport à la ligne.",
+    "maxCircuits": 3,
+    "circuitShare": 0.7,
+    "lineBuildWeeks": 3,
+    "_maxLines": "Nombre maximal de lignes par type de bâtiment.",
+    "maxLines": { "plant": 6, "district": 5, "substation": 14 },
+    "_overloadWearPerWeek": "Usure par semaine pour 100 % de surcharge. À 0 % d'état, l'ouvrage casse.",
+    "overloadWearPerWeek": 0.09,
+    "_cascadeWeeks": "Semaines minimum entre deux ouvrages détruits par une surcharge, pour éviter les réactions en chaîne.",
+    "cascadeWeeks": 8,
+    "recoverPerWeek": 0.03,
+    "warnLoad": 0.85
+  },
+
+  "failures": {
+    "_basePerYear": "Probabilité de panne par an d'un ouvrage neuf.",
+    "basePerYear": { "line": 0.0035, "substation": 0.005, "plant": 0.009 },
+    "_ageRefYears": "À cet âge, la probabilité est multipliée par 4.",
+    "ageRefYears": 30,
+    "fireChance": 0.35,
+    "teams": 3,
+    "_assetsPerTeam": "Une équipe de plus par tranche de tant de lignes et de postes.",
+    "assetsPerTeam": 12,
+    "_rushMarkup": "Surcoût du bouton « Tout réparer », qui fait venir des équipes extérieures.",
+    "rushMarkup": 0.5,
+    "_calmBroken": "Pas de nouvel événement météo tant qu'il y a au moins ce nombre de pannes.",
+    "calmBroken": 2,
+    "repairWeeks": { "line": 3, "substation": 5, "plant": 8 },
+    "repairCostShare": 0.12,
+    "fireExtraShare": 0.12,
+    "_autoRepairMarkup": "Surcoût de la réparation automatique.",
+    "autoRepairMarkup": 0.25
+  },
+
+  "districts": {
+    "_growth": "Les quartiers apparaissent seuls. maxCount = nombre maximal selon l'année, perYear = chances par an, farShare = part des villages éloignés, near et far = distance en cases.",
+    "maxCount": [[1900, 2], [1903, 3], [1925, 9], [1950, 16], [1975, 22], [2000, 27], [2025, 31]],
+    "perYear": 1.1,
+    "minWeeksBetween": 30,
+    "maxWaiting": 2,
+    "farShare": 0.3,
+    "near": [5, 8],
+    "far": [13, 24],
+    "buildWeeks": 8,
+    "_maintenancePerWeek": "Payé seulement si le quartier est relié à une centrale.",
+    "maintenancePerWeek": 900,
+    "startPopulation": 700,
+    "_maxPopulation": "Population maximale d'un quartier selon l'année.",
+    "maxPopulation": [[1900, 9000], [1930, 11000], [1950, 15000], [1975, 26000], [2000, 34000], [2025, 40000]],
+    "_visualLevels": "Population à partir de laquelle le quartier change d'aspect.",
+    "visualLevels": [0, 1800, 4000, 6800, 16000],
+    "names": ["Le Coteau", "Bellerive", "Saint-Elme", "La Forge", "Les Tilleuls", "Port-Neuf", "Haute-Combe", "Les Ormes", "Montclair", "La Garenne", "Vieux-Pont", "Grand-Champ", "Les Glycines", "Beauregard", "La Plaine", "Fontvive", "Les Peupliers", "Croix-Rousse", "La Verrerie", "Clairval"]
+  },
+
+  "demand": {
+    "_kwPerCapita": "Pointe par habitant, en kW, interpolée entre les années.",
+    "kwPerCapita": [[1900, 0.4], [1910, 0.55], [1920, 0.75], [1930, 1.0], [1940, 1.25], [1950, 1.6], [1960, 2.1], [1974, 2.8], [1990, 3.4], [2005, 3.7], [2025, 3.9]],
+    "winterPeak": [[1900, 0.12], [1970, 0.18], [2025, 0.12]],
+    "_summerPeak": "Climatisation.",
+    "summerPeak": [[1950, 0], [1980, 0.04], [2025, 0.16]],
+    "_dataCenters": "Demande ajoutée par les data centers, en part de la demande.",
+    "dataCenters": [[1995, 0], [2010, 0.08], [2025, 0.25]]
+  },
+
+  "blackout": {
+    "_warnLoad": "Taux de charge du réseau qui déclenche l'alerte orange.",
+    "warnLoad": 0.88,
+    "_graceWeeks": "Semaines de déficit tolérées avant la coupure générale.",
+    "graceWeeks": 8,
+    "durationWeeks": 6,
+    "reconnectLoad": 0.92
+  },
+
+  "population": {
+    "growthPerWeek": 0.004,
+    "unconnectedGrowthPerWeek": 0.0003,
+    "declinePerWeekWhenDark": 0.003,
+    "minSatisfactionToGrow": 40
+  },
+
+  "satisfaction": {
+    "start": 60,
+    "unconnected": 45,
+    "_angerPerYear": "Points perdus chaque année par un quartier qui attend toujours le courant.",
+    "angerPerYear": 5,
+    "adjustPerWeek": 0.05,
+    "reliabilityMemoryWeeks": 40,
+    "_priceSensitivity": "Un tarif 50 % au-dessus de la normale retire 50 % x cette valeur.",
+    "priceSensitivity": 0.9
+  },
+
+  "river": {
+    "_seasonAmplitude": "0.35 = le débit varie de -35 % à +35 % dans l'année, avec un minimum en septembre.",
+    "seasonAmplitude": 0.3,
+    "noise": 0.12,
+    "_release": "Lâcher d'eau d'un barrage : débit en aval et puissance pendant weeks semaines.",
+    "release": { "weeks": 6, "flow": 1.4, "power": 0.35, "cooldownWeeks": 30 }
+  },
+
+  "nuclear": {
+    "scramWeeks": 6,
+    "_towerFlow": "Une tour aéroréfrigérante multiplie le débit nécessaire par cette valeur.",
+    "towerFlow": 0.35,
+    "towerCost": 6000000,
+    "boost": { "mwShare": 0.17, "weeks": 10, "cost": 500000, "meltdownPerWeek": 0.05 },
+    "emergency": { "cost": 900000, "weeks": 10, "flowBonus": 160 },
+    "fuelWeeks": 90,
+    "refuelWeeks": 4
+  },
+
+  "research": {
+    "startRP": 4,
+    "basePerYear": 0.9,
+    "_reliablePerYear": "Points par an si tous les habitants sont servis sans coupure.",
+    "reliablePerYear": 2.3,
+    "_perYearPerPercent": "Points par an pour chaque % des ventes versé à la recherche.",
+    "perYearPerPercent": 0.45,
+    "budgetShare": { "start": 0.02, "max": 0.1, "step": 0.01 },
+    "_fundPrice": "Prix d'un point acheté avec le fonds de développement.",
+    "fundPrice": 60000
+  },
+
+  "fraud": {
+    "startYear": 1904,
+    "_perYearPerDistrict": "Probabilité par an qu'un voleur se branche dans un quartier.",
+    "perYearPerDistrict": 0.03,
+    "_priceEffect": "Un tarif 50 % au-dessus de la normale ajoute 50 % x cette valeur de voleurs.",
+    "priceEffect": 2,
+    "share": [0.05, 0.16],
+    "agents": 2,
+    "maxAgents": 6,
+    "agentCost": 60000,
+    "agentWagePerWeek": 120,
+    "searchWeeks": 10,
+    "_fineWeeks": "Amende, en semaines d'énergie volée, en plus de l'énergie récupérée.",
+    "fineWeeks": 30,
+    "rp": 2,
+    "hunt": { "seconds": 30, "probes": 6, "cols": 4, "rows": 4 }
+  },
+
+  "crisis": {
+    "_minPopShare": "Le mode crise se lance si la coupure touche au moins cette part des habitants.",
+    "minPopShare": 0.3,
+    "minWeeksBetween": 260,
+    "startYear": 1908,
+    "seconds": 102,
+    "faults": [1, 3],
+    "gaugePerSecond": 2.6,
+    "faultPenalty": 0.25,
+    "repairSeconds": 9,
+    "_import": "Import d'urgence : part de la demande, et prix par rapport à la vente normale.",
+    "importShare": 0.18,
+    "importPriceFactor": 9,
+    "failSatisfaction": -14,
+    "winSatisfaction": 4,
+    "shedSatisfaction": -5
+  },
+
+  "_milestones": "Objectifs. subsidyWeeks = subvention versée si l'objectif est atteint, en semaines de ventes.",
+  "milestones": [
+    { "year": 1925, "population": 32000, "minSatisfaction": 60, "subsidyWeeks": 20 },
+    { "year": 1950, "population": 115000, "minSatisfaction": 60, "subsidyWeeks": 20 },
+    { "year": 1975, "population": 300000, "minSatisfaction": 60, "subsidyWeeks": 20 },
+    { "year": 2000, "population": 550000, "minSatisfaction": 60, "subsidyWeeks": 20 },
+    { "year": 2025, "population": 780000, "minSatisfaction": 65, "subsidyWeeks": 0 }
+  ],
+
+  "report": {
+    "_everyYears": "Le rapport s'ouvre tout seul tous les N ans, et à chaque objectif. Le dernier reste consultable dans Ville.",
+    "everyYears": 10
+  }
+}

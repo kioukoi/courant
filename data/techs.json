@@ -1,0 +1,32 @@
+{
+  "_lisezmoi": "Arbre de recherche. cost en points de recherche (RP), minYear = année minimale, requires = technologies préalables.",
+  "_effects": "Multiplicateurs cumulés : hydroMw, damLoss, windMw, nuclearMw, nuclearFuel, thermalFuel, demand, rp, failure, lineCap (puissance des lignes HTA), lineCost (prix et entretien des lignes). Drapeaux : safeNuclear, freeRepair, fraudSense.",
+  "branches": [
+    { "id": "thermique", "name": "Charbon et gaz" }, { "id": "hydraulique", "name": "Hydroélectrique" }, { "id": "nucléaire", "name": "Nucléaire" }, { "id": "renouvelable", "name": "Renouvelables" }, { "id": "réseau", "name": "Réseau et transport" }
+  ],
+  "techs": [
+    { "id": "dynamos", "icon": "coal", "name": "Dynamos vapeur", "branch": "thermique", "col": 0, "cost": 6, "minYear": 1901, "requires": [], "text": "La vapeur remplace la roue à eau. Débloque la centrale à charbon." },
+    { "id": "pulverise", "icon": "coal_big", "name": "Charbon pulvérisé", "branch": "thermique", "col": 1, "cost": 12, "minYear": 1910, "requires": ["dynamos"], "text": "Débloque la grande centrale à charbon." },
+    { "id": "turbines", "icon": "oil", "name": "Turbines haute pression", "branch": "thermique", "col": 2, "cost": 20, "minYear": 1932, "requires": ["pulverise"], "effects": { "thermalFuel": 0.9 }, "text": "Débloque la centrale au fioul et réduit le combustible de 10 %." },
+    { "id": "cycles", "icon": "gas", "name": "Cycles combinés gaz", "branch": "thermique", "col": 3, "cost": 35, "minYear": 1968, "requires": ["turbines"], "text": "Débloque la centrale à gaz." },
+    { "id": "cogeneration", "icon": "gas", "name": "Cogénération", "branch": "thermique", "col": 4, "cost": 55, "minYear": 1995, "requires": ["cycles"], "effects": { "thermalFuel": 0.75 }, "text": "La chaleur perdue est revendue : combustible réduit de 25 %." },
+    { "id": "moulins", "icon": "mill", "name": "Moulins et dynamos", "branch": "hydraulique", "col": 0, "cost": 0, "minYear": 1900, "requires": [], "text": "Une roue à eau fait tourner la première dynamo, sans combustible." },
+    { "id": "barrages", "icon": "hydro", "name": "Barrages au fil de l'eau", "branch": "hydraulique", "col": 1, "cost": 18, "minYear": 1918, "requires": ["moulins"], "text": "Débloque le barrage. Il retient de l'eau en aval." },
+    { "id": "francis", "icon": "hydro", "name": "Turbines Francis et Pelton", "branch": "hydraulique", "col": 2, "cost": 28, "minYear": 1945, "requires": ["barrages"], "effects": { "hydroMw": 1.35 }, "text": "+35 % de puissance hydraulique." },
+    { "id": "step", "icon": "hydro", "name": "Stations de pompage (STEP)", "branch": "hydraulique", "col": 3, "cost": 40, "minYear": 1970, "requires": ["francis"], "effects": { "hydroMw": 1.25 }, "text": "L'eau est remontée la nuit : +25 % de puissance hydraulique." },
+    { "id": "micro", "icon": "mill", "name": "Micro-hydraulique", "branch": "hydraulique", "col": 4, "cost": 60, "minYear": 1998, "requires": ["step"], "effects": { "damLoss": 0.4 }, "text": "Les barrages laissent passer bien plus d'eau vers l'aval." },
+    { "id": "atomique", "icon": "ic_atom_bulb", "name": "Recherche atomique", "branch": "nucléaire", "col": 2, "cost": 30, "minYear": 1948, "requires": ["barrages"], "effects": { "rp": 1.2 }, "text": "+20 % de points de recherche." },
+    { "id": "rep", "icon": "nuclear", "name": "Réacteur à eau pressurisée", "branch": "nucléaire", "col": 3, "cost": 35, "minYear": 1960, "requires": ["atomique"], "text": "Débloque la centrale nucléaire, à placer près d'un fleuve." },
+    { "id": "surgenerateurs", "icon": "nuclear", "name": "Surgénérateurs", "branch": "nucléaire", "col": 4, "cost": 50, "minYear": 1985, "requires": ["rep"], "effects": { "nuclearMw": 1.2, "nuclearFuel": 0.5 }, "text": "+20 % de puissance nucléaire, combustible divisé par deux." },
+    { "id": "passive", "icon": "ic_shield", "name": "Sécurité passive", "branch": "nucléaire", "col": 5, "cost": 70, "minYear": 2000, "requires": ["surgenerateurs"], "effects": { "safeNuclear": 1 }, "text": "Plus de fusion possible, arrêt d'urgence plus tardif." },
+    { "id": "eoliennes", "icon": "wind", "name": "Premières éoliennes", "branch": "renouvelable", "col": 2, "cost": 25, "minYear": 1950, "requires": ["barrages"], "text": "Débloque le parc éolien. Sa production suit le vent." },
+    { "id": "geothermie", "icon": "geo", "name": "Géothermie", "branch": "renouvelable", "col": 3, "cost": 35, "minYear": 1972, "requires": ["eoliennes", "atomique"], "text": "Débloque la centrale géothermique, très régulière." },
+    { "id": "photovoltaique", "icon": "solar", "name": "Photovoltaïque", "branch": "renouvelable", "col": 4, "cost": 50, "minYear": 1996, "requires": ["geothermie"], "text": "Débloque la centrale solaire." },
+    { "id": "offshore", "icon": "wind", "name": "Parcs off-shore", "branch": "renouvelable", "col": 5, "cost": 75, "minYear": 2005, "requires": ["photovoltaique"], "effects": { "windMw": 1.7 }, "text": "+70 % de puissance éolienne." },
+    { "id": "lignes_hta", "icon": "pole", "name": "Lignes HTA", "branch": "réseau", "col": 0, "cost": 0, "minYear": 1900, "requires": [], "text": "Une seule sorte de ligne, 12 MW par circuit, à renforcer jusqu'à trois circuits." },
+    { "id": "transfos", "icon": "poste1", "name": "Postes sources", "branch": "réseau", "col": 1, "cost": 6, "minYear": 1902, "requires": ["lignes_hta"], "effects": { "lineCap": 3, "lineCost": 1.6 }, "text": "Débloque le poste source, relais des longues distances. Lignes HTA : 36 MW par circuit." },
+    { "id": "ht", "icon": "pylon", "name": "HTA renforcée", "branch": "réseau", "col": 2, "cost": 25, "minYear": 1930, "requires": ["transfos"], "effects": { "lineCap": 3.5, "lineCost": 2.6 }, "text": "Lignes HTA : 126 MW par circuit. Débloque le grand poste source." },
+    { "id": "tht", "icon": "poste3", "name": "HTA à grande capacité", "branch": "réseau", "col": 3, "cost": 40, "minYear": 1958, "requires": ["ht"], "effects": { "lineCap": 3.2, "lineCost": 2.6 }, "text": "Lignes HTA : 400 MW par circuit. Débloque le poste source majeur." },
+    { "id": "smart", "icon": "ic_net", "name": "Réseaux intelligents", "branch": "réseau", "col": 4, "cost": 65, "minYear": 2002, "requires": ["tht"], "effects": { "demand": 0.92, "failure": 0.6, "fraudSense": 1 }, "text": "Demande -8 %, pannes -40 %, fraudes repérées tout de suite." }
+  ]
+}

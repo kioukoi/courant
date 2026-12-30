@@ -1,0 +1,8 @@
+{
+  "appId": "fr.courant.jeu",
+  "appName": "COURANT",
+  "webDir": "www",
+  "backgroundColor": "#17100c",
+  "android": { "allowMixedContent": false },
+  "ios": { "contentInset": "never" }
+}

@@ -1,0 +1,24 @@
+{
+  "name": "courant",
+  "version": "1.1.1",
+  "description": "COURANT, jeu mobile de réseau électrique",
+  "scripts": {
+    "build": "node build.mjs",
+    "types": "tsc -p .",
+    "test": "esbuild tests/t_sim.ts --bundle --platform=node --format=esm --outfile=dist/t_sim.mjs --log-level=error && node dist/t_sim.mjs",
+    "bots": "esbuild tests/bot.ts --bundle --platform=node --format=esm --outfile=dist/bot.mjs --log-level=error && node dist/bot.mjs",
+    "docs": "node build.mjs && node -e \"const f=require('fs');f.copyFileSync('dist/courant.html','docs/index.html');f.cpSync('dist/data','docs/data',{recursive:true})\""
+  },
+  "author": "",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@fontsource/ibm-plex-mono": "^6.0.1",
+    "@fontsource/outfit": "^6.0.0",
+    "@fontsource/rubik": "^6.0.0",
+    "esbuild": "^0.28.2",
+    "phaser": "^3.90.0",
+    "playwright-core": "^1.66.1",
+    "typescript": "^5.9.3"
+  },
+  "private": true
+}

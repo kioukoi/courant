@@ -1,0 +1,10 @@
+{
+  "_lisezmoi": "Époques. theme renvoie aux couleurs du design system (1900, 1950 ou 2000).",
+  "eras": [
+    { "from": 1900, "label": "Vapeur", "theme": "1900" },
+    { "from": 1925, "label": "Électrification", "theme": "1900" },
+    { "from": 1950, "label": "Interconnexion", "theme": "1950" },
+    { "from": 1975, "label": "Ère atomique", "theme": "1950" },
+    { "from": 2000, "label": "Smart grid", "theme": "2000" }
+  ]
+}
