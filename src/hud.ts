@@ -1,4 +1,5 @@
 // Interface HTML : pilules, onglets, fiches, badges ancrés à la carte. Lit l'état, envoie des commandes.
+import { living } from './living';
 import ds from '../data/design-system.json';
 import { App, Mode, Place } from './app';
 import { readBalance } from './data';
@@ -337,7 +338,7 @@ export class Hud {
   close() { this.markSeen(); if (this.huntState && !this.huntState.over) this.huntLost(); this.huntState = null; if (this.sheet?.name === 'hunt') this.app.busy = false; this.sheet = null; this.app.selected = null; }
   setModal(kind: string, data: any = {}, keep = false) {
     const el = this.q('#modal'); if (!keep) { this.guardEnd = 0; this.root.classList.remove('guard'); } this.modalName = kind; el.hidden = !kind; if (this.sheet?.name !== 'hunt') this.app.busy = !!kind && kind !== 'shed'; if (!kind) { el.innerHTML = ''; return; }
-    el.className = kind; el.innerHTML = S.modal({ app: this.app, hud: this }, kind, data);
+    el.className = kind; el.innerHTML = S.modal({ app: this.app, hud: this }, kind, data); if (kind === 'title') living(el.querySelector('.tart')!, () => this.app.prefs.lively);
   }
 
   // ---------- rafraîchissement ----------

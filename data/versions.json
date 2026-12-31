@@ -1,5 +1,14 @@
 [
   {
+    "v": "1.9.0",
+    "date": "2026-12-31T18:13:00Z",
+    "notes": [
+      "L'image de l'accueil est animée : nuages qui défilent, éclairs, fleuve qui ondule, fumées des cheminées",
+      "Les lampadaires vacillent, le courant court dans les câbles et l'enseigne Energy Tycoon brille et crépite",
+      "L'animation s'arrête dès qu'une partie commence, et le réglage des animations dans Options la coupe aussi"
+    ]
+  },
+  {
     "v": "1.8.0",
     "date": "2026-12-31T16:22:00Z",
     "notes": [

@@ -1,5 +1,13 @@
 # Mises à jour d'Energy Tycoon
 
+## Version 1.9.0
+
+*jeudi 31 décembre 2026 à 19:13, heure de Paris*
+
+- L'image de l'accueil est animée : nuages qui défilent, éclairs, fleuve qui ondule, fumées des cheminées
+- Les lampadaires vacillent, le courant court dans les câbles et l'enseigne Energy Tycoon brille et crépite
+- L'animation s'arrête dès qu'une partie commence, et le réglage des animations dans Options la coupe aussi
+
 ## Version 1.8.0
 
 *jeudi 31 décembre 2026 à 17:22, heure de Paris*
