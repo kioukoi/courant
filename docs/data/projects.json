@@ -1,0 +1,22 @@
+{
+  "_lisezmoi": "Grands projets facultatifs. Un projet coûte le plus grand de base (prix de 1900, qui suit les prix) et de weeks semaines de ventes. demand = demande ajoutée pour toujours (0,02 = +2 %), sat = satisfaction donnée une fois, points = score.",
+  "projects": [
+    { "id": "boulevards", "name": "Éclairer les boulevards", "year": 1903, "base": 250000, "weeks": 14, "demand": 0.02, "sat": 4, "points": 6 },
+    { "id": "halles", "name": "Les halles électriques", "year": 1906, "base": 400000, "weeks": 16, "demand": 0.02, "sat": 3, "points": 6 },
+    { "id": "tramway", "name": "Le premier tramway", "year": 1909, "base": 700000, "weeks": 20, "demand": 0.03, "sat": 5, "points": 8 },
+    { "id": "cinema", "name": "Le palais du cinéma", "year": 1915, "base": 600000, "weeks": 16, "demand": 0.01, "sat": 5, "points": 6 },
+    { "id": "campagnes", "name": "Électrifier les campagnes", "year": 1922, "base": 1500000, "weeks": 26, "demand": 0.03, "sat": 5, "points": 8 },
+    { "id": "train", "name": "Électrifier la voie ferrée", "year": 1928, "base": 3000000, "weeks": 30, "demand": 0.04, "sat": 3, "points": 10 },
+    { "id": "expo", "name": "L'Exposition de la lumière", "year": 1937, "base": 4000000, "weeks": 30, "demand": 0.02, "sat": 8, "points": 12 },
+    { "id": "radio", "name": "L'émetteur de radio", "year": 1942, "base": 2000000, "weeks": 18, "demand": 0.01, "sat": 4, "points": 6 },
+    { "id": "menager", "name": "Le salon des arts ménagers", "year": 1948, "base": 4000000, "weeks": 22, "demand": 0.04, "sat": 5, "points": 8 },
+    { "id": "stade", "name": "Le stade illuminé", "year": 1953, "base": 6000000, "weeks": 24, "demand": 0.01, "sat": 6, "points": 8 },
+    { "id": "metro", "name": "Le métro", "year": 1963, "base": 30000000, "weeks": 40, "demand": 0.04, "sat": 6, "points": 12 },
+    { "id": "tgv", "name": "Le train à grande vitesse", "year": 1978, "base": 80000000, "weeks": 45, "demand": 0.04, "sat": 5, "points": 12 },
+    { "id": "tour", "name": "La tour des Lumières", "year": 1983, "base": 60000000, "weeks": 35, "demand": 0.01, "sat": 8, "points": 10 },
+    { "id": "eclairage", "name": "Les illuminations du siècle", "year": 1988, "base": 50000000, "weeks": 30, "demand": 0.01, "sat": 6, "points": 8 },
+    { "id": "internet", "name": "Le réseau des données", "year": 1993, "base": 90000000, "weeks": 35, "demand": 0.04, "sat": 4, "points": 10 },
+    { "id": "bornes", "name": "Les bornes de recharge", "year": 2011, "base": 120000000, "weeks": 30, "demand": 0.04, "sat": 4, "points": 8 },
+    { "id": "hydrogene", "name": "La filière hydrogène", "year": 2019, "base": 300000000, "weeks": 45, "demand": 0.03, "sat": 4, "points": 12 }
+  ]
+}

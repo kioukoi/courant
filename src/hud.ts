@@ -4,10 +4,12 @@ import { App, Mode, Place } from './app';
 import { readBalance } from './data';
 import { MapView } from './scene';
 import { Sound } from './audio';
-import { CareAct, GameEvent, GNode, Result } from './sim';
+import { CareAct, GameEvent, GNode, Mode as GameMode, Result } from './sim';
 import { H, MAP, W, anchorAt, center } from './world';
 import { ICONS, ic } from './icons';
 import * as S from './screens';
+import { century, daily, readCode, scenario, today } from './meta';
+import { remind } from './remind';
 import { NB, dec, esc, int, money, mw, pct, short } from './ui';
 
 export interface Ctx { app: App; hud: Hud }
@@ -21,7 +23,7 @@ export class Hud {
   private q = (s: string) => this.root.querySelector(s) as HTMLElement;
   /** Score de la partie qui vient de finir. */
   result: ScoreResult | null = null;
-  constructor(readonly app: App, readonly map: MapView, private root: HTMLElement) {
+  constructor(readonly app: App, public map: MapView, private root: HTMLElement) {
     this.sound = new Sound(app); this.tokens();
     const nav = [['production', 'Production', ds.icons.production], ['reseau', 'Réseau', ds.icons.grid], ['ville', 'Ville', ds.icons.city], ['recherche', 'Recherche', ds.icons.research]] as const;
     root.insertAdjacentHTML('beforeend', ICONS + `
@@ -52,15 +54,22 @@ export class Hud {
     root.addEventListener('pointerdown', () => { this.downAt = performance.now(); }, { capture: true });
     root.addEventListener('input', e => { const t = e.target as HTMLInputElement; if (t.id === 'mvol') { app.prefs.musicVol = +t.value; app.savePrefs(); this.sound.volume(); } if (t.id === 'vol') { app.prefs.volume = +t.value; app.savePrefs(); this.sound.volume(); } });
     (this.q('#file') as HTMLInputElement).addEventListener('change', e => this.importJson(e.target as HTMLInputElement));
-    { const mc = this.q('#mini canvas') as HTMLCanvasElement, go = (e: PointerEvent) => { const r = mc.getBoundingClientRect(); map.focusAt((e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H); };
+    { const mc = this.q('#mini canvas') as HTMLCanvasElement, go = (e: PointerEvent) => { const r = mc.getBoundingClientRect(); this.map.focusAt((e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H); };
       mc.addEventListener('pointerdown', e => { mc.setPointerCapture(e.pointerId); go(e); }); mc.addEventListener('pointermove', e => { if (mc.hasPointerCapture(e.pointerId)) go(e); }); }
     const fit = () => { root.classList.toggle('wide', root.clientWidth > root.clientHeight * .9 && root.clientWidth >= 620); root.classList.toggle('lowh', root.clientHeight < 500); }; fit(); new ResizeObserver(fit).observe(root);
-    map.onTap = (x, y) => this.tap(x, y); map.onLightning = () => this.sound.play('thunder');
-    map.onMoment = (k, x, y, n) => { const snd = { born: '', opened: 'power', evolved: 'evolve', gone: 'collapse', strung: '', lit: 'line', moved: 'build', first: 'power' }[k]; if (snd && app.speed < 3) this.sound.play(snd); if (k === 'evolved' && n) this.float(x, y - 110, n.kind === 'district' ? `Le quartier grandit : ${n.name}` : `Ouvrage renforcé : ${n.name}`, 'up'); if (k === 'first' && n) this.float(x, y - 120, `${n.name} a le courant`, 'up'); };
+    this.bind();
     app.onEvent = e => this.event(e); app.onReset = () => { this.back = null; this.close(); this.newsQ = []; this.showNews(); this.tech = null; this.huntState = null; this.setModal(''); this.q('#toast').hidden = true; this.tuto = -1; };
+    app.onTrophy = n => { this.sound.play('win'); this.map.life?.fireworks(4); this.toast(`Succès : ${n}`); };
     addEventListener('keydown', e => { if ((e.target as HTMLElement).tagName === 'INPUT') return; const k = e.key.toLowerCase(); if (k === 'd') this.act('debug', ''); else if (k === 'escape') { this.act('cancel', ''); this.close(); } else if (app.started && !app.busy && k === ' ') { e.preventDefault(); app.togglePause(); } else if (app.started && !app.busy && '123'.includes(k)) app.setSpeed(+k); else if (app.started && !app.busy) { const d = ({ arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] } as Record<string, number[]>)[k]; if (d) map.focusAt(map.cam.x + d[0] * 90 / map.cam.z, map.cam.y + d[1] * 90 / map.cam.z); else if (k === '+' || k === '=' || k === '-') { map.cam.z *= k === '-' ? .85 : 1.18; map.clamp(); } } });
     this.setModal('title');
   }
+  /** Branche la carte, au départ et à chaque changement de carte. */
+  private bind() {
+    const { app } = this, map = this.map;
+    map.onTap = (x, y) => this.tap(x, y); map.onLightning = () => this.sound.play('thunder');
+    map.onMoment = (k, x, y, n) => { const snd = { born: '', opened: 'power', evolved: 'evolve', gone: 'collapse', strung: '', lit: 'line', moved: 'build', first: 'power' }[k]; if (snd && app.speed < 3) this.sound.play(snd); if (k === 'evolved' && n) this.float(x, y - 110, n.kind === 'district' ? `Le quartier grandit : ${n.name}` : `Ouvrage renforcé : ${n.name}`, 'up'); if (k === 'first' && n) this.float(x, y - 120, `${n.name} a le courant`, 'up'); };
+  }
+  attach(map: MapView) { this.map = map; this.bind(); }
   private tokens() {
     const st = this.root.style, set = (k: string, v: string) => st.setProperty(k, v);
     for (const [k, v] of Object.entries(ds.spacingPx)) set('--sp-' + k, v + 'px'); for (const [k, v] of Object.entries(ds.radiiPx)) set('--r-' + k, v + 'px');
@@ -220,11 +229,21 @@ export class Hud {
       case 'report': this.setModal('report'); break;
       case 'restart': this.setModal('ask', { title: 'Nouvelle partie ?', text: 'La sauvegarde automatique sera remplacée. Tes 3 emplacements restent intacts.', yes: 'Recommencer', act: 'new', arg: '' }); break;
       case 'new': this.setModal('level', { from: app.started && sim.s.outcome !== 'bankrupt' ? 'game' : 'title' }); break;
-      case 'newlevel': app.prefs.level = arg; app.savePrefs(); app.reset(undefined, undefined, arg); app.started = true; this.map.focusAt(MAP.start.focus[0], MAP.start.focus[1]); this.setModal('intro'); break;
+      case 'newlevel': app.prefs.level = arg; app.savePrefs(); this.setModal('maps'); break;
+      case 'newmap': this.start(century(app.balance, arg === 'hasard' ? { id: arg, seed: (Date.now() % 1e9) | 0 } : { id: arg })); break;
+      case 'daily': this.setModal('daily'); break;
+      case 'playdaily': this.start(daily(app.balance), 'normal'); break;
+      case 'scenarios': this.setModal('scenarios'); break;
+      case 'scenario': { const x = app.balance.scenarios.find(q => q.id === arg); if (x) this.start(scenario(x)); break; }
+      case 'trophies': this.setModal('trophies', { from: arg }); break;
+      case 'compare': { const c = readCode((this.q('#code') as HTMLInputElement).value), mine = c ? app.records()['day:' + c.day]?.score : undefined; this.setModal('daily', { cmp: !c ? 'Code non reconnu.' : mine === undefined ? `Son score : ${c.score}. Tu n'as pas joué le défi du ${c.day === today() ? 'jour' : c.day}.` : `Lui : ${c.score}. Toi : ${mine}. ${mine > c.score ? 'Tu gagnes !' : mine < c.score ? 'À toi de le battre.' : 'Égalité.'}` }); break; }
+      case 'copy': navigator.clipboard?.writeText(arg).then(() => this.toast('Code copié'), () => this.toast('Sélectionne le code pour le copier', true)); break;
+      case 'remind': remind(app, !app.prefs.remind).then(() => { this.sheetKey = ''; }); break;
+      case 'fund': { const r = sim.fund(arg); if (this.try_(r, 'Grand projet lancé', 'win')) { this.map.life.fireworks(8); this.vibrate(40); app.trophies(); } break; }
       case 'level': sim.s.level = arg; sim.s.play.easy = Math.min(sim.s.play.easy ?? 9, app.balance.levels.findIndex(l => l.id === arg)); this.sheetKey = ''; break;
-      case 'resume': if (app.load('auto')) this.toast(`Partie reprise en ${app.sim.year}`); break;
+      case 'resume': if (app.load('auto')) { this.map.focusAt(MAP.start.focus[0], MAP.start.focus[1]); this.setModal('back'); } break;
       case 'loads': this.setModal('saves', { from: arg }); break;
-      case 'load': if (app.load(arg)) { this.setModal(''); this.toast(`Partie chargée, ${app.sim.year}`); } break;
+      case 'load': if (app.load(arg)) { this.map.focusAt(MAP.start.focus[0], MAP.start.focus[1]); this.setModal('back'); } break;
       case 'save': this.toast(app.save(arg) ? 'Partie sauvegardée' : 'Sauvegarde impossible sur ce navigateur', !app.save(arg)); this.setModal('saves', { from: 'game' }); break;
       case 'titleopt': this.setModal('titleopt'); break;
       case 'title': this.setModal(app.started ? '' : 'title'); break;
@@ -234,6 +253,9 @@ export class Hud {
       case 'continue': if (sim.s.outcome === 'finished') sim.s.outcome = 'playing'; { const r = sim.s.reports[sim.s.reports.length - 1]; if (this.modalName === 'report' && r?.milestone?.ok) this.map.life.parade(); } this.setModal(''); app.setSpeed(app.lastSpeed); this.unpark(); break;
     }
     this.refresh();
+  }
+  private start(game: GameMode, level = this.app.prefs.level) {
+    const { app } = this; app.reset(undefined, undefined, level, game); app.started = true; this.map.focusAt(MAP.start.focus[0], MAP.start.focus[1]); this.setModal('intro');
   }
   private probe(k: number) {
     const h = this.huntState; if (!h || h.over || h.seen[k] !== undefined) return; const d = S.huntDistance(h, k); h.seen[k] = d; h.left--;
@@ -267,7 +289,7 @@ export class Hud {
       case 'deficit': slow(); this.vibrate(40); P('warn'); this.toast('Déficit : construis une centrale ou déleste un quartier', true); break;
       case 'blackout': slow(); this.vibrate([120, 60, 120]); P('dark'); this.map.shake(); this.toast('Blackout', true); break;
       case 'crisis': this.park(); app.network = false; app.setSpeed(1); this.guard(); this.vibrate([200, 80, 200]); P('dark'); P('alarm'); this.map.shake(); break;
-      case 'crisisWon': app.setSpeed(0); P('win'); this.guard(); this.map.life.fireworks(8); this.setModal('msg', { title: 'Réseau rétabli', text: 'Tu as évité la coupure générale. Les habitants te font davantage confiance.' }); break;
+      case 'crisisWon': app.trophies(); app.setSpeed(0); P('win'); this.guard(); this.map.life.fireworks(8); this.setModal('msg', { title: 'Réseau rétabli', text: 'Tu as évité la coupure générale. Les habitants te font davantage confiance.' }); break;
       case 'crisisLost': app.setSpeed(0); P('dark'); this.guard(); this.setModal('msg', { title: 'Blackout total', text: `Le réseau reste coupé ${app.balance.blackout.durationWeeks} semaines. Profites-en pour construire ou réparer.` }); break;
       case 'weather': slow(); if (app.sim.s.pending) { P('event'); this.vibrate(30); this.park(); this.pick = null; this.setModal('event'); this.guard(); } else this.toast(e.text); break;
       case 'report': slow(); this.setModal('report'); this.guard(); P('done'); break;
@@ -276,7 +298,7 @@ export class Hud {
       case 'streak': P('win'); this.map.life.fireworks(5); this.toast(e.text); break;
       case 'streakEnd': this.toast(e.text, true); break;
       case 'era': P('win'); break;
-      case 'final': this.result = app.record(); app.setSpeed(0); P('win'); this.guard(); this.map.life.fireworks(20); this.setModal('report'); break;
+      case 'final': this.result = app.record(); app.trophies(this.result.parts.total); app.setSpeed(0); P('win'); this.guard(); this.map.life.fireworks(20); this.setModal('report'); break;
       case 'bankrupt': this.result = app.record(); app.setSpeed(0); P('dark'); this.guard(); this.back = null; app.mode = { t: 'idle' }; this.close(); this.setModal('bankrupt'); break;
       case 'meltdown': app.setSpeed(0); P('alarm'); this.guard(); this.map.shake(); this.vibrate([300, 100, 300]); this.setModal('msg', { title: 'Accident nucléaire', text: `${e.text}. Le réacteur est détruit et la confiance s'effondre. La réparation coûtera très cher.` }); break;
       case 'repaired': { const n = app.sim.node(+(e.ref ?? 0)), p = n ? center(n) : this.map.mid(+(e.ref ?? 0)); if (p) this.map.life.repaired(p); break; }

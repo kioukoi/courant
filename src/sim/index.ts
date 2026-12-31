@@ -1,5 +1,5 @@
 // Simulation pure : aucune dépendance au rendu, état 100 % sérialisable, hasard reproductible.
-import { Agent, CareAct, CareGroup, CarePlan, BoosterDef, Goal, LogEntry, MissionDef, Play, Asset, Balance, Choice, EventDef, EvType, GameEvent, GLine, GNode, HistoryDef, Kind, Level, LineType, Net, NetStatus, Num, PlantDef, Report, Result, Shed, State, SubType, Tech, Terrain, YearStats } from './types';
+import { Mode, Milestone, Agent, CareAct, CareGroup, CarePlan, BoosterDef, Goal, LogEntry, MissionDef, Play, Asset, Balance, Choice, EventDef, EvType, GameEvent, GLine, GNode, HistoryDef, Kind, Level, LineType, Net, NetStatus, Num, PlantDef, Report, Result, Shed, State, SubType, Tech, Terrain, YearStats } from './types';
 import { solveFlows } from './grid';
 export * from './types';
 const HOURS = 168;
@@ -20,7 +20,7 @@ export class Sim {
   /** change dès que la topologie change : le rendu s'en sert pour savoir quand reconstruire */
   version = 0;
   private byId = new Map<number, GNode>(); private netByNode = new Map<number, Net>(); private fx: Record<string, number> = {};
-  constructor(public b: Balance, public terrain: Terrain, start: { name: string; i: number; j: number; population: number }[], saved?: State, seed = 1900, level = 'normal') {
+  constructor(public b: Balance, public terrain: Terrain, start: { name: string; i: number; j: number; population: number }[], saved?: State, seed = 1900, level = 'normal', mode?: Mode) {
     if (saved) { this.s = saved; this.migrate(); this.s.play ??= this.newPlay(); for (const t of b.techs) if (t.cost === 0 && !saved.techs.includes(t.id)) saved.techs.push(t.id); for (const l of saved.lines) if (l.broken && l.fire) l.weak = true; this.index(); this.effects(); this.solve(false); if (!saved.play.goals.length) this.startPlay(true); return; }
     this.s = {
       v: SAVE_VERSION, level, past: [], lastTown: 0, seed, tick: 0, budget: b.economy.startBudget * (b.levels.find(l => l.id === level)?.budget ?? 1), tariff: 1, devFund: 0, rp: b.research.startRP, rdShare: b.research.budgetShare.start, techs: b.techs.filter(t => t.cost === 0).map(t => t.id), autoRepair: true,
@@ -29,8 +29,38 @@ export class Sim {
       last: { revenue: 0, fuel: 0, maintenance: 0, overhead: 0, research: 0, tax: 0, repairs: 0 }, play: this.newPlay(), year: this.blankYear(0, b.economy.startBudget), reports: [], outcome: 'playing', done: false,
     };
     for (const d of start) { const n = this.mkNode('district', 'district', d.name, d.i, d.j, 0, 0); n.pop = d.population; n.born = 0; this.s.nodes.push(n); }
+    if (mode) this.enter(mode);
     this.s.year.pop0 = this.population; this.index(); this.effects(); this.solve(false); this.startPlay(false);
   }
+  /** Règles propres au mode : année de départ, caisse, recherches déjà connues. */
+  private enter(m: Mode) {
+    const s = this.s, b = this.b, W = b.time.weeksPerYear; s.play.mode = m; s.tick = (m.from - b.time.startYear) * W; s.lastTown = s.tick; s.lastEvent = s.tick;
+    if (m.from > b.time.startYear) {
+      for (const t of b.techs) if (t.minYear < m.from && !s.techs.includes(t.id)) s.techs.push(t.id);
+      s.past = b.history.filter(h => h.year < m.from).map(h => h.id);
+      for (const n of s.nodes) { n.born = s.tick; n.readyTick = s.tick; n.pop = Math.round(n.pop * (1 + (m.from - 1900) / 40)); }
+    }
+    s.budget = b.economy.startBudget * this.lv.budget * m.budget * this.inflation * (1 + (m.from - b.time.startYear) * (m.from - b.time.startYear) / 90);
+    s.year = this.blankYear(0, s.budget);
+  }
+  get endYear() { return this.s.play.mode?.to ?? this.b.time.endYear; }
+  get mapMods() { return this.b.maps.find(m => m.id === this.s.play.mode?.map.id) ?? this.randomMods ?? this.b.maps[0]; }
+  /** Multiplicateurs d'une carte tirée au sort, fournis par l'application. */
+  randomMods: { id: string; name: string; text: string; wind: number; sun: number; growth: number; popCap: number; lines: number } | null = null;
+  /** Objectifs de la partie : ceux de la période, ou un objectif final calculé pour les périodes sans jalon. */
+  get milestones(): Milestone[] {
+    const m = this.s.play.mode, L = this.b.milestones; if (!m || m.kind === 'century') return L;
+    const inside = L.filter(x => x.year > m.from && x.year <= m.to); if (inside.length) return inside.map(x => ({ ...x, population: Math.round(x.population * (m.goal ?? 1) / 1000) * 1000 }));
+    const curve = [[m.from, 0], ...L.map(x => [x.year, x.population])];
+    return [{ year: m.to, population: Math.max(12000, Math.round(num([[1900, 3500], ...curve.slice(1)], m.to) * (m.goal ?? .8) / 1000) * 1000), minSatisfaction: 60, subsidyWeeks: 0 }];
+  }
+  // ---------- grands projets ----------
+  get projects() { const done = this.s.play.projects ?? []; return this.b.projects.filter(p => p.year <= this.year || done.includes(p.id)).map(p => ({ p, done: done.includes(p.id), cost: this.round(Math.max(this.scaled(p.base), p.weeks * this.weeklySales)) })); }
+  fund(id: string): Result {
+    const x = this.projects.find(q => q.p.id === id); if (!x || x.done) return { ok: false, reason: 'Projet indisponible' }; if (this.s.budget < x.cost) return { ok: false, reason: 'Budget insuffisant' }; if (this.s.budget - x.cost < this.weeklySales * 52) return { ok: false, reason: 'Garde un an de ventes en réserve' };
+    this.spend(x.cost); (this.s.play.projects ??= []).push(id); for (const d of this.districts) d.sat = Math.min(100, d.sat + x.p.sat); this.tally('project'); this.note('chantier', `Grand projet : ${x.p.name}`, this.fmt(-x.cost)); this.changed(); return { ok: true, id: 0, cost: x.cost };
+  }
+  private get projectDemand() { const done = this.s.play.projects; return done?.length ? this.b.projects.reduce((a, p) => a + (done.includes(p.id) ? p.demand : 0), 1) : 1; }
   /** Parties d'avant la carte élargie : une seule sorte de ligne, crises historiques passées déjà vécues. */
   private migrate() {
     const s = this.s, o = this.terrain.legacy;
@@ -78,7 +108,7 @@ export class Sim {
     return { capacity, demand, served, worst };
   }
   /** Technologie acquise ET année atteinte. */
-  unlocked(d: { tech: string; minYear: number }) { return this.s.techs.includes(d.tech) && this.year >= d.minYear; }
+  unlocked(d: { tech: string; minYear: number; id?: string }) { if (d.id && this.s.play.mode?.forbid.includes(d.id)) return false; return this.s.techs.includes(d.tech) && this.year >= d.minYear; }
   techState(t: Tech): 'done' | 'ready' | 'poor' | 'locked' | 'early' {
     if (this.s.techs.includes(t.id)) return 'done';
     if (!t.requires.every(r => this.s.techs.includes(r))) return 'locked';
@@ -96,7 +126,7 @@ export class Sim {
   scaled(v: number) { return this.round(v * this.inflation * this.lv.cost * this.mod('build')); }
   plantCost(type: string) { return this.scaled(this.plantDef(type).cost); }
   subCost(type: string) { return this.scaled(this.subType(type).cost); }
-  lineCost(len: number, type: string) { const t = this.lineType(type); return this.scaled((t.baseCost + len * t.costPerCell) * this.effect('lineCost')); }
+  lineCost(len: number, type: string) { const t = this.lineType(type); return this.scaled((t.baseCost + len * t.costPerCell) * this.effect('lineCost') * this.mapMods.lines); }
   /** Puissance d'un circuit HTA avec les recherches acquises. */
   get circuitMW() { return this.b.lineTypes[0].capacityMW * this.effect('lineCap'); }
   /** Portée d'une ligne entre deux bâtiments : les postes sources portent plus loin. */
@@ -109,7 +139,7 @@ export class Sim {
   nameOf(x: GLine | GNode) { return 'a' in x ? `Ligne ${this.node(x.a)?.name ?? '?'} – ${this.node(x.b)?.name ?? '?'}` : x.name; }
   age(x: Asset) { return Math.max(0, this.s.tick - x.born) / this.b.time.weeksPerYear; }
   get weeklySales() { return Math.max(3000, this.s.last.revenue); }
-  get debtLimit() { return -Math.max(this.b.economy.bankruptcyDebtMin * this.inflation, this.b.economy.bankruptcyDebtWeeks * this.s.last.revenue) * this.lv.debt; }
+  get debtLimit() { return (this.s.play.mode?.debt ?? 1) * -Math.max(this.b.economy.bankruptcyDebtMin * this.inflation, this.b.economy.bankruptcyDebtWeeks * this.s.last.revenue) * this.lv.debt; }
   weatherDef(id = this.s.weather?.id): EventDef | HistoryDef | undefined { return this.b.events.find(e => e.id === id) ?? this.b.history.find(e => e.id === id); }
   /** Vrai si l'événement est une crise historique, pas de la météo. */
   isHistory(id?: string) { return this.b.history.some(e => e.id === id); }
@@ -117,12 +147,17 @@ export class Sim {
   get teamsBusy() { return [...this.s.nodes, ...this.s.lines].filter(x => x.repair > 0).length; }
   /** Score sur 1000, comparable d'une partie à l'autre. Une partie interrompue ne compte que les années vécues. */
   get score() {
-    const W = this.b.score, R = this.s.reports, pts: Record<string, number> = { A: 1, B: .65, C: .35, D: .15, E: 0 }, years = this.b.time.endYear - this.b.time.startYear;
-    const pop = Math.round(W.pop * clamp(this.population / W.popMax, 0, 1)), goals = W.milestone * R.filter(r => r.milestone?.ok).length;
-    const quality = Math.round(W.quality * clamp(R.reduce((a, r) => a + (pts[r.grade] ?? 0), 0) / years, 0, 1)), missions = Math.round(W.missions * clamp(this.s.play.stars / W.starsMax, 0, 1));
-    return { total: pop + goals + quality + missions, pop, goals, quality, missions };
+    const W = this.b.score, R = this.s.reports, pts: Record<string, number> = { A: 1, B: .65, C: .35, D: .15, E: 0 }, m = this.s.play.mode, years = this.endYear - (m?.from ?? this.b.time.startYear), short = years / (this.b.time.endYear - this.b.time.startYear);
+    const M = this.milestones, total = W.milestone * 5, goals = Math.round(total * R.filter(r => r.milestone?.ok).length / Math.max(1, M.length));
+    // hors du siècle complet, la population, les missions et les projets se comparent à la durée jouée
+    const full = !m || m.kind === 'century', popRef = full ? W.popMax : M[M.length - 1].population * 1.6, stars = full ? W.starsMax : Math.max(8, W.starsMax * short * 1.2);
+    const open = this.b.projects.filter(p => p.year <= this.endYear), ref = full ? open.reduce((a, p) => a + p.points, 0) * .8 : Math.max(10, open.reduce((a, p) => a + p.points, 0) * .35), done = this.s.play.projects ?? [];
+    const pop = Math.round(W.pop * clamp(this.population / popRef, 0, 1));
+    const quality = Math.round(W.quality * clamp(R.reduce((a, r) => a + (pts[r.grade] ?? 0), 0) / years, 0, 1)), missions = Math.round(W.missions * clamp(this.s.play.stars / stars, 0, 1));
+    const projects = Math.round(W.projects * clamp(this.b.projects.reduce((a, p) => a + (done.includes(p.id) ? p.points : 0), 0) / ref, 0, 1));
+    return { total: pop + goals + quality + missions + projects, pop, goals, quality, missions, projects };
   }
-  get nextMilestone() { return this.b.milestones.find(m => m.year > this.year) ?? null; }
+  get nextMilestone() { return this.milestones.find(m => m.year > this.year) ?? null; }
 
   // ---------- construction ----------
   canPlace(i: number, j: number, type = 'land', self = -1): string | null {
@@ -151,7 +186,7 @@ export class Sim {
     const s = this.s, D = this.b.districts, all = this.districts; if (s.tick - s.lastTown < D.minWeeksBetween || all.length >= Math.floor(num(D.maxCount, this.yearFloat))) return;
     const lit = all.filter(d => d.served > 0), wait = all.filter(d => !this.linesOf(d.id).length).length; if (!lit.length || wait >= D.maxWaiting) return;
     const pop = lit.reduce((a, d) => a + d.pop, 0), full = pop / lit.length / num(D.maxPopulation, this.yearFloat), happy = this.satisfaction; if (happy < 40) return;
-    if (this.rnd() > D.perYear / this.b.time.weeksPerYear * (.5 + full) * (happy / 60) * this.mod('growth')) return;
+    if (this.rnd() > this.mapMods.growth * D.perYear / this.b.time.weeksPerYear * (.5 + full) * (happy / 60) * this.mod('growth')) return;
     const far = this.rnd() < D.farShare, R = far ? D.far : D.near;
     for (let q = 0; q < 60; q++) {
       let u = this.rnd() * pop, p = lit[0]; for (const d of lit) if ((u -= d.pop) <= 0) { p = d; break; }
@@ -175,7 +210,7 @@ export class Sim {
     const r = this.checkLine(aId, bId, type); if (!r.ok) return r;
     const ready = this.s.tick + this.b.network.lineBuildWeeks;
     const l: GLine = { id: this.s.nextId++, a: aId, b: bId, len: this.lineLength(this.node(aId)!, this.node(bId)!), type, cost: r.cost, readyTick: ready, born: ready, cond: 1, broken: false, fire: false, repair: 0, load: 0, flow: 0, n: 1 };
-    this.s.lines.push(l); this.spend(r.cost); this.note('chantier', this.nameOf(l), this.fmt(-r.cost)); this.changed(); return { ok: true, id: l.id, cost: r.cost };
+    this.s.lines.push(l); this.tally('line'); this.spend(r.cost); this.note('chantier', this.nameOf(l), this.fmt(-r.cost)); this.changed(); return { ok: true, id: l.id, cost: r.cost };
   }
   /** Renfort possible : un ou deux circuits de plus pour une ligne, un poste plus gros pour un poste. */
   upgradeOf(id: number, smart = false): { type: string; n: number; name: string; cost: number; cap: number } | null {
@@ -235,7 +270,7 @@ export class Sim {
   care(group: string, act: CareAct, all = false): Result {
     const p = this.carePlan(group, act, all), name = this.careGroups.find(g => g.id === group)?.name ?? ''; if (!p.todo) return { ok: false, reason: act === 'repair' ? 'Aucune panne dans ce groupe' : 'Rien à faire dans ce groupe' }; if (!p.can) return { ok: false, reason: 'Budget insuffisant' };
     const b0 = this.s.budget;
-    for (const id of p.ids) { const x = (this.line(id) ?? this.node(id))!; if (act === 'repair') { const c = this.round(this.repairCost(x) * (1 + this.b.failures.rushMarkup)); this.spend(c); x.repair = 'a' in x ? 1 : 2; } else if (act === 'renew') { this.spend(this.modernizeCost(id)); this.renew(x); } else this.upgrade(id, true); }
+    for (const id of p.ids) { const x = (this.line(id) ?? this.node(id))!; if (act === 'repair') { const c = this.round(this.repairCost(x) * (1 + this.b.failures.rushMarkup)); this.spend(c); x.repair = 'a' in x ? 1 : 2; } else if (act === 'renew') { this.spend(this.modernizeCost(id)); this.renew(x); this.tally('modernize'); } else this.upgrade(id, true); }
     this.note('chantier', `${{ repair: 'Réparation', renew: 'Modernisation', boost: 'Renfort' }[act]} : ${name}, ${p.can} ouvrage${p.can > 1 ? 's' : ''}`, this.fmt(this.s.budget - b0)); this.changed(); return { ok: true, id: p.can, cost: b0 - this.s.budget };
   }
   /** Modernisation automatique : une ligne ou un poste âgé à la fois, en gardant une réserve en caisse. Les centrales, trop chères, restent au joueur. */
@@ -263,7 +298,7 @@ export class Sim {
   modernize(id: number): Result {
     const x = this.line(id) ?? this.node(id), cost = this.modernizeCost(id); if (!x || !cost) return { ok: false, reason: 'Impossible' };
     if (this.s.budget < cost) return { ok: false, reason: 'Budget insuffisant' };
-    this.spend(cost); this.renew(x); this.changed(); return { ok: true, id, cost };
+    this.spend(cost); this.renew(x); this.tally('modernize'); this.changed(); return { ok: true, id, cost };
   }
   repairCost(x: GLine | GNode) { const f = this.b.failures; return this.round(this.price0(x) * (f.repairCostShare + (x.fire ? f.fireExtraShare : 0))); }
   repair(id: number, auto = false): Result {
@@ -330,7 +365,7 @@ export class Sim {
         }
       }
       mw *= this.effect('nuclearMw') * this.mod('nuclear') * (n.boost ? 1 + N.boost.mwShare : 1); if (n.scram || n.refuel) eff = 0;
-    } else if (d.variable) { eff = d.variable === 'wind' ? clamp(this.s.wind * this.mod('wind'), 0, 1) : clamp(this.s.sun * this.light() * this.mod('solar'), 0, 1); if (d.variable === 'wind') mw *= this.effect('windMw'); }
+    } else if (d.variable) { eff = d.variable === 'wind' ? clamp(this.s.wind * this.mod('wind') * this.mapMods.wind, 0, 1) : clamp(this.s.sun * this.light() * this.mod('solar') * this.mapMods.sun, 0, 1); if (d.variable === 'wind') mw *= this.effect('windMw'); }
     else mw *= this.mod('thermal');
     n.eff = eff; return n.broken ? 0 : mw * eff * (1 - Math.min(.25, Math.max(0, this.age(n) - 35) * .008));
   }
@@ -345,12 +380,18 @@ export class Sim {
     const era = this.era, y0 = this.year; s.tick++; s.last.repairs = 0;
     if (this.year > y0) {
       for (const d of [...b.plants, ...b.lineTypes, ...b.substationTypes]) if (d.minYear === this.year && s.techs.includes(d.tech)) this.emit('unlock', `Nouveau : ${d.name}`, undefined, d.id);
+      for (const p of b.projects) if (p.year === this.year) this.emit('info', `Nouveau grand projet : ${p.name}`);
       this.closeYear(y0, this.era !== era ? this.era.label : undefined);
     }
-    for (const n of s.nodes) if (n.readyTick === s.tick) { this.version++; if (n.kind === 'district') this.emit('town', `${n.name} vient de naître, ses habitants attendent le courant`, n.id); else this.emit('built', `${n.name} : mise en service`, n.id); }
+    for (const n of s.nodes) if (n.readyTick === s.tick) { this.version++; if (n.kind === 'district') this.emit('town', `${n.name} vient de naître, ses habitants attendent le courant`, n.id); else { this.tally('build'); this.emit('built', `${n.name} : mise en service`, n.id); } }
     for (const l of s.lines) if (l.readyTick === s.tick) this.version++;
-    this.weatherTick(); this.repairs(); this.autoCare(); this.wearAndTear(); this.solve(true); this.money(); this.people(); this.towns(); this.fraudTick(); this.playTick();
+    this.surgeTick(); this.weatherTick(); this.repairs(); this.autoCare(); this.wearAndTear(); this.solve(true); this.money(); this.people(); this.towns(); this.fraudTick(); this.playTick();
     if (s.budget < this.debtLimit) { s.outcome = 'bankrupt'; this.emit('bankrupt', 'Faillite'); }
+  }
+  /** Pointe de consommation : quelques semaines où la réserve compte vraiment. */
+  private surgeTick() {
+    const P = this.s.play, G = this.b.tension.surge; if (P.surge) { P.surge--; return; }
+    if (this.s.tick > 156 && this.totals.capacity > 0 && this.rnd() < G.perYear / this.b.time.weeksPerYear) { P.surge = G.weeks; this.emit('warn', `Pointe de consommation : la demande monte pendant ${G.weeks} semaines`); }
   }
   private weatherTick() {
     const s = this.s, b = this.b, w = this.week / b.time.weeksPerYear * 2 * Math.PI, R = () => this.rnd() * 2 - 1;
@@ -383,7 +424,7 @@ export class Sim {
     });
   }
   choose(k: number) {
-    const x = this.choices[k], w = this.s.weather; if (!x || x.blocked) return; this.note('choix', `${this.weatherDef(this.s.pending ?? '')?.name ?? 'Événement'} : ${x.c.title}`, [x.cost ? this.fmt(-x.cost) : 'Gratuit', x.c.satisfaction ? `satisfaction ${x.c.satisfaction > 0 ? '+' : '−'}${Math.abs(x.c.satisfaction)}` : ''].filter(Boolean).join(', ') + '. ' + x.c.text); this.spend(x.cost); this.s.pending = null;
+    const x = this.choices[k], w = this.s.weather; if (!x || x.blocked) return; this.note('choix', `${this.weatherDef(this.s.pending ?? '')?.name ?? 'Événement'} : ${x.c.title}`, [x.cost ? this.fmt(-x.cost) : 'Gratuit', x.c.satisfaction ? `satisfaction ${x.c.satisfaction > 0 ? '+' : '−'}${Math.abs(x.c.satisfaction)}` : ''].filter(Boolean).join(', ') + '. ' + x.c.text); this.spend(x.cost); this.tally('choose'); this.s.pending = null;
     if (w && x.c.mods) w.mods.push(this.evalMods(x.c.mods)); if (w && x.c.give === 'teams') w.teams = 2; if (x.c.rp) this.s.rp += x.c.rp;
     if (x.c.give === 'tower') for (const n of this.s.nodes) if (n.kind === 'plant' && this.plantDef(n.type).flowRequired) n.tower = true;
     if (x.c.satisfaction) for (const d of this.districts) d.sat = clamp(d.sat + x.c.satisfaction, 0, 100);
@@ -393,7 +434,7 @@ export class Sim {
   // ---------- usure, pannes, réparations ----------
   private break_(x: GLine | GNode, fire: boolean) { x.broken = true; x.fire = fire; x.repair = 0; this.s.year.failures++; this.version++; this.emit('break', `${this.nameOf(x)} : ${fire ? 'incendie' : 'panne'}`, 'a' in x ? x.a : x.id); }
   private wearAndTear() {
-    const f = this.b.failures, net = this.b.network, W = this.b.time.weeksPerYear, k = this.effect('failure') * this.lv.failures;
+    const f = this.b.failures, net = this.b.network, W = this.b.time.weeksPerYear, k = this.effect('failure') * this.lv.failures * (this.s.play.mode?.failures ?? 1);
     const roll = (x: GLine | GNode, base: number, weather: number) => {
       if (!this.up(x)) return;
       if (x.load > 1) x.cond = Math.max(this.s.tick - (this.s.lastBurn ?? -99) < net.cascadeWeeks ? .05 : 0, x.cond - net.overloadWearPerWeek * Math.min(1.5, x.load - 1)); else if (x.load < .95 && x.cond < 1) x.cond = Math.min(1, x.cond + net.recoverPerWeek);
@@ -433,7 +474,7 @@ export class Sim {
     if (s.nets.some(n => n.status === 'blackout')) Y.darkWeeks++;
   }
   private people() {
-    const b = this.b, cap = num(b.districts.maxPopulation, this.yearFloat), p = b.population, malus = (this.s.tariff - 1) * b.satisfaction.priceSensitivity;
+    const b = this.b, cap = num(b.districts.maxPopulation, this.yearFloat) * this.mapMods.popCap, p = b.population, malus = (this.s.tariff - 1) * b.satisfaction.priceSensitivity;
     for (const n of this.s.nodes) {
       if (n.kind !== 'district' || !this.ready(n)) continue;
       const connected = this.netOf(n.id).capacity > 0; let target = Math.max(12, b.satisfaction.unconnected - b.satisfaction.angerPerYear * this.age(n));
@@ -444,14 +485,14 @@ export class Sim {
     }
   }
   private closeYear(year: number, era?: string) {
-    const s = this.s, Y = s.year, pop = this.population, sat = this.satisfaction, m = this.b.milestones.find(x => x.year === this.year); let milestone: Report['milestone'];
+    const s = this.s, Y = s.year, pop = this.population, sat = this.satisfaction, m = this.milestones.find(x => x.year === this.year); let milestone: Report['milestone'];
     if (m) { const ok = pop >= m.population && sat >= m.minSatisfaction, subsidy = ok ? this.round(m.subsidyWeeks * this.weeklySales) : 0; s.budget += subsidy; milestone = { ok, m, subsidy }; }
     const G = this.b.grade, D = this.districts.filter(d => this.ready(d)), waiting = D.filter(d => !(this.netOf(d.id)?.capacity > 0)).length / Math.max(1, D.length), T = this.totals, peak = T.capacity ? Y.peak / T.capacity : 1;
     const score = G.sat * clamp((sat - 70) / 30, 0, 1) + G.covered * clamp(1 - waiting * 5, 0, 1) + clamp(G.reliable - 4 * Y.failures - 5 * Y.darkWeeks, 0, G.reliable) + G.reserve * clamp((1 - peak) / .25, 0, 1) + G.money * clamp(((Y.revenue - Y.costs) / Math.max(1, Y.revenue) + .05) / .25, 0, 1);
     const r: Report = { ...Y, year, pop, sat, budget: s.budget, grade: score >= G.A ? 'A' : score >= G.B ? 'B' : score >= G.C ? 'C' : score >= G.D ? 'D' : 'E', milestone, era };
     s.reports.push(r); s.year = this.blankYear(pop, s.budget);
     if (era) this.emit('era', era);
-    if (this.year >= this.b.time.endYear && !s.done) { s.done = true; s.outcome = 'finished'; this.emit('final', 'Fin du siècle'); }
+    if (this.year >= this.endYear && !s.done) { s.done = true; s.outcome = 'finished'; this.emit('final', 'Fin du siècle'); }
     else if (m || era || (this.year - this.b.time.startYear) % this.b.report.everyYears === 0) this.emit('report', `Rapport ${year}`);
   }
 
@@ -517,6 +558,10 @@ export class Sim {
     for (let q = 0; P.goals.length < M.slots && q < L.length * 2; q++) {
       const k = P.turn++, d = L[k % L.length], v = this.gauge(d.id); if (d.id === skip || this.year < d.minYear || P.goals.some(g => g.kind === d.id)) continue;
       if (d.id === 'hub' && !this.bestSub) continue; if (d.id === 'thief' && this.year < this.b.fraud.startYear) continue; if (d.id === 'tech' && this.s.techs.length >= this.b.techs.length) continue; if (d.id === 'sat' && v > 84) continue;
+      if (d.id === 'choose' && !this.s.nets.some(n => n.capacity > 0)) continue;
+      if (d.id === 'modernize' && this.assets().filter(x => this.isOld(x)).length < 2) continue;
+      if (d.id === 'upgrade' && !this.s.lines.some(l => l.load > .6)) continue;
+      if (d.id === 'project' && !this.projects.some(x => !x.done && x.cost < Math.max(this.s.budget * 1.5, 1))) continue;
       if (d.id === 'linked' && this.districts.length >= num(this.b.districts.maxCount, this.b.time.endYear) && this.districts.every(x => this.netOf(x.id)?.capacity > 0)) continue;
       const lap = Math.floor(k / L.length), target = d.step ? Math.min(90, Math.max(50, (Math.floor(v / d.step) + 1) * d.step)) : d.grow ? this.nice(Math.max(d.id === 'served' ? 2500 : 1, v * d.grow)) : (d.n ?? [1])[Math.min(lap, (d.n ?? [1]).length - 1)];
       P.goals.push({ id: k, kind: d.id, target, base: v, since: this.s.tick, done: false });
@@ -535,6 +580,7 @@ export class Sim {
         this.emit('streak', `${P.streak} semaines sans coupure, satisfaction +${S.satisfaction}${gift}`); }
     }
     for (const g of P.goals) if (!g.done) { const s = this.goalState(g); if (s.now >= s.target) { g.done = true; this.emit('goal', this.goalText(g)); } }
+    const late = P.goals.find(g => !g.done && this.s.tick - g.since > this.b.missions.expireWeeks); if (late) this.swapGoal(late.id);
     if (P.goals.length < this.b.missions.slots) this.fillGoals();
   }
   /** Ramasse la récompense d'une mission terminée. */
@@ -590,14 +636,15 @@ export class Sim {
   endCrisis(won: boolean) {
     const c = this.s.crisis; if (!c) return; const C = this.b.crisis; this.s.crisis = null;
     for (const id of c.nodes) { const n = this.node(id); if (!n) continue; n.deficit = 0; n.dark = won ? 0 : this.b.blackout.durationWeeks; if (n.kind === 'district') { n.sat = clamp(n.sat + (won ? C.winSatisfaction : C.failSatisfaction), 0, 100); if (n.shed === 'player') n.shed = 'auto'; } }
-    this.note('crise', won ? 'Crise surmontée' : 'Crise perdue', won ? 'Réseau rétabli à temps' : `Coupure de ${this.b.blackout.durationWeeks} semaines`); this.version++; this.solve(false); this.emit(won ? 'crisisWon' : 'crisisLost', won ? 'Réseau rétabli' : 'Blackout total');
+    if (won) this.tally('crisisWon'); this.note('crise', won ? 'Crise surmontée' : 'Crise perdue', won ? 'Réseau rétabli à temps' : `Coupure de ${this.b.blackout.durationWeeks} semaines`); this.version++; this.solve(false); this.emit(won ? 'crisisWon' : 'crisisLost', won ? 'Réseau rétabli' : 'Blackout total');
   }
 
   // ---------- réseau ----------
   private changed() { this.version++; this.index(); this.solve(false); }
   season() {
     const y = this.yearFloat, x = 2 * Math.PI * (this.s.tick % this.b.time.weeksPerYear) / this.b.time.weeksPerYear, c = Math.cos(x), D = this.b.demand;
-    return (1 + num(D.winterPeak, y) * Math.max(0, c) + num(D.summerPeak, y) * Math.max(0, -c)) * (1 + num(D.dataCenters, y)) * this.effect('demand') * this.mod('demand');
+    return (1 + num(D.winterPeak, y) * Math.max(0, c) + num(D.summerPeak, y) * Math.max(0, -c)) * (1 + num(D.dataCenters, y)) * this.effect('demand') * this.mod('demand')
+      * num(this.b.tension.demand, y) * this.projectDemand * (this.s.play.surge ? this.b.tension.surge.demand : 1);
   }
   private solve(advance: boolean) {
     const s = this.s, b = this.b.blackout, y = this.yearFloat, kw = num(this.b.demand.kwPerCapita, y) * this.season();

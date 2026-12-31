@@ -1,0 +1,271 @@
+{
+ "_lisezmoi": "Succès gardés d'une partie à l'autre. metric = ce qui est mesuré, value = seuil.",
+ "achievements": [
+  {
+   "id": "lumiere",
+   "name": "Et la lumière fut",
+   "text": "Raccorde un premier nouveau quartier",
+   "metric": "linked",
+   "value": 3
+  },
+  {
+   "id": "ville",
+   "name": "Petite ville",
+   "text": "Éclaire 25 000 habitants",
+   "metric": "pop",
+   "value": 25000
+  },
+  {
+   "id": "cite",
+   "name": "Grande cité",
+   "text": "Éclaire 150 000 habitants",
+   "metric": "pop",
+   "value": 150000
+  },
+  {
+   "id": "metropole",
+   "name": "Métropole",
+   "text": "Éclaire 500 000 habitants",
+   "metric": "pop",
+   "value": 500000
+  },
+  {
+   "id": "million",
+   "name": "Le million",
+   "text": "Éclaire 1 000 000 habitants",
+   "metric": "pop",
+   "value": 1000000
+  },
+  {
+   "id": "gw",
+   "name": "Le gigawatt",
+   "text": "Atteins 1 000 MW de puissance",
+   "metric": "capacity",
+   "value": 1000
+  },
+  {
+   "id": "cinqgw",
+   "name": "Puissance cinq",
+   "text": "Atteins 5 000 MW de puissance",
+   "metric": "capacity",
+   "value": 5000
+  },
+  {
+   "id": "calme",
+   "name": "Un an sans coupure",
+   "text": "Tiens 52 semaines sans coupure",
+   "metric": "streak",
+   "value": 52
+  },
+  {
+   "id": "serein",
+   "name": "Dix ans sans coupure",
+   "text": "Tiens 520 semaines sans coupure",
+   "metric": "streak",
+   "value": 520
+  },
+  {
+   "id": "siecle",
+   "name": "Cinquante ans sans coupure",
+   "text": "Tiens 2 600 semaines sans coupure",
+   "metric": "streak",
+   "value": 2600
+  },
+  {
+   "id": "monteur",
+   "name": "Monteur",
+   "text": "Réussis 5 missions",
+   "metric": "stars",
+   "value": 5
+  },
+  {
+   "id": "directeur",
+   "name": "Directeur",
+   "text": "Réussis 50 missions",
+   "metric": "stars",
+   "value": 50
+  },
+  {
+   "id": "legende",
+   "name": "Légende du courant",
+   "text": "Réussis 85 missions",
+   "metric": "stars",
+   "value": 85
+  },
+  {
+   "id": "premierA",
+   "name": "Bonne année",
+   "text": "Obtiens une note A",
+   "metric": "gradeA",
+   "value": 1
+  },
+  {
+   "id": "dixA",
+   "name": "Gestion modèle",
+   "text": "Obtiens 10 notes A dans une partie",
+   "metric": "gradeA",
+   "value": 10
+  },
+  {
+   "id": "obj1",
+   "name": "Premier objectif",
+   "text": "Réussis un objectif",
+   "metric": "milestones",
+   "value": 1
+  },
+  {
+   "id": "obj5",
+   "name": "Sans faute",
+   "text": "Réussis 5 objectifs dans une partie",
+   "metric": "milestones",
+   "value": 5
+  },
+  {
+   "id": "savant",
+   "name": "Savant",
+   "text": "Termine 10 recherches",
+   "metric": "techs",
+   "value": 10
+  },
+  {
+   "id": "tout",
+   "name": "Tout savoir",
+   "text": "Termine toutes les recherches",
+   "metric": "techsLeft",
+   "value": 0
+  },
+  {
+   "id": "atome",
+   "name": "L'atome",
+   "text": "Mets en service une centrale nucléaire",
+   "metric": "nuclear",
+   "value": 1
+  },
+  {
+   "id": "vent",
+   "name": "Vent debout",
+   "text": "Possède 3 parcs éoliens",
+   "metric": "wind",
+   "value": 3
+  },
+  {
+   "id": "soleil",
+   "name": "Plein soleil",
+   "text": "Possède 3 centrales solaires",
+   "metric": "solar",
+   "value": 3
+  },
+  {
+   "id": "eau",
+   "name": "Maître des eaux",
+   "text": "Possède 3 barrages",
+   "metric": "hydro",
+   "value": 3
+  },
+  {
+   "id": "limier",
+   "name": "Limier",
+   "text": "Attrape 5 voleurs",
+   "metric": "thieves",
+   "value": 5
+  },
+  {
+   "id": "justicier",
+   "name": "Justicier",
+   "text": "Attrape 50 voleurs",
+   "metric": "thieves",
+   "value": 50
+  },
+  {
+   "id": "sangfroid",
+   "name": "Sang-froid",
+   "text": "Gagne une crise en temps réel",
+   "metric": "crisisWon",
+   "value": 1
+  },
+  {
+   "id": "pompier",
+   "name": "Pompier en chef",
+   "text": "Gagne 5 crises en temps réel",
+   "metric": "crisisWon",
+   "value": 5
+  },
+  {
+   "id": "mecene",
+   "name": "Mécène",
+   "text": "Finance un grand projet",
+   "metric": "projects",
+   "value": 1
+  },
+  {
+   "id": "batisseur",
+   "name": "Bâtisseur",
+   "text": "Finance 8 grands projets",
+   "metric": "projects",
+   "value": 8
+  },
+  {
+   "id": "s500",
+   "name": "Belle partie",
+   "text": "Termine avec 500 points",
+   "metric": "final",
+   "value": 500
+  },
+  {
+   "id": "s700",
+   "name": "Grande partie",
+   "text": "Termine avec 700 points",
+   "metric": "final",
+   "value": 700
+  },
+  {
+   "id": "s850",
+   "name": "Partie d'exception",
+   "text": "Termine avec 850 points",
+   "metric": "final",
+   "value": 850
+  },
+  {
+   "id": "dur",
+   "name": "Les nerfs solides",
+   "text": "Termine une partie en difficile",
+   "metric": "hard",
+   "value": 1
+  },
+  {
+   "id": "cartes",
+   "name": "Explorateur",
+   "text": "Joue sur 3 cartes différentes",
+   "metric": "maps",
+   "value": 3
+  },
+  {
+   "id": "scen",
+   "name": "Défi relevé",
+   "text": "Termine un scénario",
+   "metric": "scenarios",
+   "value": 1
+  },
+  {
+   "id": "scen5",
+   "name": "Toutes les épreuves",
+   "text": "Termine les 5 scénarios",
+   "metric": "scenarios",
+   "value": 5
+  },
+  {
+   "id": "jour",
+   "name": "Rendez-vous",
+   "text": "Termine un défi du jour",
+   "metric": "dailies",
+   "value": 1
+  },
+  {
+   "id": "semaine",
+   "name": "Habitué",
+   "text": "Termine 7 défis du jour",
+   "metric": "dailies",
+   "value": 7
+  }
+ ]
+}

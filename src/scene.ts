@@ -46,9 +46,11 @@ export class MapView {
       scale: { mode: Phaser.Scale.NONE }, input: { mouse: false, touch: false, keyboard: false, gamepad: false }, audio: { noAudio: true }, render: { antialias: true, powerPreference: 'low-power' },
       scene: { create(this: PhaserNS.Scene) { self.create(this); }, update(_t: number, ms: number) { self.update(ms); } },
     });
-    new ResizeObserver(() => this.resize()).observe(el);
+    this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(el);
     this.pointers();
   }
+  private ro!: ResizeObserver;
+  destroy() { this.ro.disconnect(); this.ready = false; this.onFrame = () => {}; this.game.destroy(true); }
   get fps() { return this.game.loop.actualFps; }
   private measure() { this.vw = Math.max(1, this.el.clientWidth); this.vh = Math.max(1, this.el.clientHeight); this.dpr = Math.min(2, window.devicePixelRatio || 1); this.minZ = Math.max(.21, this.vw / W, this.vh / H); }
   private resize() {

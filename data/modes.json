@@ -1,0 +1,23 @@
+{
+  "_lisezmoi": "Cartes, scénarios, défi du jour et tension. Une carte transforme la carte de base : mirror retourne de gauche à droite, shift décale les trois fleuves (pixels, vers le bas si positif), flow multiplie leurs débits, hills ajoute des collines [x, y, rayon], start place les deux premiers quartiers. wind, sun, growth, popCap, lines (prix des lignes) sont des multiplicateurs.",
+  "maps": [
+    { "id": "vallee", "name": "La Vive", "text": "La carte d'origine : trois fleuves, de la place partout.", "mirror": false, "shift": [0, 0, 0], "flow": [1, 1, 1], "hills": [], "start": [[3330, 2040], [2940, 2370]], "wind": 1, "sun": 1, "growth": 1, "popCap": 1, "lines": 1 },
+    { "id": "miroir", "name": "Les Deux Rives", "text": "Le fleuve coule dans l'autre sens et les villages naissent vite.", "mirror": true, "shift": [-120, 120, 0], "flow": [0.8, 1.6, 1], "hills": [], "start": [[2700, 1500], [3150, 1420]], "wind": 0.9, "sun": 1, "growth": 1.25, "popCap": 1.15, "lines": 1 },
+    { "id": "plaine", "name": "La Plaine sèche", "text": "Peu d'eau, beaucoup de vent et de soleil.", "mirror": false, "shift": [-350, 250, 0], "flow": [0.45, 0.45, 0.5], "hills": [], "start": [[2400, 2750], [2850, 2900]], "wind": 1.35, "sun": 1.25, "growth": 0.85, "popCap": 0.85, "lines": 0.9 },
+    { "id": "monts", "name": "Les Hauts Monts", "text": "Des torrents puissants, des collines et des lignes chères.", "mirror": true, "shift": [150, -150, -100], "flow": [1.35, 1.5, 1.3], "hills": [[2000, 1300, 150], [3900, 2900, 170], [3000, 1700, 90], [1500, 3000, 140], [4700, 2300, 150], [2600, 3450, 120]], "start": [[3500, 2650], [3000, 2850]], "wind": 1.1, "sun": 0.85, "growth": 0.9, "popCap": 0.9, "lines": 1.2 }
+  ],
+  "_random": "Carte tirée au sort : bornes des décalages et des multiplicateurs.",
+  "random": { "shift": 280, "flow": [0.55, 1.55], "growth": [0.8, 1.3], "popCap": [0.8, 1.2], "wind": [0.8, 1.35] },
+  "_scenarios": "Chaque scénario a son record. from et to = années, budget = multiplicateur de la caisse de départ, forbid = centrales interdites, goal = multiplicateur des objectifs d'habitants, districts = quartiers présents au départ.",
+  "scenarios": [
+    { "id": "sanscharbon", "name": "Sans charbon ni fioul", "text": "L'eau d'abord, puis le gaz et l'atome.", "map": "monts", "from": 1900, "to": 1975, "budget": 1.3, "forbid": ["coal", "coal_big", "oil"], "districts": 2, "failures": 1, "debt": 1.5 },
+    { "id": "1950", "goal": 0.7, "name": "Départ en 1950", "text": "Huit quartiers attendent le courant, tout est à construire.", "map": "vallee", "from": 1950, "to": 2025, "budget": 2.5, "forbid": [], "districts": 8, "failures": 1, "debt": 2 },
+    { "id": "secheresse", "goal": 0.6, "name": "Terre sèche", "text": "Les fleuves sont au plus bas.", "map": "plaine", "from": 1925, "to": 2000, "budget": 2.5, "forbid": [], "districts": 3, "failures": 1, "debt": 2 },
+    { "id": "banques", "name": "Banques sévères", "text": "Petite caisse et aucune dette tolérée.", "map": "miroir", "from": 1900, "to": 1950, "budget": 0.8, "forbid": [], "districts": 2, "failures": 1, "debt": 0.4 },
+    { "id": "tempetes", "goal": 0.8, "name": "Années de tempête", "text": "Deux fois plus de pannes.", "map": "vallee", "from": 1975, "to": 2025, "budget": 1, "forbid": [], "districts": 10, "failures": 2, "debt": 1 }
+  ],
+  "_daily": "Défi du jour : même carte et même hasard pour tout le monde, une époque tirée parmi starts, years années à jouer.",
+  "daily": { "starts": [1900, 1925, 1950, 1975], "years": 20, "districts": [2, 4, 7, 10], "budget": 1.2, "goal": 0.5 },
+  "_tension": "demand multiplie la demande selon l'année. surge = pointes de consommation : perYear chances par an, weeks durée, demand multiplicateur.",
+  "tension": { "demand": [[1900, 1], [2025, 1]], "surge": { "perYear": 0.8, "weeks": 6, "demand": 1.12 } }
+}

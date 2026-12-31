@@ -27,6 +27,7 @@ export function makeBot(sim: Sim, style: Style) {
     if (s.crisis) { const c = s.crisis; for (const f of c.faults) if (!f.done && !f.left) sim.crisisRepair(f.id); if (style !== 'passif') { sim.crisisImport(c.supply < c.need); for (const id of c.nodes) { const n = sim.node(id)!; if (c.supply < c.need && n.kind === 'district' && n.shed === 'none') { sim.toggleShed(id); break; } } } sim.crisisStep(.5); return; }
     for (const n of s.nodes) if (n.kind === 'district' && n.shed === 'player') sim.toggleShed(n.id);
     if (style !== 'passif') for (const g of [...s.play.goals]) if (g.done) sim.claim(g.id);
+    if (!process.env.NOPROJ && style !== 'passif' && s.tick % 26 === 0) { const gp = sim.projects.find(x => !x.done && x.cost < s.budget * .35); if (gp) sim.fund(gp.p.id); }
     for (const a of s.thieves) if (a.found) sim.hunt(a.node, style === 'bon');
     if (s.tick % 4 === 0 && style !== 'passif') { const d = sim.districts.filter(x => sim.gap(x) > .035 && !s.agents.some(a => a.node === x.id))[0]; if (d) sim.assignAgent(d.id); }
     if (style === 'passif' && s.tick > 60) return;
@@ -41,7 +42,7 @@ export function makeBot(sim: Sim, style: Style) {
     const old = [...s.nodes, ...s.lines].find(x => sim.age(x) > 32 && (x as any).kind !== 'district' && sim.modernizeCost(x.id) < s.budget * .2); if (old && style === 'bon' && !s.autoRenew) sim.modernize(old.id);
     const T = sim.totals, pend = s.nodes.some(n => n.kind === 'plant' && !sim.ready(n)), load = T.capacity ? T.demand / T.capacity : 9;
     if (!pend && load > margin) {
-      const opts = sim.b.plants.filter(p => sim.unlocked(p) && !p.variable && (p.id !== 'mill' || !s.techs.includes('dynamos')) && sim.plantCost(p.id) + sim.lineCost(8, 'hta') * 2 < s.budget).sort((a, b) => b.mw - a.mw);
+      const opts = sim.b.plants.filter(p => sim.unlocked(p) && !p.variable && (p.id !== 'mill' || !s.techs.includes('dynamos') || !!s.play.mode?.forbid.includes('coal')) && sim.plantCost(p.id) + sim.lineCost(8, 'hta') * 2 < s.budget).sort((a, b) => b.mw - a.mw);
       for (const p of opts) { if (p.mw > Math.max(6, T.demand * 1.6)) continue; const at = spotNear(sim, p.id, mid()); if (!at) continue; const r = sim.placePlant(p.id, at.i, at.j); if (r.ok) { const n = sim.node(r.id); join(n); for (let k = 0; k < (p.mw > 200 ? 3 : p.mw > 10 ? 1 : 0); k++) linkTo(n, m => m.kind !== 'plant'); break; } }
     }
   };

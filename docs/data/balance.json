@@ -193,10 +193,10 @@
 
   "crisis": {
     "_minPopShare": "Le mode crise se lance si la coupure touche au moins cette part des habitants.",
-    "minPopShare": 0.3,
-    "minWeeksBetween": 260,
+    "minPopShare": 0.2,
+    "minWeeksBetween": 150,
     "startYear": 1908,
-    "seconds": 102,
+    "seconds": 70,
     "faults": [1, 3],
     "gaugePerSecond": 2.6,
     "faultPenalty": 0.25,
@@ -227,7 +227,7 @@
   "grade": { "A": 86, "B": 74, "C": 60, "D": 48, "sat": 25, "covered": 20, "reliable": 20, "reserve": 20, "money": 15 },
 
   "_score": "Score final sur 1000 : population (maximum à popMax habitants), objectifs réussis (chacun vaut milestone), qualité des années vécues (d'après les notes), missions (maximum à starsMax).",
-  "score": { "popMax": 1400000, "pop": 300, "milestone": 60, "quality": 250, "missions": 150, "starsMax": 100 },
+  "score": { "popMax": 1400000, "pop": 300, "milestone": 50, "quality": 250, "missions": 100, "starsMax": 100, "projects": 100 },
 
   "_secondChance": "Après une faillite, on peut reprendre une seule fois, au moins ce nombre d'années plus tôt.",
   "secondChanceYears": 10

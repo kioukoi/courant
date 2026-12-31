@@ -1,5 +1,19 @@
 # Mises à jour d'Energy Tycoon
 
+## Version 1.5.0
+
+*jeudi 31 décembre 2026 à 12:49, heure de Paris*
+
+- 4 cartes au choix et une carte au sort à chaque nouvelle partie
+- Défi du jour : la même partie pour tout le monde, avec un code à envoyer à un ami pour comparer les scores
+- 5 scénarios avec leurs contraintes et leur record
+- 38 succès gardés d'une partie à l'autre
+- 17 grands projets qui comptent dans le score
+- 4 missions en même temps, plus actives, et 15 grades
+- Plus de tension : des pointes de consommation, des crises plus courtes
+- Écran « Te revoilà » quand on reprend une partie
+- Icône sur l'écran d'accueil et rappel quotidien facultatif dans l'application
+
 ## Version 1.4.1
 
 *jeudi 31 décembre 2026 à 12:18, heure de Paris*

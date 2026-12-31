@@ -17,9 +17,13 @@ export interface Goal { id: number; kind: string; target: number; base: number; 
 /** Ligne du journal : ce que le joueur a décidé, et quand. */
 export interface LogEntry { tick: number; kind: 'choix' | 'chantier' | 'recherche' | 'coup' | 'crise'; title: string; text: string }
 /** Progression du joueur : missions, série, coups de pouce, journal, nouveautés déjà vues. */
-export interface Play { stars: number; turn: number; goals: Goal[]; streak: number; best: number; step: number; boosters: Record<string, number>; relief: number; seen: string[]; log: LogEntry[]; count: Record<string, number>; /** identifie la partie, pour les points de reprise */ gid?: number; /** niveau le plus facile joué, pour les records */ easy?: number; /** modernisation automatique déjà proposée */ offered?: boolean; /** seconde chance déjà utilisée */ second?: boolean }
+export interface Play { stars: number; turn: number; goals: Goal[]; streak: number; best: number; step: number; boosters: Record<string, number>; relief: number; seen: string[]; log: LogEntry[]; count: Record<string, number>; /** identifie la partie, pour les points de reprise */ gid?: number; /** niveau le plus facile joué, pour les records */ easy?: number; /** modernisation automatique déjà proposée */ offered?: boolean; /** seconde chance déjà utilisée */ second?: boolean; mode?: Mode; projects?: string[]; /** semaines restantes de pointe de consommation */ surge?: number }
 export interface Milestone { year: number; population: number; minSatisfaction: number; subsidyWeeks: number }
 export interface Balance {
+  maps: { id: string; name: string; text: string; wind: number; sun: number; growth: number; popCap: number; lines: number }[];
+  scenarios: Scenario[]; daily: { starts: number[]; years: number; districts: number[]; budget: number; goal?: number };
+  tension: { demand: Num; surge: { perYear: number; weeks: number; demand: number } };
+  projects: Project[]; achievements: Achievement[];
   version: number; levels: Level[]; history: HistoryDef[];
   time: { startYear: number; endYear: number; weeksPerYear: number; ticksPerSecond: number[]; dayNightWeeks: number; windTurnWeeks: number };
   eras: { from: number; label: string; theme: string }[];
@@ -38,11 +42,11 @@ export interface Balance {
   research: { startRP: number; basePerYear: number; reliablePerYear: number; perYearPerPercent: number; budgetShare: { start: number; max: number; step: number }; fundPrice: number };
   fraud: { startYear: number; perYearPerDistrict: number; priceEffect: number; share: number[]; agents: number; maxAgents: number; agentCost: number; agentWagePerWeek: number; searchWeeks: number; fineWeeks: number; rp: number; hunt: { seconds: number; probes: number; cols: number; rows: number } };
   crisis: { minPopShare: number; minWeeksBetween: number; startYear: number; seconds: number; faults: number[]; gaugePerSecond: number; faultPenalty: number; repairSeconds: number; importShare: number; importPriceFactor: number; failSatisfaction: number; winSatisfaction: number; shedSatisfaction: number };
-  missions: { slots: number; list: MissionDef[]; ranks: { stars: number; name: string }[]; streak: { steps: number[]; satisfaction: number; boosterFrom: number }; boosters: BoosterDef[] };
+  missions: { slots: number; expireWeeks: number; list: MissionDef[]; ranks: { stars: number; name: string }[]; streak: { steps: number[]; satisfaction: number; boosterFrom: number }; boosters: BoosterDef[] };
   milestones: Milestone[];
   report: { everyYears: number };
   grade: { A: number; B: number; C: number; D: number; sat: number; covered: number; reliable: number; reserve: number; money: number };
-  score: { popMax: number; pop: number; milestone: number; quality: number; missions: number; starsMax: number };
+  score: { popMax: number; pop: number; milestone: number; quality: number; missions: number; starsMax: number; projects: number };
   secondChanceYears: number;
 }
 
@@ -90,3 +94,9 @@ export type CareAct = 'repair' | 'renew' | 'boost';
 export interface CareGroup { id: string; kind: 'all' | 'line' | 'substation' | 'plant'; name: string; count: number; cond: number; age: number; broken: number; old: number; hot: number }
 export interface CarePlan { act: CareAct; todo: number; cost: number; can: number; canCost: number; ids: number[] }
 export type Result = { ok: true; id: number; cost: number } | { ok: false; reason: string };
+
+export interface Scenario { goal?: number; id: string; name: string; text: string; map: string; from: number; to: number; budget: number; forbid: string[]; districts: number; failures: number; debt: number }
+export interface Project { id: string; name: string; year: number; base: number; weeks: number; demand: number; sat: number; points: number }
+export interface Achievement { id: string; name: string; text: string; metric: string; value: number }
+/** Ce qu'on joue : le siècle, un scénario ou le défi du jour. */
+export interface Mode { goal?: number; kind: 'century' | 'scenario' | 'daily'; id: string; name: string; from: number; to: number; map: { id: string; seed?: number }; budget: number; forbid: string[]; districts: number; failures: number; debt: number }

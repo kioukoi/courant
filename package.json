@@ -1,6 +1,6 @@
 {
   "name": "courant",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "description": "Energy Tycoon, jeu mobile de réseau électrique",
   "scripts": {
     "build": "node build.mjs",
@@ -8,6 +8,7 @@
     "test": "esbuild tests/t_sim.ts --bundle --platform=node --format=esm --outfile=dist/t_sim.mjs --log-level=error && node dist/t_sim.mjs",
     "bots": "esbuild tests/bot.ts --bundle --platform=node --format=esm --outfile=dist/bot.mjs --log-level=error && node dist/bot.mjs",
     "release": "node release.mjs && npm run docs",
+    "modes": "esbuild tests/modes.ts --bundle --platform=node --format=esm --outfile=dist/modes.mjs --log-level=error && node dist/modes.mjs",
     "docs": "node build.mjs && node -e \"const f=require('fs');f.copyFileSync('dist/courant.html','docs/index.html');f.cpSync('dist/data','docs/data',{recursive:true})\""
   },
   "author": "",

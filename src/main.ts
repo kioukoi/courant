@@ -1,4 +1,5 @@
 import { App } from './app';
+import { setupReminder } from './remind';
 import { MapView } from './scene';
 import { Hud } from './hud';
 import { FILES, readBalance } from './data';
@@ -12,10 +13,13 @@ async function boot() {
     if (near.some(o => Object.keys(o).length)) { const x = readBalance(...embedded, ...near); if (x.errors.length) console.warn('JSON voisins ignorés', x.errors); else balance = x.balance; }
   }
   await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 800))]);
-  const root = document.getElementById('app')!, app = new App(balance), map = new MapView(app, document.getElementById('map')!), hud = new Hud(app, map, root);
-  map.onFrame = ms => { app.advance(ms); hud.frame(ms); };
+  const root = document.getElementById('app')!, app = new App(balance), hud = new Hud(app, new MapView(app, document.getElementById('map')!), root);
+  const run = () => { hud.map.onFrame = ms => { app.advance(ms); hud.frame(ms); }; };
+  run(); setupReminder(app);
+  // nouvelle carte : on jette la vue et on la redessine, l'interface reste en place
+  app.onMap = () => { const old = document.getElementById('map')!, el = old.cloneNode(false) as HTMLElement; hud.map.destroy(); old.replaceWith(el); hud.attach(new MapView(app, el)); run(); };
   const away = () => { if (!app.started) return; app.save('auto'); if (!app.sim.s.crisis) app.setSpeed(0); };
   document.addEventListener('visibilitychange', () => { if (document.hidden) away(); }); addEventListener('pagehide', away);
-  (window as any).courant = { app, map, hud }; // accès console pour l'équilibrage
+  (window as any).courant = { app, hud, get map() { return hud.map; } }; // accès console pour l'équilibrage
 }
 boot();
