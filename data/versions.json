@@ -1,5 +1,12 @@
 [
   {
+    "v": "1.4.1",
+    "date": "2026-12-31T11:18:00Z",
+    "notes": [
+      "La monnaie du jeu passe en euros, avec les mêmes montants ; les parties en cours suivent"
+    ]
+  },
+  {
     "v": "1.4.0",
     "date": "2026-12-31T10:37:00Z",
     "notes": [

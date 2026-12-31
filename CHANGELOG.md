@@ -1,5 +1,11 @@
 # Mises à jour d'Energy Tycoon
 
+## Version 1.4.1
+
+*jeudi 31 décembre 2026 à 12:18, heure de Paris*
+
+- La monnaie du jeu passe en euros, avec les mêmes montants ; les parties en cours suivent
+
 ## Version 1.4.0
 
 *jeudi 31 décembre 2026 à 11:37, heure de Paris*

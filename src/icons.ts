@@ -5,7 +5,7 @@ export const ICONS = `<svg width="0" height="0" style="position:absolute" aria-h
   s('ic_moon', '<path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z" fill="currentColor"/>'),
   s('ic_wind', '<path d="M3 9h11a2.800 2.800 0 1 0-2.700-3.500M3 13h15.500a2.700 2.700 0 1 1-2.600 3.400M3 17h8a2.200 2.200 0 1 1-2.100 2.800"/>'),
   s('ic_calendar_era', '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 2.8v4M16 2.8v4M8 14h3M13.5 14H16M8 17.3h3"/>'),
-  s('ic_coin_budget', '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="6"/><path d="M10 16V8.6h4.4M10 12h3.4M8.6 14.2h3.6"/>'),
+  s('ic_coin_budget', '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="6"/><path d="M15 9.2a3.7 3.7 0 1 0 0 5.6M8 11.1h4.8M8 12.9h4.8"/>'),
   s('ic_bolt_mw', '<path d="M13.5 2 5 13.6h6L10 22l9-12.2h-6.2z" fill="currentColor" stroke="none"/>'),
   s('ic_factory_cooling', '<path d="M3 21h18M4 21v-8l4.5 3v-3l4.5 3v5M14 21c1-4 1-8 .2-11h5.6c-.8 3-.8 7 .2 11"/><path d="M15.5 7c0-1.6 1.6-1.4 1.6-3M19 7c0-1 .8-1.200 .8-2.200"/>'),
   s('ic_pylon_line', '<path d="m7 21 3.500-13L12 2.500 13.500 8 17 21M5 8h14M7 12.500h10M10.500 8l4.700 6.500M13.500 8l-4.700 6.500M8.800 14.500l7 5.500M15.200 14.500l-7 5.500"/>'),

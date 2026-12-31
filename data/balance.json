@@ -22,7 +22,7 @@
   },
 
   "economy": {
-    "currency": "₣",
+    "currency": "€",
     "startBudget": 1100000,
     "_kwhPrice": "ref = prix normal du kWh en 1900, il augmente chaque année de refGrowthPerYear. Le joueur règle un tarif en % de ce prix.",
     "kwhPrice": { "ref": 0.12, "refGrowthPerYear": 0.019, "min": 0.5, "max": 2, "step": 0.05 },
@@ -43,7 +43,7 @@
     "renewReserveWeeks": 40,
     "_renewYears": "Âge, en années, à partir duquel l'entretien par groupe juge un ouvrage à moderniser.",
     "renewYears": 20,
-    "_bankruptcyDebtWeeks": "Faillite si la dette dépasse ce nombre de semaines de ventes, avec un minimum en francs.",
+    "_bankruptcyDebtWeeks": "Faillite si la dette dépasse ce nombre de semaines de ventes, avec un minimum en euros.",
     "bankruptcyDebtWeeks": 40,
     "bankruptcyDebtMin": 200000
   },
