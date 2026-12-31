@@ -5,6 +5,10 @@ import { startDistricts, terrain } from './world';
 export type Place = 'plant' | 'substation';
 export type Mode = { t: 'idle' } | { t: 'place'; kind: Place; type: string; i: number; j: number; /** ouvrage déjà posé que l'on déplace */ move?: number } | { t: 'line'; a: number | null; b: number | null };
 export interface SaveInfo { slot: string; year: number; pop: number; date: string }
+export interface Best { score: number; year: number; pop: number; date: string }
+export interface ScoreResult { parts: Sim['score']; level: string; isNew: boolean; best: number }
+const RECORDS = 'courant.records', POINTS = 'courant.points';
+interface Point { gid: number; year: number; state: State }
 interface Prefs { sound: boolean; volume: number; music: boolean; musicVol: number; lively: boolean; autoSlow: boolean; debug: boolean; level: string; tuto: boolean }
 const KEY = 'courant.save.', SLOTS = ['auto', '1', '2', '3'];
 const store = { get(k: string) { try { return localStorage.getItem(k); } catch { return null; } }, set(k: string, v: string) { try { localStorage.setItem(k, v); return true; } catch { return false; } } };
@@ -17,7 +21,7 @@ export class App {
   network = false; // vue réseau (écran 5)
   started = false; busy = false; // busy : une fenêtre bloque le temps
   prefs: Prefs = { sound: true, volume: .7, music: true, musicVol: .55, lively: !matchMedia('(prefers-reduced-motion: reduce)').matches, autoSlow: true, debug: false, level: 'normal', tuto: false };
-  acc = 0; private lastSave = 0;
+  acc = 0; private lastSave = 0; private pointYear = 0;
   onEvent: (e: GameEvent) => void = () => {};
   onReset: () => void = () => {};
   /** Un événement ramène le jeu en vitesse normale. Une partie en pause reste en pause. */
@@ -30,6 +34,8 @@ export class App {
   reset(b?: Balance, saved?: State, level = this.prefs.level) {
     if (b) this.balance = b;
     this.sim = new Sim(this.balance, terrain, startDistricts(), saved, (Date.now() % 1e9) | 0, level);
+    const P = this.sim.s.play; P.gid ??= Date.now(); P.easy ??= Math.max(0, this.balance.levels.findIndex(l => l.id === this.sim.s.level));
+    this.pointYear = 0;
     this.speed = 0; this.lastSpeed = 1; this.mode = { t: 'idle' }; this.selected = null; this.network = false; this.acc = 0; this.lastSave = this.sim.s.tick; this.busy = false;
     this.onReset();
   }
@@ -47,6 +53,31 @@ export class App {
     }
     this.drain();
     if (this.started && !s.crisis && !s.pending && s.tick - this.lastSave >= 26) { this.lastSave = s.tick; this.save('auto'); }
+    if (this.started && !s.crisis && !s.pending && s.outcome === 'playing' && this.sim.year !== this.pointYear) this.mark();
+  }
+  // ---------- points de reprise et records ----------
+  private points(): Point[] { try { const x = JSON.parse(store.get(POINTS) ?? '[]'); return Array.isArray(x) ? x.filter(p => p.gid === this.sim.s.play.gid) : []; } catch { return []; } }
+  /** Un point de reprise tous les cinq ans, les trois derniers sont gardés. */
+  private mark() {
+    const year = this.sim.year; this.pointYear = year; const L = this.points().filter(p => p.year < year);
+    if (L.length && (year - this.balance.time.startYear) % 5) return;
+    store.set(POINTS, JSON.stringify([...L, { gid: this.sim.s.play.gid!, year, state: this.sim.s }].slice(-3)));
+  }
+  /** Année où la seconde chance ramènerait, ou null si elle n'est plus disponible. */
+  chance(): Point | null {
+    if (this.sim.s.play.second) return null; const L = this.points().filter(p => p.year < this.sim.year), limit = this.sim.year - this.balance.secondChanceYears;
+    return L.filter(p => p.year <= limit).pop() ?? L[0] ?? null;
+  }
+  retry() {
+    const p = this.chance(); if (!p) return false; const state = p.state; state.play.second = true; state.play.easy = Math.min(state.play.easy ?? 9, this.sim.s.play.easy ?? 9); state.budget = Math.max(0, state.budget); state.outcome = 'playing';
+    this.reset(undefined, state); this.started = true; this.save('auto'); return true;
+  }
+  records(): Record<string, Best> { try { return JSON.parse(store.get(RECORDS) ?? '{}') ?? {}; } catch { return {}; } }
+  /** Note le score de la partie dans le niveau le plus facile qu'elle a connu. */
+  record(): ScoreResult {
+    const parts = this.sim.score, L = this.balance.levels, level = (L[this.sim.s.play.easy ?? 0] ?? this.sim.lv).id, R = this.records(), old = R[level]?.score ?? 0, isNew = parts.total > old;
+    if (isNew) { R[level] = { score: parts.total, year: this.sim.year, pop: Math.round(this.sim.population), date: new Date().toLocaleDateString('fr-FR') }; store.set(RECORDS, JSON.stringify(R)); }
+    return { parts, level, isNew, best: Math.max(old, parts.total) };
   }
   private drain() { while (this.sim.events.length) this.onEvent(this.sim.events.shift()!); }
 

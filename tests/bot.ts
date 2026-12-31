@@ -38,7 +38,7 @@ export function makeBot(sim: Sim, style: Style) {
     // surcharge : renforcer, sinon doubler le chemin
     const hot = [...s.lines, ...s.nodes.filter(n => n.kind === 'substation')].filter(x => x.load > (style === 'bon' ? .85 : 1.05)).sort((a, b) => b.load - a.load)[0];
     if (hot) { const u = sim.upgradeOf(hot.id, true); if (u) { if (s.budget > u.cost) sim.upgrade(hot.id, true); } else if ('a' in hot) { const l = hot as any; for (const e of [l.a, l.b]) if (linkTo(sim.node(e))) break; } }
-    const old = [...s.nodes, ...s.lines].find(x => sim.age(x) > 32 && (x as any).kind !== 'district' && sim.modernizeCost(x.id) < s.budget * .2); if (old && style === 'bon') sim.modernize(old.id);
+    const old = [...s.nodes, ...s.lines].find(x => sim.age(x) > 32 && (x as any).kind !== 'district' && sim.modernizeCost(x.id) < s.budget * .2); if (old && style === 'bon' && !s.autoRenew) sim.modernize(old.id);
     const T = sim.totals, pend = s.nodes.some(n => n.kind === 'plant' && !sim.ready(n)), load = T.capacity ? T.demand / T.capacity : 9;
     if (!pend && load > margin) {
       const opts = sim.b.plants.filter(p => sim.unlocked(p) && !p.variable && (p.id !== 'mill' || !s.techs.includes('dynamos')) && sim.plantCost(p.id) + sim.lineCost(8, 'hta') * 2 < s.budget).sort((a, b) => b.mw - a.mw);

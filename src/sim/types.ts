@@ -17,13 +17,13 @@ export interface Goal { id: number; kind: string; target: number; base: number; 
 /** Ligne du journal : ce que le joueur a décidé, et quand. */
 export interface LogEntry { tick: number; kind: 'choix' | 'chantier' | 'recherche' | 'coup' | 'crise'; title: string; text: string }
 /** Progression du joueur : missions, série, coups de pouce, journal, nouveautés déjà vues. */
-export interface Play { stars: number; turn: number; goals: Goal[]; streak: number; best: number; step: number; boosters: Record<string, number>; relief: number; seen: string[]; log: LogEntry[]; count: Record<string, number> }
+export interface Play { stars: number; turn: number; goals: Goal[]; streak: number; best: number; step: number; boosters: Record<string, number>; relief: number; seen: string[]; log: LogEntry[]; count: Record<string, number>; /** identifie la partie, pour les points de reprise */ gid?: number; /** niveau le plus facile joué, pour les records */ easy?: number; /** modernisation automatique déjà proposée */ offered?: boolean; /** seconde chance déjà utilisée */ second?: boolean }
 export interface Milestone { year: number; population: number; minSatisfaction: number; subsidyWeeks: number }
 export interface Balance {
   version: number; levels: Level[]; history: HistoryDef[];
   time: { startYear: number; endYear: number; weeksPerYear: number; ticksPerSecond: number[]; dayNightWeeks: number; windTurnWeeks: number };
   eras: { from: number; label: string; theme: string }[];
-  economy: { currency: string; startBudget: number; kwhPrice: { ref: number; refGrowthPerYear: number; min: number; max: number; step: number }; loadFactor: number; overheadShare: Num; treasuryTax: { freeWeeks: number; ratePerYear: number }; demolishRefund: number; costInflationPerYear: number; modernizeShare: number; moveShare: number; renewYears: number; bankruptcyDebtWeeks: number; bankruptcyDebtMin: number };
+  economy: { currency: string; startBudget: number; kwhPrice: { ref: number; refGrowthPerYear: number; min: number; max: number; step: number }; loadFactor: number; overheadShare: Num; treasuryTax: { freeWeeks: number; ratePerYear: number }; demolishRefund: number; costInflationPerYear: number; modernizeShare: number; moveShare: number; renewYears: number; renewReserveWeeks: number; bankruptcyDebtWeeks: number; bankruptcyDebtMin: number };
   plants: PlantDef[]; lineTypes: LineType[]; substationTypes: SubType[];
   branches: { id: string; name: string }[]; techs: Tech[]; events: EventDef[]; minWeeksBetween: number;
   network: { reachCells: { direct: number; poste: number; hub: number }; maxCircuits: number; circuitShare: number; lineBuildWeeks: number; maxLines: Record<Kind, number>; overloadWearPerWeek: number; cascadeWeeks: number; recoverPerWeek: number; warnLoad: number };
@@ -38,9 +38,12 @@ export interface Balance {
   research: { startRP: number; basePerYear: number; reliablePerYear: number; perYearPerPercent: number; budgetShare: { start: number; max: number; step: number }; fundPrice: number };
   fraud: { startYear: number; perYearPerDistrict: number; priceEffect: number; share: number[]; agents: number; maxAgents: number; agentCost: number; agentWagePerWeek: number; searchWeeks: number; fineWeeks: number; rp: number; hunt: { seconds: number; probes: number; cols: number; rows: number } };
   crisis: { minPopShare: number; minWeeksBetween: number; startYear: number; seconds: number; faults: number[]; gaugePerSecond: number; faultPenalty: number; repairSeconds: number; importShare: number; importPriceFactor: number; failSatisfaction: number; winSatisfaction: number; shedSatisfaction: number };
-  missions: { slots: number; list: MissionDef[]; ranks: { stars: number; name: string }[]; streak: { steps: number[]; satisfaction: number }; boosters: BoosterDef[] };
+  missions: { slots: number; list: MissionDef[]; ranks: { stars: number; name: string }[]; streak: { steps: number[]; satisfaction: number; boosterFrom: number }; boosters: BoosterDef[] };
   milestones: Milestone[];
   report: { everyYears: number };
+  grade: { A: number; B: number; C: number; D: number; sat: number; covered: number; reliable: number; reserve: number; money: number };
+  score: { popMax: number; pop: number; milestone: number; quality: number; missions: number; starsMax: number };
+  secondChanceYears: number;
 }
 
 /** Place d'un point le long d'un fleuve : r = fleuve, t = 0 en amont, 1 en aval. */

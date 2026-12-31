@@ -1,5 +1,16 @@
 # Mises à jour d'Energy Tycoon
 
+## Version 1.4.0
+
+*jeudi 31 décembre 2026 à 11:37, heure de Paris*
+
+- Score sur 1 000 à la fin d'une partie, et record gardé pour chaque niveau, affiché sur l'écran d'accueil
+- Note de l'année plus exigeante : un A se mérite
+- 15 grades au lieu de 9, et la série sans coupure récompense jusqu'au bout du siècle
+- Rapport tous les 5 ans, avec ce qui arrive bientôt
+- Quand les pannes s'accumulent, les équipes proposent de moderniser seules les lignes et les postes
+- Après une faillite, une seconde chance : reprendre au moins 10 ans plus tôt
+
 ## Version 1.3.2
 
 *jeudi 31 décembre 2026 à 10:47, heure de Paris*

@@ -39,6 +39,8 @@
     "modernizeShare": 0.35,
     "_moveShare": "Déplacer un ouvrage en service coûte cette part de son prix, plus les lignes rallongées. Gratuit pendant le chantier.",
     "moveShare": 0.12,
+    "_renewReserveWeeks": "La modernisation automatique ne dépense que si la caisse garde ensuite ce nombre de semaines de ventes.",
+    "renewReserveWeeks": 40,
     "_renewYears": "Âge, en années, à partir duquel l'entretien par groupe juge un ouvrage à moderniser.",
     "renewYears": 20,
     "_bankruptcyDebtWeeks": "Faillite si la dette dépasse ce nombre de semaines de ventes, avec un minimum en francs.",
@@ -218,6 +220,15 @@
 
   "report": {
     "_everyYears": "Le rapport s'ouvre tout seul tous les N ans, et à chaque objectif. Le dernier reste consultable dans Ville.",
-    "everyYears": 10
-  }
+    "everyYears": 5
+  },
+
+  "_grade": "Note de l'année sur 100. A, B, C, D = seuils. sat = points de satisfaction (rien sous 70 %, maximum à 100 %), covered = quartiers raccordés (rien dès 20 % en attente), reliable = fiabilité (moins 4 par panne, moins 5 par semaine coupée), reserve = réserve à la pointe (maximum sous 75 % de charge), money = finances de l'année.",
+  "grade": { "A": 86, "B": 74, "C": 60, "D": 48, "sat": 25, "covered": 20, "reliable": 20, "reserve": 20, "money": 15 },
+
+  "_score": "Score final sur 1000 : population (maximum à popMax habitants), objectifs réussis (chacun vaut milestone), qualité des années vécues (d'après les notes), missions (maximum à starsMax).",
+  "score": { "popMax": 1400000, "pop": 300, "milestone": 60, "quality": 250, "missions": 150, "starsMax": 100 },
+
+  "_secondChance": "Après une faillite, on peut reprendre une seule fois, au moins ce nombre d'années plus tôt.",
+  "secondChanceYears": 10
 }

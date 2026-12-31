@@ -115,6 +115,13 @@ export class Sim {
   isHistory(id?: string) { return this.b.history.some(e => e.id === id); }
   get teams() { return this.b.failures.teams + Math.floor((this.s.lines.length + this.s.nodes.filter(n => n.kind === 'substation').length) / this.b.failures.assetsPerTeam) + (this.s.weather?.teams ?? 0); }
   get teamsBusy() { return [...this.s.nodes, ...this.s.lines].filter(x => x.repair > 0).length; }
+  /** Score sur 1000, comparable d'une partie à l'autre. Une partie interrompue ne compte que les années vécues. */
+  get score() {
+    const W = this.b.score, R = this.s.reports, pts: Record<string, number> = { A: 1, B: .65, C: .35, D: .15, E: 0 }, years = this.b.time.endYear - this.b.time.startYear;
+    const pop = Math.round(W.pop * clamp(this.population / W.popMax, 0, 1)), goals = W.milestone * R.filter(r => r.milestone?.ok).length;
+    const quality = Math.round(W.quality * clamp(R.reduce((a, r) => a + (pts[r.grade] ?? 0), 0) / years, 0, 1)), missions = Math.round(W.missions * clamp(this.s.play.stars / W.starsMax, 0, 1));
+    return { total: pop + goals + quality + missions, pop, goals, quality, missions };
+  }
   get nextMilestone() { return this.b.milestones.find(m => m.year > this.year) ?? null; }
 
   // ---------- construction ----------
@@ -231,10 +238,10 @@ export class Sim {
     for (const id of p.ids) { const x = (this.line(id) ?? this.node(id))!; if (act === 'repair') { const c = this.round(this.repairCost(x) * (1 + this.b.failures.rushMarkup)); this.spend(c); x.repair = 'a' in x ? 1 : 2; } else if (act === 'renew') { this.spend(this.modernizeCost(id)); this.renew(x); } else this.upgrade(id, true); }
     this.note('chantier', `${{ repair: 'Réparation', renew: 'Modernisation', boost: 'Renfort' }[act]} : ${name}, ${p.can} ouvrage${p.can > 1 ? 's' : ''}`, this.fmt(this.s.budget - b0)); this.changed(); return { ok: true, id: p.can, cost: b0 - this.s.budget };
   }
-  /** Modernisation automatique : un ouvrage âgé à la fois, sans jamais entamer plus d'un dixième de la caisse. */
+  /** Modernisation automatique : une ligne ou un poste âgé à la fois, en gardant une réserve en caisse. Les centrales, trop chères, restent au joueur. */
   private autoCare() {
-    if (!this.s.autoRenew || this.s.tick % 4) return; const x = this.assets().filter(q => this.isOld(q)).sort((a, b) => this.age(b) - this.age(a))[0]; if (!x) return;
-    const c = this.round(this.modernizeCost(x.id) * (1 + this.b.failures.autoRepairMarkup)); if (c < this.s.budget * .1) { this.spend(c); this.renew(x); this.changed(); }
+    if (!this.s.autoRenew || this.s.tick % 4) return; const x = this.assets().filter(q => this.isOld(q) && ((q as any).kind !== 'plant')).sort((a, b) => this.age(b) - this.age(a))[0]; if (!x) return;
+    const c = this.round(this.modernizeCost(x.id) * (1 + this.b.failures.autoRepairMarkup)); if (c < this.s.budget * .1 && this.s.budget - c >= this.weeklySales * this.b.economy.renewReserveWeeks) { this.spend(c); this.renew(x); this.changed(); }
   }
   /** Tout ce qui ne va pas sur le réseau, et le prix pour le remettre d'aplomb d'un coup. */
   get trouble() {
@@ -439,8 +446,9 @@ export class Sim {
   private closeYear(year: number, era?: string) {
     const s = this.s, Y = s.year, pop = this.population, sat = this.satisfaction, m = this.b.milestones.find(x => x.year === this.year); let milestone: Report['milestone'];
     if (m) { const ok = pop >= m.population && sat >= m.minSatisfaction, subsidy = ok ? this.round(m.subsidyWeeks * this.weeklySales) : 0; s.budget += subsidy; milestone = { ok, m, subsidy }; }
-    const growth = Y.pop0 ? pop / Y.pop0 - 1 : 0, score = sat / 100 * 45 + Math.max(0, 25 - Y.darkWeeks * 3) + clamp(15 + growth * 150, 0, 20) + (Y.revenue >= Y.costs * .8 ? 10 : 3);
-    const r: Report = { ...Y, year, pop, sat, budget: s.budget, grade: score > 85 ? 'A' : score > 70 ? 'B' : score > 55 ? 'C' : score > 40 ? 'D' : 'E', milestone, era };
+    const G = this.b.grade, D = this.districts.filter(d => this.ready(d)), waiting = D.filter(d => !(this.netOf(d.id)?.capacity > 0)).length / Math.max(1, D.length), T = this.totals, peak = T.capacity ? Y.peak / T.capacity : 1;
+    const score = G.sat * clamp((sat - 70) / 30, 0, 1) + G.covered * clamp(1 - waiting * 5, 0, 1) + clamp(G.reliable - 4 * Y.failures - 5 * Y.darkWeeks, 0, G.reliable) + G.reserve * clamp((1 - peak) / .25, 0, 1) + G.money * clamp(((Y.revenue - Y.costs) / Math.max(1, Y.revenue) + .05) / .25, 0, 1);
+    const r: Report = { ...Y, year, pop, sat, budget: s.budget, grade: score >= G.A ? 'A' : score >= G.B ? 'B' : score >= G.C ? 'C' : score >= G.D ? 'D' : 'E', milestone, era };
     s.reports.push(r); s.year = this.blankYear(pop, s.budget);
     if (era) this.emit('era', era);
     if (this.year >= this.b.time.endYear && !s.done) { s.done = true; s.outcome = 'finished'; this.emit('final', 'Fin du siècle'); }
@@ -520,7 +528,11 @@ export class Sim {
     if (T.served > 0) {
       if (this.s.nets.some(n => n.status === 'deficit' || n.status === 'blackout')) { if (P.streak >= 26) this.emit('streakEnd', `Série terminée : ${P.streak} semaines sans coupure`); P.streak = P.step = 0; }
       else { P.streak++; P.best = Math.max(P.best, P.streak); if (T.demand < T.capacity * .8) this.tally('reserve'); }
-      const S = this.b.missions.streak; if (P.streak >= (S.steps[P.step] ?? Infinity)) { P.step++; for (const d of this.districts) d.sat = Math.min(100, d.sat + S.satisfaction); this.emit('streak', `${P.streak} semaines sans coupure, satisfaction +${S.satisfaction}`); }
+      const S = this.b.missions.streak; if (P.streak >= (S.steps[P.step] ?? Infinity)) {
+        // une ancienne sauvegarde peut avoir plusieurs paliers de retard : une seule récompense
+        while (P.streak >= (S.steps[P.step] ?? Infinity)) P.step++; for (const d of this.districts) d.sat = Math.min(100, d.sat + S.satisfaction);
+        let gift = ''; if (P.streak >= S.boosterFrom) { const B = this.b.missions.boosters, x = B[P.step % B.length]; P.boosters[x.id] = (P.boosters[x.id] ?? 0) + 1; gift = `, +1 ${x.name}`; }
+        this.emit('streak', `${P.streak} semaines sans coupure, satisfaction +${S.satisfaction}${gift}`); }
     }
     for (const g of P.goals) if (!g.done) { const s = this.goalState(g); if (s.now >= s.target) { g.done = true; this.emit('goal', this.goalText(g)); } }
     if (P.goals.length < this.b.missions.slots) this.fillGoals();

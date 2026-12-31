@@ -16,10 +16,10 @@
     ],
     "_ranks": "Grade atteint selon le nombre de missions récompensées. Chaque nouveau grade offre un coup de pouce.",
     "ranks": [
-      { "stars": 0, "name": "Apprenti" }, { "stars": 3, "name": "Monteur" }, { "stars": 8, "name": "Électricien" }, { "stars": 15, "name": "Chef d'équipe" }, { "stars": 25, "name": "Ingénieur" }, { "stars": 38, "name": "Chef de réseau" }, { "stars": 55, "name": "Directeur" }, { "stars": 75, "name": "Magnat" }, { "stars": 100, "name": "Légende du courant" }
+      { "stars": 0, "name": "Apprenti" }, { "stars": 3, "name": "Aide-monteur" }, { "stars": 7, "name": "Monteur" }, { "stars": 11, "name": "Électricien" }, { "stars": 16, "name": "Chef d'équipe" }, { "stars": 21, "name": "Contremaître" }, { "stars": 26, "name": "Technicien" }, { "stars": 32, "name": "Ingénieur" }, { "stars": 38, "name": "Ingénieur en chef" }, { "stars": 45, "name": "Chef de réseau" }, { "stars": 52, "name": "Directeur adjoint" }, { "stars": 59, "name": "Directeur" }, { "stars": 67, "name": "Président" }, { "stars": 76, "name": "Magnat" }, { "stars": 85, "name": "Légende du courant" }
     ],
-    "_streak": "Paliers en semaines sans coupure. Chaque palier ajoute de la satisfaction à tous les quartiers.",
-    "streak": { "steps": [26, 52, 104, 208, 312, 520, 780, 1040], "satisfaction": 2 },
+    "_streak": "Paliers en semaines sans coupure. Chaque palier ajoute de la satisfaction à tous les quartiers. A partir de boosterFrom semaines, il offre aussi un coup de pouce.",
+    "streak": { "steps": [26, 52, 104, 208, 312, 520, 780, 1040, 1560, 2080, 2600, 3120, 3640, 4160, 4680, 5200, 5720, 6240], "boosterFrom": 1040, "satisfaction": 2 },
     "boosters": [
       { "id": "eclair", "icon": "ic_wrench_alert", "name": "Équipe éclair", "text": "Répare toutes les pannes, tout de suite et gratuitement", "start": 1 },
       { "id": "renfort", "icon": "ic_bolt_mw", "name": "Groupes mobiles", "text": "Toutes les centrales donnent 25 % de plus pendant 10 semaines", "start": 1, "power": 0.25, "weeks": 10 },

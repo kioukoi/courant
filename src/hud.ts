@@ -13,11 +13,14 @@ import { NB, dec, esc, int, money, mw, pct, short } from './ui';
 export interface Ctx { app: App; hud: Hud }
 type Live = Record<string, string | number | boolean>;
 
+import type { ScoreResult } from './app';
 export class Hud {
   readonly sound: Sound;
   sheet: { name: string; arg?: number } | null = null; tab = 'prod'; filter = 'tout'; tech: string | null = null; huntState: S.Hunt | null = null;
   private sheetKey = ''; private panelKey = ''; private crisisKey = ''; private badges = new Map<string, HTMLElement>(); private toastT = 0; private slow = 0; private theme = ''; private calmed = false; private hudTxt = ''; private modalName = '';
   private q = (s: string) => this.root.querySelector(s) as HTMLElement;
+  /** Score de la partie qui vient de finir. */
+  result: ScoreResult | null = null;
   constructor(readonly app: App, readonly map: MapView, private root: HTMLElement) {
     this.sound = new Sound(app); this.tokens();
     const nav = [['production', 'Production', ds.icons.production], ['reseau', 'Réseau', ds.icons.grid], ['ville', 'Ville', ds.icons.city], ['recherche', 'Recherche', ds.icons.research]] as const;
@@ -218,7 +221,7 @@ export class Hud {
       case 'restart': this.setModal('ask', { title: 'Nouvelle partie ?', text: 'La sauvegarde automatique sera remplacée. Tes 3 emplacements restent intacts.', yes: 'Recommencer', act: 'new', arg: '' }); break;
       case 'new': this.setModal('level', { from: app.started && sim.s.outcome !== 'bankrupt' ? 'game' : 'title' }); break;
       case 'newlevel': app.prefs.level = arg; app.savePrefs(); app.reset(undefined, undefined, arg); app.started = true; this.map.focusAt(MAP.start.focus[0], MAP.start.focus[1]); this.setModal('intro'); break;
-      case 'level': sim.s.level = arg; this.sheetKey = ''; break;
+      case 'level': sim.s.level = arg; sim.s.play.easy = Math.min(sim.s.play.easy ?? 9, app.balance.levels.findIndex(l => l.id === arg)); this.sheetKey = ''; break;
       case 'resume': if (app.load('auto')) this.toast(`Partie reprise en ${app.sim.year}`); break;
       case 'loads': this.setModal('saves', { from: arg }); break;
       case 'load': if (app.load(arg)) { this.setModal(''); this.toast(`Partie chargée, ${app.sim.year}`); } break;
@@ -226,6 +229,8 @@ export class Hud {
       case 'titleopt': this.setModal('titleopt'); break;
       case 'title': this.setModal(app.started ? '' : 'title'); break;
       case 'dismiss': this.setModal(''); break;
+      case 'careyes': sim.s.autoRenew = true; sim.s.autoRepair = true; this.setModal(''); this.toast('Les équipes s\'en chargent. Tu peux changer cela dans Entretien.'); break;
+      case 'retry': if (app.retry()) { this.setModal(''); this.toast(`Seconde chance : te revoilà en ${app.sim.year}`); } break;
       case 'continue': if (sim.s.outcome === 'finished') sim.s.outcome = 'playing'; { const r = sim.s.reports[sim.s.reports.length - 1]; if (this.modalName === 'report' && r?.milestone?.ok) this.map.life.parade(); } this.setModal(''); app.setSpeed(app.lastSpeed); this.unpark(); break;
     }
     this.refresh();
@@ -271,18 +276,23 @@ export class Hud {
       case 'streak': P('win'); this.map.life.fireworks(5); this.toast(e.text); break;
       case 'streakEnd': this.toast(e.text, true); break;
       case 'era': P('win'); break;
-      case 'final': app.setSpeed(0); P('win'); this.guard(); this.map.life.fireworks(20); this.setModal('report'); break;
-      case 'bankrupt': app.setSpeed(0); P('dark'); this.guard(); this.back = null; app.mode = { t: 'idle' }; this.close(); this.setModal('bankrupt'); break;
+      case 'final': this.result = app.record(); app.setSpeed(0); P('win'); this.guard(); this.map.life.fireworks(20); this.setModal('report'); break;
+      case 'bankrupt': this.result = app.record(); app.setSpeed(0); P('dark'); this.guard(); this.back = null; app.mode = { t: 'idle' }; this.close(); this.setModal('bankrupt'); break;
       case 'meltdown': app.setSpeed(0); P('alarm'); this.guard(); this.map.shake(); this.vibrate([300, 100, 300]); this.setModal('msg', { title: 'Accident nucléaire', text: `${e.text}. Le réacteur est détruit et la confiance s'effondre. La réparation coûtera très cher.` }); break;
       case 'repaired': { const n = app.sim.node(+(e.ref ?? 0)), p = n ? center(n) : this.map.mid(+(e.ref ?? 0)); if (p) this.map.life.repaired(p); break; }
       case 'break': {
         // une panne isolée s'annonce ; au-delà, tout est résumé dans la pastille d'alerte
-        const n = app.sim.trouble.broken.length; if (n < 2) { P('zap'); slow(); this.toast(e.text, true); }
+        if (this.offerCare()) break; const n = app.sim.trouble.broken.length; if (n < 2) { P('zap'); slow(); this.toast(e.text, true); }
         else if (n >= 3 && !this.calmed) { this.calmed = true; P('warn'); // en plein chantier, on ralentit sans rien fermer ; sinon pause et fiche des pannes
           if (this.sheet || app.mode.t !== 'idle') { slow(); this.toast(`${n} pannes sur le réseau, touche « Voir »`, true); } else { app.setSpeed(0); this.q('#toast').hidden = true; this.open('pannes'); this.guard(700); } } break; } case 'scram': slow(); P('alarm'); this.toast(e.text, true); break; case 'warn': P('warn'); this.toast(e.text, true); break;
       case 'fraudFound': slow(); case 'fraudClue': P('warn'); this.toast(e.text); break; case 'built': case 'town': P('done'); this.toast(e.text); break; case 'tech': case 'unlock': { P('done'); const F = app.sim.fresh.filter(x => x[0] !== 't'); if (!F.length) this.toast(e.text); else for (const x of F) this.news(x); break; }
       default: this.toast(e.text);
     }
+  }
+  /** Quand les pannes s'accumulent, on propose une seule fois de confier la modernisation aux équipes. */
+  private offerCare() {
+    const { app } = this, s = app.sim.s; if (s.play.offered || s.autoRenew || s.crisis || this.modalName || app.mode.t !== 'idle' || s.year.failures < 3) return false;
+    s.play.offered = true; this.sound.play('warn'); this.setModal('care'); this.guard(); return true;
   }
   toast(t: string, bad = false) { const el = this.q('#toast'); el.textContent = t; el.className = bad ? 'bad' : ''; el.hidden = false; this.toastT = 3600; }
 
