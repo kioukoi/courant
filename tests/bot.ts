@@ -35,14 +35,17 @@ export function makeBot(sim: Sim, style: Style) {
     if (s.tick % 26 === 0) s.tariff = s.budget < sim.weeklySales * 6 ? 1.25 : s.budget < sim.weeklySales * 15 ? 1.1 : base;
     if (--wait > 0) return; wait = 2;
     if (s.tick % (style === 'bon' ? 4 : 12) === 0) { const lost = s.nodes.find(n => sim.ready(n) && !sim.linesOf(n.id).length) ?? s.nodes.find(n => n.kind === 'district' && sim.ready(n) && !sim.netOf(n.id).capacity && !sim.linesOf(n.id).some(l => !sim.up(l))); if (lost) join(lost); }
-    { const T = sim.totals, o = s.nodes.find(n => n.kind === 'plant' && sim.age(n) > 38 && sim.plantDef(n.type).mw < T.demand * .04); if (o && T.demand / Math.max(1, T.capacity - o.avail) < .7) sim.demolish(o.id); }
+    { const T = sim.totals, o = s.nodes.find(n => n.kind === 'plant' && sim.age(n) > 38 && sim.defOf(n).mw < T.demand * .04); if (o && T.demand / Math.max(1, T.capacity - o.avail) < .7) sim.demolish(o.id); }
     // surcharge : renforcer, sinon doubler le chemin
     const hot = [...s.lines, ...s.nodes.filter(n => n.kind === 'substation')].filter(x => x.load > (style === 'bon' ? .85 : 1.05)).sort((a, b) => b.load - a.load)[0];
     if (hot) { const u = sim.upgradeOf(hot.id, true); if (u) { if (s.budget > u.cost) sim.upgrade(hot.id, true); } else if ('a' in hot) { const l = hot as any; for (const e of [l.a, l.b]) if (linkTo(sim.node(e))) break; } }
     const old = [...s.nodes, ...s.lines].find(x => sim.age(x) > 32 && (x as any).kind !== 'district' && sim.modernizeCost(x.id) < s.budget * .2); if (old && style === 'bon' && !s.autoRenew) sim.modernize(old.id);
-    const T = sim.totals, pend = s.nodes.some(n => n.kind === 'plant' && !sim.ready(n)), load = T.capacity ? T.demand / T.capacity : 9;
+    const T = sim.totals, pend = s.nodes.some(n => n.kind === 'plant' && (!sim.ready(n) || n.growTick)), load = T.capacity ? T.demand / T.capacity : 9;
     if (!pend && load > margin) {
+      // agrandir une centrale en service quand cela apporte autant qu'une neuve
+      const up = process.env.NOGROW ? undefined : s.nodes.map(n => ({ n, g: sim.growthOf(n.id) })).filter(x => x.g?.open && sim.ready(x.n) && !x.n.growTick && !x.n.broken && !sim.plantDef(x.n.type).variable && x.g.cost < s.budget * .8).map(x => ({ id: x.n.id, add: x.g!.cap - sim.defOf(x.n).mw })).filter(x => x.add <= Math.max(6, T.demand * 1.2)).sort((a, b) => b.add - a.add)[0];
       const opts = sim.b.plants.filter(p => sim.unlocked(p) && !p.variable && (p.id !== 'mill' || !s.techs.includes('dynamos') || !!s.play.mode?.forbid.includes('coal')) && sim.plantCost(p.id) + sim.lineCost(8, 'hta') * 2 < s.budget).sort((a, b) => b.mw - a.mw);
+      if (up && !(opts[0] && opts[0].mw <= Math.max(6, T.demand * 1.6) && opts[0].mw > up.add)) { sim.grow(up.id); return; }
       for (const p of opts) { if (p.mw > Math.max(6, T.demand * 1.6)) continue; const at = spotNear(sim, p.id, mid()); if (!at) continue; const r = sim.placePlant(p.id, at.i, at.j); if (r.ok) { const n = sim.node(r.id); join(n); for (let k = 0; k < (p.mw > 200 ? 3 : p.mw > 10 ? 1 : 0); k++) linkTo(n, m => m.kind !== 'plant'); break; } }
     }
   };

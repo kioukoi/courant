@@ -253,12 +253,17 @@ function poste(c: C, l: number) {
   box(c, .45, .3, .36, .3, 18, '#ddd3bb', '#a65a48'); yardEnd(c);
 }
 
+/** Plaque de puissance posée devant une centrale agrandie : une étoile par palier. */
+function stars(c: C, n: number) {
+  const w = n * 17 + 10; c.fillStyle = '#22333a'; c.strokeStyle = '#e9c46a'; c.lineWidth = 2; c.beginPath(); c.roundRect(-w / 2, -11, w, 22, 8); c.fill(); c.stroke(); c.fillStyle = '#ffd76a';
+  for (let k = 0; k < n; k++) { c.beginPath(); for (let q = 0; q < 10; q++) { const a = -Math.PI / 2 + q * Math.PI / 5, r = q % 2 ? 3.2 : 7.4, x = (k - (n - 1) / 2) * 17 + Math.cos(a) * r, y = Math.sin(a) * r; q ? c.lineTo(x, y) : c.moveTo(x, y); } c.fill(); }
+}
 export type Tex = { key: string; w: number; h: number; ox: number; oy: number; draw: (c: C) => void };
 const b2 = { w: 270, h: 230, ox: 135, oy: 160 }, tall = { w: 270, h: 310, ox: 135, oy: 240 };
 export const SPRITES: Tex[] = [
   ...LIFE_SPRITES, ...TROUPE_SPRITES,
   { key: 'coal', ...b2, draw: c => coal(c, false) }, { key: 'coal_big', ...b2, h: 260, oy: 190, draw: c => coal(c, true) }, { key: 'site', ...b2, draw: site },
-  { key: 'mill', ...b2, draw: mill }, { key: 'mill_b', ...b2, draw: millBack }, { key: 'hydro_b', w: 400, h: 280, ox: 200, oy: 170, draw: hydroBack }, { key: 'hydro', w: 400, h: 280, ox: 200, oy: 170, draw: hydro }, { key: 'oil', ...tall, draw: oil }, { key: 'gas', ...tall, draw: gas }, { key: 'nuclear', ...tall, draw: nuclear }, { key: 'wind', ...tall, draw: wind }, { key: 'geo', ...b2, draw: geo }, { key: 'solar', ...b2, draw: solar },
+  { key: 'mill', ...b2, draw: mill }, ...[1, 2, 3].map(k => ({ key: 'size' + k, w: 72, h: 30, ox: 36, oy: 15, draw: (c: C) => stars(c, k) })), { key: 'mill_b', ...b2, draw: millBack }, { key: 'hydro_b', w: 400, h: 280, ox: 200, oy: 170, draw: hydroBack }, { key: 'hydro', w: 400, h: 280, ox: 200, oy: 170, draw: hydro }, { key: 'oil', ...tall, draw: oil }, { key: 'gas', ...tall, draw: gas }, { key: 'nuclear', ...tall, draw: nuclear }, { key: 'wind', ...tall, draw: wind }, { key: 'geo', ...b2, draw: geo }, { key: 'solar', ...b2, draw: solar },
   ...[0, 1, 2].map(l => ({ key: 'poste' + (l + 1), ...b2, draw: (c: C) => poste(c, l) })),
   { key: 'blade', w: 90, h: 90, ox: 45, oy: 45, draw: c => { for (let k = 0; k < 3; k++) { c.save(); c.rotate(k * 2.0944); poly(c, [[-2.4, 0], [2.4, 0], [1, -40], [-.4, -40]], '#f4f4f0'); c.restore(); } c.fillStyle = '#c9ccc8'; c.beginPath(); c.arc(0, 0, 3.6, 0, 7); c.fill(); } },
   { key: 'flame', w: 50, h: 70, ox: 25, oy: 60, draw: c => { const f = (s: number, a: string, b: string) => { const g = c.createLinearGradient(0, -50 * s, 0, 0); g.addColorStop(0, a); g.addColorStop(1, b); c.fillStyle = g; c.beginPath(); c.moveTo(0, -52 * s); c.bezierCurveTo(6 * s, -34 * s, 19 * s, -26 * s, 16 * s, -10 * s); c.bezierCurveTo(14 * s, 3 * s, -14 * s, 3 * s, -16 * s, -10 * s); c.bezierCurveTo(-18 * s, -24 * s, -5 * s, -28 * s, 0, -52 * s); c.fill(); }; c.shadowColor = '#ff7a1a'; c.shadowBlur = 14; f(1, '#ff5a1f', '#ff9a2e'); c.shadowBlur = 0; f(.62, '#ffb52e', '#fff2a8'); } },

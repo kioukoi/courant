@@ -1,5 +1,14 @@
 # Mises à jour d'Energy Tycoon
 
+## Version 1.8.0
+
+*jeudi 31 décembre 2026 à 17:22, heure de Paris*
+
+- Toutes les centrales s'agrandissent depuis leur fiche, en deux ou trois paliers : la petite centrale à charbon passe de 3 à 7, 15 puis 30 MW, le moulin de 2 à 30 MW
+- La centrale continue de produire pendant les travaux et ressort remise à neuf
+- Les paliers s'ouvrent au fil des années ; des étoiles sur la carte montrent la taille
+- Puissances, dates et prix modifiables dans plants.json et balance.json
+
 ## Version 1.7.0
 
 *jeudi 31 décembre 2026 à 17:04, heure de Paris*

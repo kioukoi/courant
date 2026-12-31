@@ -1,6 +1,6 @@
 /** Nombre fixe, ou liste [année, valeur] interpolée. */
 export type Num = number | number[][];
-export interface PlantDef { id: string; name: string; short: string; sprite?: string; family: string; tech: string; minYear: number; site?: 'land' | 'river'; nearWaterPx?: number; cost: number; mw: number; buildWeeks: number; maintenancePerWeek: number; fuelCostPerMWh: number; flowNominal?: number; damLoss?: number; flowRequired?: number; flowScram?: number; withdraw?: number; variable?: 'wind' | 'solar'; needs: string[] }
+export interface PlantDef { id: string; name: string; short: string; sprite?: string; family: string; tech: string; minYear: number; site?: 'land' | 'river'; nearWaterPx?: number; cost: number; mw: number; buildWeeks: number; maintenancePerWeek: number; fuelCostPerMWh: number; flowNominal?: number; damLoss?: number; flowRequired?: number; flowScram?: number; withdraw?: number; variable?: 'wind' | 'solar'; needs: string[]; /** paliers d'agrandissement */ upgrades?: { mw: number; minYear: number; cost?: number; sprite?: string }[] }
 export interface LineType { id: string; name: string; short: string; tech: string; minYear: number; capacityMW: number; baseCost: number; costPerCell: number; maintenancePerCell: number; y: number }
 export interface SubType { id: string; name: string; short: string; tech: string; minYear: number; throughputMW: number; cost: number; buildWeeks: number; maintenancePerWeek: number }
 export interface Tech { id: string; icon?: string; name: string; branch: string; col: number; cost: number; minYear: number; requires: string[]; effects?: Record<string, number>; text: string }
@@ -27,7 +27,7 @@ export interface Balance {
   version: number; levels: Level[]; history: HistoryDef[];
   time: { startYear: number; endYear: number; weeksPerYear: number; ticksPerSecond: number[]; dayNightWeeks: number; windTurnWeeks: number };
   eras: { from: number; label: string; theme: string }[];
-  economy: { currency: string; startBudget: number; kwhPrice: { ref: number; refGrowthPerYear: number; min: number; max: number; step: number }; loadFactor: number; overheadShare: Num; treasuryTax: { freeWeeks: number; ratePerYear: number }; demolishRefund: number; costInflationPerYear: number; modernizeShare: number; moveShare: number; renewYears: number; renewReserveWeeks: number; bankruptcyDebtWeeks: number; bankruptcyDebtMin: number };
+  economy: { currency: string; startBudget: number; kwhPrice: { ref: number; refGrowthPerYear: number; min: number; max: number; step: number }; loadFactor: number; overheadShare: Num; treasuryTax: { freeWeeks: number; ratePerYear: number }; demolishRefund: number; costInflationPerYear: number; modernizeShare: number; plantGrowth: { costShare: number; weeksShare: number; maintenance: number; water: number }; moveShare: number; renewYears: number; renewReserveWeeks: number; bankruptcyDebtWeeks: number; bankruptcyDebtMin: number };
   plants: PlantDef[]; lineTypes: LineType[]; substationTypes: SubType[];
   branches: { id: string; name: string }[]; techs: Tech[]; events: EventDef[]; minWeeksBetween: number;
   network: { reachCells: { direct: number; poste: number; hub: number }; maxCircuits: number; circuitShare: number; lineBuildWeeks: number; maxLines: Record<Kind, number>; overloadWearPerWeek: number; cascadeWeeks: number; recoverPerWeek: number; warnLoad: number };
@@ -61,7 +61,7 @@ export type Shed = 'none' | 'auto' | 'player';
 export interface Asset { id: number; readyTick: number; born: number; cost: number; cond: number; broken: boolean; fire: boolean; repair: number; load: number; /** détruit par une surcharge */ weak?: boolean }
 /** Un nœud occupe 2 x 2 cases à partir de (i, j). */
 export interface GNode extends Asset {
-  kind: Kind; type: string; name: string; i: number; j: number; /** sens choisi à la main, 0 à 3 ; absent : celui du courant, ou de face */ rot?: number;
+  kind: Kind; type: string; name: string; i: number; j: number; /** sens choisi à la main, 0 à 3 ; absent : celui du courant, ou de face */ rot?: number; /** centrales : paliers d'agrandissement obtenus, puis semaine où les travaux en cours finissent */ size?: number; growTick?: number;
   prod: number; avail: number;
   pop: number; sat: number; rel: number; demand: number; served: number; shed: Shed; theft: number;
   deficit: number; dark: number;

@@ -210,6 +210,7 @@ export class Hud {
       case 'auto': sim.s.autoRepair = !sim.s.autoRepair; this.sheetKey = ''; break;
       case 'fixall': if (this.try_(sim.fixAll(), 'Équipes en route, réseau remis en état', 'build')) { this.vibrate(30); this.close(); } break;
       case 'upgrade': if (this.try_(sim.upgrade(id), 'Ouvrage renforcé', 'build')) this.shine(id); break;
+      case 'grow': if (this.try_(sim.grow(id), 'Travaux lancés, la centrale continue de produire', 'build')) this.shine(id); break;
       case 'modernize': if (this.try_(sim.modernize(id), 'Remis à neuf', 'build')) this.shine(id); break;
       case 'repair': this.try_(sim.repair(id), 'Équipe envoyée', 'build'); break;
       case 'release': this.try_(sim.releaseWater(id), 'Vannes ouvertes'); break;

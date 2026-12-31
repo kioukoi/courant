@@ -310,6 +310,8 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
     "costInflationPerYear": 0.025,
     "_modernizeShare": "Moderniser remet un ouvrage à neuf pour cette part de son prix.",
     "modernizeShare": 0.35,
+    "_plantGrowth": "Agrandir une centrale (paliers dans plants.json, upgrades). costShare : prix du MW ajouté, par rapport au MW d'une centrale neuve. weeksShare : durée des travaux, par rapport à la construction. maintenance et water : 1 = l'entretien ou l'eau nécessaire suivent la puissance, 0 = ils ne bougent pas.",
+    "plantGrowth": { "costShare": 0.9, "weeksShare": 0.5, "maintenance": 0.85, "water": 0.2 },
     "_moveShare": "Déplacer un ouvrage en service coûte cette part de son prix, plus les lignes rallongées. Gratuit pendant le chantier.",
     "moveShare": 0.12,
     "_renewReserveWeeks": "La modernisation automatique ne dépense que si la caisse garde ensuite ce nombre de semaines de ventes.",
@@ -513,25 +515,35 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
   "_flow": "flowNominal : débit (m3/s) donnant la pleine puissance. damLoss : part du débit perdue en aval. flowRequired et flowScram : refroidissement nucléaire.",
   "plants": [
     { "id": "mill", "name": "Moulin à dynamo", "short": "Moulin", "sprite": "mill", "family": "hydraulique", "tech": "moulins", "minYear": 1900, "site": "river",
-      "cost": 520000, "mw": 2, "buildWeeks": 16, "maintenancePerWeek": 500, "fuelCostPerMWh": 0, "flowNominal": 110, "damLoss": 0.02, "needs": ["débit du fleuve"] },
+      "cost": 520000, "mw": 2, "buildWeeks": 16, "maintenancePerWeek": 500, "fuelCostPerMWh": 0, "flowNominal": 110, "damLoss": 0.02, "needs": ["débit du fleuve"],
+      "upgrades": [{"mw": 5, "minYear": 1903}, {"mw": 12, "minYear": 1910}, {"mw": 30, "minYear": 1920}] },
     { "id": "coal", "name": "Centrale à charbon", "short": "Charbon", "sprite": "coal", "family": "thermique", "tech": "dynamos", "minYear": 1901,
-      "cost": 600000, "mw": 3, "buildWeeks": 20, "maintenancePerWeek": 1200, "fuelCostPerMWh": 45, "needs": ["charbon"] },
+      "cost": 600000, "mw": 3, "buildWeeks": 20, "maintenancePerWeek": 1200, "fuelCostPerMWh": 45, "needs": ["charbon"],
+      "upgrades": [{"mw": 7, "minYear": 1901}, {"mw": 15, "minYear": 1908, "sprite": "coal_big"}, {"mw": 30, "minYear": 1915, "sprite": "coal_big"}] },
     { "id": "coal_big", "name": "Grande centrale à charbon", "short": "Grand charbon", "sprite": "coal_big", "family": "thermique", "tech": "pulverise", "minYear": 1912,
-      "cost": 2200000, "mw": 14, "buildWeeks": 36, "maintenancePerWeek": 3600, "fuelCostPerMWh": 38, "needs": ["charbon"] },
+      "cost": 2200000, "mw": 14, "buildWeeks": 36, "maintenancePerWeek": 3600, "fuelCostPerMWh": 38, "needs": ["charbon"],
+      "upgrades": [{"mw": 30, "minYear": 1918}, {"mw": 60, "minYear": 1930}, {"mw": 120, "minYear": 1945}] },
     { "id": "hydro", "name": "Barrage hydroélectrique", "short": "Barrage", "sprite": "hydro", "family": "hydraulique", "tech": "barrages", "minYear": 1920, "site": "river",
-      "cost": 15000000, "mw": 60, "buildWeeks": 104, "maintenancePerWeek": 6000, "fuelCostPerMWh": 0, "flowNominal": 480, "damLoss": 0.14, "needs": ["débit du fleuve"] },
+      "cost": 15000000, "mw": 60, "buildWeeks": 104, "maintenancePerWeek": 6000, "fuelCostPerMWh": 0, "flowNominal": 480, "damLoss": 0.14, "needs": ["débit du fleuve"],
+      "upgrades": [{"mw": 120, "minYear": 1935}, {"mw": 200, "minYear": 1950}, {"mw": 300, "minYear": 1965}] },
     { "id": "oil", "name": "Centrale au fioul", "short": "Fioul", "sprite": "oil", "family": "thermique", "tech": "turbines", "minYear": 1935,
-      "cost": 15000000, "mw": 70, "buildWeeks": 40, "maintenancePerWeek": 9000, "fuelCostPerMWh": 42, "needs": ["fioul"] },
+      "cost": 15000000, "mw": 70, "buildWeeks": 40, "maintenancePerWeek": 9000, "fuelCostPerMWh": 42, "needs": ["fioul"],
+      "upgrades": [{"mw": 140, "minYear": 1945}, {"mw": 250, "minYear": 1955}, {"mw": 400, "minYear": 1965}] },
     { "id": "nuclear", "name": "Centrale nucléaire", "short": "Nucléaire", "sprite": "nuclear", "family": "nucléaire", "tech": "rep", "minYear": 1965, "nearWaterPx": 215,
-      "cost": 190000000, "mw": 900, "buildWeeks": 220, "maintenancePerWeek": 130000, "fuelCostPerMWh": 9, "flowRequired": 350, "flowScram": 110, "withdraw": 22, "needs": ["uranium", "refroidissement"] },
+      "cost": 190000000, "mw": 900, "buildWeeks": 220, "maintenancePerWeek": 130000, "fuelCostPerMWh": 9, "flowRequired": 350, "flowScram": 110, "withdraw": 22, "needs": ["uranium", "refroidissement"],
+      "upgrades": [{"mw": 1300, "minYear": 1975}, {"mw": 1800, "minYear": 1985}, {"mw": 2700, "minYear": 1995}] },
     { "id": "gas", "name": "Centrale à gaz", "short": "Gaz", "sprite": "gas", "family": "thermique", "tech": "cycles", "minYear": 1970,
-      "cost": 52000000, "mw": 280, "buildWeeks": 60, "maintenancePerWeek": 38000, "fuelCostPerMWh": 34, "needs": ["gaz"] },
+      "cost": 52000000, "mw": 280, "buildWeeks": 60, "maintenancePerWeek": 38000, "fuelCostPerMWh": 34, "needs": ["gaz"],
+      "upgrades": [{"mw": 450, "minYear": 1980}, {"mw": 700, "minYear": 1990}, {"mw": 1000, "minYear": 2000}] },
     { "id": "wind", "name": "Parc éolien", "short": "Éolien", "sprite": "wind", "family": "renouvelable", "tech": "eoliennes", "minYear": 1955,
-      "cost": 13000000, "mw": 70, "buildWeeks": 26, "maintenancePerWeek": 7000, "fuelCostPerMWh": 0, "variable": "wind", "needs": ["vent"] },
+      "cost": 13000000, "mw": 70, "buildWeeks": 26, "maintenancePerWeek": 7000, "fuelCostPerMWh": 0, "variable": "wind", "needs": ["vent"],
+      "upgrades": [{"mw": 150, "minYear": 1965}, {"mw": 300, "minYear": 1995}, {"mw": 500, "minYear": 2010}] },
     { "id": "geo", "name": "Centrale géothermique", "short": "Géothermie", "sprite": "geo", "family": "renouvelable", "tech": "geothermie", "minYear": 1975,
-      "cost": 32000000, "mw": 120, "buildWeeks": 80, "maintenancePerWeek": 16000, "fuelCostPerMWh": 0, "needs": ["chaleur du sol"] },
+      "cost": 32000000, "mw": 120, "buildWeeks": 80, "maintenancePerWeek": 16000, "fuelCostPerMWh": 0, "needs": ["chaleur du sol"],
+      "upgrades": [{"mw": 200, "minYear": 1985}, {"mw": 320, "minYear": 2000}] },
     { "id": "solar", "name": "Centrale solaire", "short": "Solaire", "sprite": "solar", "family": "renouvelable", "tech": "photovoltaique", "minYear": 2000,
-      "cost": 16000000, "mw": 110, "buildWeeks": 16, "maintenancePerWeek": 5000, "fuelCostPerMWh": 0, "variable": "solar", "needs": ["soleil"] }
+      "cost": 16000000, "mw": 110, "buildWeeks": 16, "maintenancePerWeek": 5000, "fuelCostPerMWh": 0, "variable": "solar", "needs": ["soleil"],
+      "upgrades": [{"mw": 250, "minYear": 2005}, {"mw": 500, "minYear": 2012}, {"mw": 900, "minYear": 2020}] }
   ],
   "_lineTypes": "Une seule ligne, la HTA. capacityMW = puissance d'un circuit, multipliée par les recherches (lineCap). y : facilité de passage du courant.",
   "lineTypes": [
@@ -1347,6 +1359,7 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
       this.fx = {};
       /** Multiplicateurs d'une carte tirée au sort, fournis par l'application. */
       this.randomMods = null;
+      this.defs = /* @__PURE__ */ new Map();
       /** Un même avertissement ne se répète pas sans arrêt : délai minimal par type et par ouvrage, en semaines. */
       this.said = /* @__PURE__ */ new Map();
       var _a;
@@ -1551,6 +1564,47 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
     plantDef(type) {
       return this.b.plants.find((p) => p.id === type) ?? this.b.plants[0];
     }
+    /** Fiche d'une centrale posée, agrandissements compris : puissance, prix, entretien et eau. */
+    defOf(n) {
+      const d = this.plantDef(n.type), k = Math.min(n.size ?? 0, d.upgrades?.length ?? 0);
+      if (!k) return d;
+      const id = d.id + k, c = this.defs.get(id);
+      if (c) return c;
+      const G = this.b.economy.plantGrowth, U = d.upgrades.slice(0, k), u = U[k - 1], r = u.mw / d.mw, w = Math.pow(r, G.water), x = (v) => v === void 0 ? v : v * w;
+      const out = { ...d, mw: u.mw, sprite: u.sprite ?? d.sprite, cost: d.cost + U.reduce((a, _, q) => a + this.growthPrice(d, q), 0), maintenancePerWeek: d.maintenancePerWeek * Math.pow(r, G.maintenance), flowNominal: x(d.flowNominal), flowRequired: x(d.flowRequired), flowScram: x(d.flowScram), withdraw: x(d.withdraw), damLoss: x(d.damLoss) };
+      this.defs.set(id, out);
+      return out;
+    }
+    growthPrice(d, k) {
+      const u = d.upgrades[k];
+      return u.cost ?? d.cost * (u.mw - (k ? d.upgrades[k - 1].mw : d.mw)) / d.mw * this.b.economy.plantGrowth.costShare;
+    }
+    /** Prochain agrandissement d'une centrale, ou null si elle est au maximum. */
+    growthOf(id) {
+      const n = this.node(id);
+      if (n?.kind !== "plant") return null;
+      const d = this.plantDef(n.type), k = n.size ?? 0, u = d.upgrades?.[k];
+      if (!u) return null;
+      const e = this.defOf({ type: n.type, size: k + 1 });
+      return { cap: u.mw, cost: this.scaled(this.growthPrice(d, k)), weeks: Math.max(1, Math.round(d.buildWeeks * this.b.economy.plantGrowth.weeksShare)), year: u.minYear, open: this.year >= u.minYear, water: e.flowNominal ?? e.flowRequired };
+    }
+    /** Lance l'agrandissement : la centrale garde sa puissance actuelle pendant les travaux. */
+    grow(id) {
+      const n = this.node(id), g = this.growthOf(id);
+      if (!n || !g) return { ok: false, reason: "Centrale déjà au maximum" };
+      if (!this.ready(n)) return { ok: false, reason: "Encore en chantier" };
+      if (n.growTick) return { ok: false, reason: "Agrandissement déjà en cours" };
+      if (n.broken) return { ok: false, reason: "Répare-la avant de l'agrandir" };
+      if (!g.open) return { ok: false, reason: `Possible à partir de ${g.year}` };
+      if (this.s.budget < g.cost) return { ok: false, reason: "Budget insuffisant" };
+      this.spend(g.cost);
+      n.cost += g.cost;
+      n.growTick = this.s.tick + g.weeks;
+      this.tally("upgrade");
+      this.note("chantier", `Agrandissement : ${n.name}, ${g.cap} MW`, this.fmt(-g.cost));
+      this.changed();
+      return { ok: true, id, cost: g.cost };
+    }
     lineType(id) {
       return this.b.lineTypes.find((t2) => t2.id === id) ?? this.b.lineTypes[0];
     }
@@ -1686,10 +1740,10 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
     get score() {
       const W2 = this.b.score, R = this.s.reports, pts = { A: 1, B: 0.65, C: 0.35, D: 0.15, E: 0 }, m = this.s.play.mode, years = this.endYear - (m?.from ?? this.b.time.startYear), short2 = years / (this.b.time.endYear - this.b.time.startYear);
       const M = this.milestones, total = W2.milestone * 5, goals = Math.round(total * R.filter((r) => r.milestone?.ok).length / Math.max(1, M.length));
-      const full = !m || m.kind === "century", popRef = full ? W2.popMax : M[M.length - 1].population * 1.6, stars = full ? W2.starsMax : Math.max(8, W2.starsMax * short2 * 1.2);
+      const full = !m || m.kind === "century", popRef = full ? W2.popMax : M[M.length - 1].population * 1.6, stars2 = full ? W2.starsMax : Math.max(8, W2.starsMax * short2 * 1.2);
       const open = this.b.projects.filter((p) => p.year <= this.endYear), ref = full ? open.reduce((a, p) => a + p.points, 0) * 0.8 : Math.max(10, open.reduce((a, p) => a + p.points, 0) * 0.35), done = this.s.play.projects ?? [];
       const pop = Math.round(W2.pop * clamp(this.population / popRef, 0, 1));
-      const quality = Math.round(W2.quality * clamp(R.reduce((a, r) => a + (pts[r.grade] ?? 0), 0) / years, 0, 1)), missions = Math.round(W2.missions * clamp(this.s.play.stars / stars, 0, 1));
+      const quality = Math.round(W2.quality * clamp(R.reduce((a, r) => a + (pts[r.grade] ?? 0), 0) / years, 0, 1)), missions = Math.round(W2.missions * clamp(this.s.play.stars / stars2, 0, 1));
       const projects = Math.round(W2.projects * clamp(this.b.projects.reduce((a, p) => a + (done.includes(p.id) ? p.points : 0), 0) / ref, 0, 1));
       return { total: pop + goals + quality + missions + projects, pop, goals, quality, missions, projects };
     }
@@ -1986,7 +2040,7 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
       x.weak = false;
     }
     price0(x) {
-      return "a" in x ? this.lineCost(x.len, x.type) * (1 + (x.n - 1) * this.b.network.circuitShare) : x.kind === "plant" ? this.plantCost(x.type) : x.kind === "substation" ? this.subCost(x.type) : 0;
+      return "a" in x ? this.lineCost(x.len, x.type) * (1 + (x.n - 1) * this.b.network.circuitShare) : x.kind === "plant" ? this.scaled(this.defOf(x).cost) : x.kind === "substation" ? this.subCost(x.type) : 0;
     }
     modernizeCost(id) {
       const x = this.line(id) ?? this.node(id);
@@ -2096,7 +2150,7 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
       let q = this.s.rivers[r].q;
       for (const n of this.s.nodes) {
         if (n.kind !== "plant" || n.id === self || !this.ready(n)) continue;
-        const d = this.plantDef(n.type);
+        const d = this.defOf(n);
         if (!d.damLoss && !d.withdraw) continue;
         const p = this.terrain.river(n.i, n.j);
         if (p.r !== r || p.t >= t2) continue;
@@ -2107,7 +2161,7 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
     }
     /** Puissance disponible d'une centrale cette semaine. */
     available(n, advance) {
-      const d = this.plantDef(n.type), N = this.b.nuclear;
+      const d = this.defOf(n), N = this.b.nuclear;
       if (!this.ready(n)) return 0;
       let mw2 = d.mw * (this.s.play.relief > 0 ? 1 + (this.b.missions.boosters.find((x) => x.power)?.power ?? 0) : 1), eff = 1;
       if (d.site === "river") {
@@ -2180,6 +2234,13 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
           this.tally("build");
           this.emit("built", `${n.name} : mise en service`, n.id);
         }
+      }
+      for (const n of s3.nodes) if (n.growTick && n.growTick <= s3.tick) {
+        n.growTick = void 0;
+        n.size = (n.size ?? 0) + 1;
+        if (!n.broken) this.renew(n);
+        this.version++;
+        this.emit("built", `${n.name} passe à ${this.defOf(n).mw} MW`, n.id);
       }
       for (const l of s3.lines) if (l.readyTick === s3.tick) this.version++;
       this.surgeTick();
@@ -2336,7 +2397,7 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
       for (const n of s3.nodes) {
         if (!this.ready(n)) continue;
         if (n.kind === "plant") {
-          const d = this.plantDef(n.type);
+          const d = this.defOf(n);
           maint += d.maintenancePerWeek * (1 + Math.min(1, this.age(n) / 60));
           fuel += n.prod * HOURS * b.economy.loadFactor * d.fuelCostPerMWh * (d.family === "thermique" ? this.effect("thermalFuel") * this.mod("fuel") : this.effect("nuclearFuel"));
         } else if (n.kind === "substation") maint += this.subType(n.type).maintenancePerWeek;
@@ -4985,6 +5046,25 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
     box(c, 0.45, 0.3, 0.36, 0.3, 18, "#ddd3bb", "#a65a48");
     yardEnd(c);
   }
+  function stars(c, n) {
+    const w = n * 17 + 10;
+    c.fillStyle = "#22333a";
+    c.strokeStyle = "#e9c46a";
+    c.lineWidth = 2;
+    c.beginPath();
+    c.roundRect(-w / 2, -11, w, 22, 8);
+    c.fill();
+    c.stroke();
+    c.fillStyle = "#ffd76a";
+    for (let k = 0; k < n; k++) {
+      c.beginPath();
+      for (let q = 0; q < 10; q++) {
+        const a = -Math.PI / 2 + q * Math.PI / 5, r = q % 2 ? 3.2 : 7.4, x = (k - (n - 1) / 2) * 17 + Math.cos(a) * r, y = Math.sin(a) * r;
+        q ? c.lineTo(x, y) : c.moveTo(x, y);
+      }
+      c.fill();
+    }
+  }
   var b2 = { w: 270, h: 230, ox: 135, oy: 160 };
   var tall = { w: 270, h: 310, ox: 135, oy: 240 };
   var SPRITES = [
@@ -4994,6 +5074,7 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
     { key: "coal_big", ...b2, h: 260, oy: 190, draw: (c) => coal(c, true) },
     { key: "site", ...b2, draw: site },
     { key: "mill", ...b2, draw: mill },
+    ...[1, 2, 3].map((k) => ({ key: "size" + k, w: 72, h: 30, ox: 36, oy: 15, draw: (c) => stars(c, k) })),
     { key: "mill_b", ...b2, draw: millBack },
     { key: "hydro_b", w: 400, h: 280, ox: 200, oy: 170, draw: hydroBack },
     { key: "hydro", w: 400, h: 280, ox: 200, oy: 170, draw: hydro },
@@ -6307,7 +6388,7 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
       return (STACKS[this.spriteOf(n)] ?? []).map(([x, y]) => [x * d, y]);
     }
     spriteOf(n) {
-      return this.h.app.sim.plantDef(n.type).sprite ?? "coal";
+      return this.h.app.sim.defOf(n).sprite ?? "coal";
     }
     damNear(x, y) {
       const sim = this.h.app.sim;
@@ -6577,7 +6658,7 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
         this.rockets.splice(k--, 1);
       }
       this.spin += go * 1.7;
-      const works2 = s3.nodes.filter((n2) => !sim.ready(n2));
+      const works2 = s3.nodes.filter((n2) => !sim.ready(n2) || n2.growTick);
       for (const n2 of works2) {
         const c = center(n2);
         if (!this.seen(c.x, c.y, 160)) continue;
@@ -6769,6 +6850,7 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
       this.lamp = /* @__PURE__ */ new Set();
       this.dim = null;
       this.blades = [];
+      this.plates = [];
       this.flames = [];
       this.sky = [];
       this.discs = [];
@@ -7074,7 +7156,7 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
     }
     keyOf(n) {
       if (!this.app.sim.ready(n)) return "site";
-      if (n.kind === "plant") return this.plantKey(n.type);
+      if (n.kind === "plant") return this.plantKey(n);
       if (n.kind === "substation") return "poste" + (Math.max(0, this.app.balance.substationTypes.findIndex((t2) => t2.id === n.type)) % 3 + 1);
       return "d" + this.levelOf(n);
     }
@@ -7083,8 +7165,8 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
       const r = this.app.sim.facing(n), b = key2 + "_b";
       return { key: (r === 1 || r === 2) && this.app.sim.wetSite(n.type) && SPRITES.some((q) => q.key === b) ? b : key2, flip: key2 !== "site" && r % 2 === 1 };
     }
-    plantKey(type) {
-      const k = this.app.sim.plantDef(type).sprite ?? "coal";
+    plantKey(n) {
+      const k = this.app.sim.defOf(n).sprite ?? "coal";
       return SPRITES.some((q) => q.key === k) ? k : "coal";
     }
     // ---------- synchronisation ----------
@@ -7110,7 +7192,7 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
         let v = this.nodes.get(n.id);
         if (!v) {
           const c = center(n);
-          v = { img: this.sprite(key2, c.x, c.y, D2.objects + c.y + 20), lit: null, key: key2, flip, x: c.x, y: c.y };
+          v = { img: this.sprite(key2, c.x, c.y, D2.objects + c.y + 20), lit: null, key: key2, flip, size: n.size, x: c.x, y: c.y };
           v.img.setFlipX(flip);
           this.nodes.set(n.id, v);
           if (fx) {
@@ -7132,6 +7214,13 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
           }
           v.lit?.destroy();
           v.lit = null;
+        }
+        if (v.size !== n.size) {
+          v.size = n.size;
+          if (fx) {
+            this.life.evolved(v.img, v);
+            this.onMoment("evolved", v.x, v.y, n);
+          }
         }
         if (v.flip !== flip) {
           v.flip = flip;
@@ -7350,7 +7439,7 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
         const v = this.nodes.get(n.id), st = STACKS[v.key];
         if (!st) continue;
         vu(v.key === "nuclear" ? "nucleaire" : "fumees");
-        const load = Math.min(1, n.prod / sim.plantDef(n.type).mw), big = v.key === "nuclear" ? 1.9 : v.key === "geo" ? 0.7 : 1;
+        const load = Math.min(1, n.prod / sim.defOf(n).mw), big = v.key === "nuclear" ? 1.9 : v.key === "geo" ? 0.7 : 1;
         const sd = v.flip ? -1 : 1;
         for (const [sx0, sy] of st) for (let q = 0, sx = sx0 * sd; q < 4 && k < 260; q++) {
           const t2 = (this.time * 0.28 + q / 4 + sx * 0.013) % 1;
@@ -7402,6 +7491,13 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
         BLADES.forEach(([x, y], q2) => this.pool(this.blades, k++, "blade", 0).setPosition(v.x + (v.flip ? -x : x), v.y + y).setDepth(v.img.depth + 1).setRotation((n2.broken ? 0 : this.spinA) + q2));
       }
       this.trim(this.blades, k);
+      k = 0;
+      for (const n2 of s3.nodes) if (n2.size && n2.kind === "plant") {
+        const v = this.nodes.get(n2.id), key3 = "size" + Math.min(3, n2.size), im = this.pool(this.plates, k++, key3, 0);
+        if (im.texture.key !== key3) this.setKey(im, key3);
+        im.setPosition(v.x, v.y + 58).setDepth(v.img.depth + 2);
+      }
+      this.trim(this.plates, k);
       k = 0;
       const burn = (x, y, z2) => {
         vu("incendie");
@@ -7542,7 +7638,7 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
       this.ghost.setVisible(pl);
       this.ghostCell.setVisible(pl);
       if (m.t === "place") {
-        const c = center(m), { key: key2, flip } = this.view(m.kind === "plant" ? this.plantKey(m.type) : "poste1", m), ok = m.move === void 0 ? !sim.canPlace(m.i, m.j, m.type) : !sim.canMove(m.move, m.i, m.j);
+        const c = center(m), { key: key2, flip } = this.view(m.kind === "plant" ? this.plantKey(m.move !== void 0 ? sim.node(m.move) ?? m : m) : "poste1", m), ok = m.move === void 0 ? !sim.canPlace(m.i, m.j, m.type) : !sim.canMove(m.move, m.i, m.j);
         if (this.ghost.texture.key !== key2) this.setKey(this.ghost, key2);
         this.drawGrid(m.i, m.j, m.kind === "substation" ? this.app.balance.network.reachCells.poste : this.app.balance.network.reachCells.direct, m.move);
         this.ghost.setFlipX(flip).setPosition(c.x, c.y).setTint(ok ? 16777215 : 16747136);
@@ -7684,6 +7780,8 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
       costInflationPerYear: 0.025,
       _modernizeShare: "Moderniser remet un ouvrage à neuf pour cette part de son prix.",
       modernizeShare: 0.35,
+      _plantGrowth: "Agrandir une centrale (paliers dans plants.json, upgrades). costShare : prix du MW ajouté, par rapport au MW d'une centrale neuve. weeksShare : durée des travaux, par rapport à la construction. maintenance et water : 1 = l'entretien ou l'eau nécessaire suivent la puissance, 0 = ils ne bougent pas.",
+      plantGrowth: { costShare: 0.9, weeksShare: 0.5, maintenance: 0.85, water: 0.2 },
       _moveShare: "Déplacer un ouvrage en service coûte cette part de son prix, plus les lignes rallongées. Gratuit pendant le chantier.",
       moveShare: 0.12,
       _renewReserveWeeks: "La modernisation automatique ne dépense que si la caisse garde ensuite ce nombre de semaines de ventes.",
@@ -7897,7 +7995,8 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
         fuelCostPerMWh: 0,
         flowNominal: 110,
         damLoss: 0.02,
-        needs: ["débit du fleuve"]
+        needs: ["débit du fleuve"],
+        upgrades: [{ mw: 5, minYear: 1903 }, { mw: 12, minYear: 1910 }, { mw: 30, minYear: 1920 }]
       },
       {
         id: "coal",
@@ -7912,7 +8011,8 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
         buildWeeks: 20,
         maintenancePerWeek: 1200,
         fuelCostPerMWh: 45,
-        needs: ["charbon"]
+        needs: ["charbon"],
+        upgrades: [{ mw: 7, minYear: 1901 }, { mw: 15, minYear: 1908, sprite: "coal_big" }, { mw: 30, minYear: 1915, sprite: "coal_big" }]
       },
       {
         id: "coal_big",
@@ -7927,7 +8027,8 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
         buildWeeks: 36,
         maintenancePerWeek: 3600,
         fuelCostPerMWh: 38,
-        needs: ["charbon"]
+        needs: ["charbon"],
+        upgrades: [{ mw: 30, minYear: 1918 }, { mw: 60, minYear: 1930 }, { mw: 120, minYear: 1945 }]
       },
       {
         id: "hydro",
@@ -7945,7 +8046,8 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
         fuelCostPerMWh: 0,
         flowNominal: 480,
         damLoss: 0.14,
-        needs: ["débit du fleuve"]
+        needs: ["débit du fleuve"],
+        upgrades: [{ mw: 120, minYear: 1935 }, { mw: 200, minYear: 1950 }, { mw: 300, minYear: 1965 }]
       },
       {
         id: "oil",
@@ -7960,7 +8062,8 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
         buildWeeks: 40,
         maintenancePerWeek: 9e3,
         fuelCostPerMWh: 42,
-        needs: ["fioul"]
+        needs: ["fioul"],
+        upgrades: [{ mw: 140, minYear: 1945 }, { mw: 250, minYear: 1955 }, { mw: 400, minYear: 1965 }]
       },
       {
         id: "nuclear",
@@ -7979,7 +8082,8 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
         flowRequired: 350,
         flowScram: 110,
         withdraw: 22,
-        needs: ["uranium", "refroidissement"]
+        needs: ["uranium", "refroidissement"],
+        upgrades: [{ mw: 1300, minYear: 1975 }, { mw: 1800, minYear: 1985 }, { mw: 2700, minYear: 1995 }]
       },
       {
         id: "gas",
@@ -7994,7 +8098,8 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
         buildWeeks: 60,
         maintenancePerWeek: 38e3,
         fuelCostPerMWh: 34,
-        needs: ["gaz"]
+        needs: ["gaz"],
+        upgrades: [{ mw: 450, minYear: 1980 }, { mw: 700, minYear: 1990 }, { mw: 1e3, minYear: 2e3 }]
       },
       {
         id: "wind",
@@ -8010,7 +8115,8 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
         maintenancePerWeek: 7e3,
         fuelCostPerMWh: 0,
         variable: "wind",
-        needs: ["vent"]
+        needs: ["vent"],
+        upgrades: [{ mw: 150, minYear: 1965 }, { mw: 300, minYear: 1995 }, { mw: 500, minYear: 2010 }]
       },
       {
         id: "geo",
@@ -8025,7 +8131,8 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
         buildWeeks: 80,
         maintenancePerWeek: 16e3,
         fuelCostPerMWh: 0,
-        needs: ["chaleur du sol"]
+        needs: ["chaleur du sol"],
+        upgrades: [{ mw: 200, minYear: 1985 }, { mw: 320, minYear: 2e3 }]
       },
       {
         id: "solar",
@@ -8041,7 +8148,8 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
         maintenancePerWeek: 5e3,
         fuelCostPerMWh: 0,
         variable: "solar",
-        needs: ["soleil"]
+        needs: ["soleil"],
+        upgrades: [{ mw: 250, minYear: 2005 }, { mw: 500, minYear: 2012 }, { mw: 900, minYear: 2020 }]
       }
     ],
     _lineTypes: "Une seule ligne, la HTA. capacityMW = puissance d'un circuit, multipliée par les recherches (lineCap). y : facilité de passage du courant.",
@@ -8926,6 +9034,10 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
     b.plants.forEach((p, k) => {
       pos(`plants[${k}].mw`, p.mw);
       pos(`plants[${k}].cost`, p.cost);
+      p.upgrades?.forEach((u, q) => {
+        pos(`plants[${k}].upgrades[${q}].mw`, u.mw);
+        if (!(u.minYear > 0)) errors.push(`plants[${k}].upgrades[${q}].minYear : année attendue`);
+      });
       if (!b.techs.some((t2) => t2.id === p.tech)) errors.push(`plants[${k}].tech : « ${p.tech} » n'existe pas dans techs.json`);
     });
     b.lineTypes.forEach((p, k) => pos(`lineTypes[${k}].capacityMW`, p.capacityMW));
@@ -9372,6 +9484,7 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
     s2("ic_swap", '<path d="M4 9a8 8 0 0 1 14-2.500L20 9M20 4v5h-5M20 15a8 8 0 0 1-14 2.500L4 15M4 20v-5h5"/>'),
     s2("ic_book", '<path d="M5 4.500A2 2 0 0 1 7 2.500h12v16H7a2 2 0 0 0-2 2zM5 20.500a2 2 0 0 0 2 1h12v-3M9 7h6.500M9 10.500h6.500"/>'),
     s2("ic_music", '<path d="M9 17.500V5l10.500-2v12.500"/><circle cx="6.500" cy="17.500" r="2.500" fill="currentColor"/><circle cx="17" cy="15.500" r="2.500" fill="currentColor"/>'),
+    s2("ic_grow", '<path d="M12 20.500V4M5.500 10.500L12 4l6.500 6.500M4 20.500h16"/>'),
     s2("ic_turn", '<path d="M19.500 12a7.500 7.500 0 1 1-2.500-5.600M17.500 2.500v4.300h-4.300"/>'),
     s2("ic_move", '<path d="M12 2.500v19M2.500 12h19M9 5.500l3-3 3 3M9 18.500l3 3 3-3M5.500 9l-3 3 3 3M18.500 9l3 3-3 3"/>'),
     s2("ic_arrow", '<path d="M4 12h15M13 6l6 6-6 6" stroke-width="2.800"/>')
@@ -9389,6 +9502,16 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
 
   // data/versions.json
   var versions_default = [
+    {
+      v: "1.8.0",
+      date: "2026-12-31T16:22:00Z",
+      notes: [
+        "Toutes les centrales s'agrandissent depuis leur fiche, en deux ou trois paliers : la petite centrale à charbon passe de 3 à 7, 15 puis 30 MW, le moulin de 2 à 30 MW",
+        "La centrale continue de produire pendant les travaux et ressort remise à neuf",
+        "Les paliers s'ouvrent au fil des années ; des étoiles sur la carte montrent la taille",
+        "Puissances, dates et prix modifiables dans plants.json et balance.json"
+      ]
+    },
     {
       v: "1.7.0",
       date: "2026-12-31T16:04:00Z",
@@ -9545,7 +9668,7 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
         const list = b.plants.filter((p) => hud.filter === "tout" || p.family === hud.filter).sort((x, y) => +isNew("p", y.id) - +isNew("p", x.id) || +sim.unlocked(y) - +sim.unlocked(x) || (sim.unlocked(x) ? y.mw - x.mw : x.minYear - y.minYear));
         body = `<div class="chips scrollx">${FAM.map(([k, l]) => `<button data-act="filter" data-arg="${k}" aria-pressed="${hud.filter === k}">${l}</button>`).join("")}</div>` + list.map((p) => {
           const open = sim.unlocked(p), n2 = s3.nodes.filter((x) => x.type === p.id).length;
-          return `<div class="card plant${open ? "" : " off"}${isNew("p", p.id) ? " isnew" : ""}">${img(p.sprite ?? "coal")}<div>${isNew("p", p.id) ? NEW : ""}<b>${esc(p.name)}</b><span class="spec"><span>${mw(p.mw)} MW</span><span>${p.buildWeeks} sem.</span>${n2 ? `<span>${n2} en place</span>` : ""}</span><small>Besoin : ${esc(p.needs.join(", "))}</small></div>${open ? `<button class="cta" data-act="build" data-arg="plant:${esc(p.id)}" data-dis="no_${esc(p.id)}">Construire <em data-v="c_${esc(p.id)}"></em></button>` : `<small class="lock">${ic("ic_lock")}${esc(lock(p))}</small>`}</div>`;
+          return `<div class="card plant${open ? "" : " off"}${isNew("p", p.id) ? " isnew" : ""}">${img(p.sprite ?? "coal")}<div>${isNew("p", p.id) ? NEW : ""}<b>${esc(p.name)}</b><span class="spec"><span>${mw(p.mw)}${p.upgrades?.length ? ` à ${mw(p.upgrades[p.upgrades.length - 1].mw)}` : ""} MW</span><span>${p.buildWeeks} sem.</span>${n2 ? `<span>${n2} en place</span>` : ""}</span><small>Besoin : ${esc(p.needs.join(", "))}</small></div>${open ? `<button class="cta" data-act="build" data-arg="plant:${esc(p.id)}" data-dis="no_${esc(p.id)}">Construire <em data-v="c_${esc(p.id)}"></em></button>` : `<small class="lock">${ic("ic_lock")}${esc(lock(p))}</small>`}</div>`;
         }).join("");
       } else {
         body = b.substationTypes.map((t2) => {
@@ -9639,6 +9762,13 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
     return n ? node(C, n) : null;
   }
   var fix = (sim, x) => x.repair ? `<div class="alertb warn">${ic(design_system_default.icons.repair)}<span data-v="arep"></span></div>` : x.broken ? `<div class="alertb">${ic(design_system_default.icons.alert)}<b>${x.fire ? "Incendie" : "En panne"}</b></div><button class="cta danger" data-act="repair" data-arg="${x.id}">Réparer <em>${money(sim.b, sim.repairCost(sim.line(x.id) ?? sim.node(x.id)))}</em></button>` : "";
+  var growth = (sim, n) => {
+    const g = sim.growthOf(n.id);
+    if (n.growTick) return `<div class="alertb warn">${ic("ic_grow")}<span data-v="grow"></span></div>`;
+    if (!g) return sim.plantDef(n.type).upgrades?.length ? '<small class="note">Puissance maximale atteinte.</small>' : "";
+    if (!g.open) return `<small class="note">Agrandissement à ${mw(g.cap)}${NB}MW possible en ${g.year}.</small>`;
+    return `<button class="cta" data-act="grow" data-arg="${n.id}" data-dis="noGrow">${ic("ic_grow")}Passer à ${mw(g.cap)}${NB}MW <em data-v="cgrow"></em></button><small class="note">${g.weeks} semaines de travaux, sans couper le courant.${g.water ? ` Il faudra ${int(g.water)} m³/s d'eau.` : ""}</small>`;
+  };
   var works = (sim, id, u, move = true) => `${u ? `<button class="cta" data-act="upgrade" data-arg="${id}" data-dis="noUp">Passer à ${mw(u.cap)}${NB}MW <em>${money(sim.b, u.cost)}</em></button>` : ""}<div class="two"><button class="cta ghost" data-act="modernize" data-arg="${id}" data-dis="noMod">Moderniser <em data-v="cmod"></em></button>${move ? `<button class="cta ghost" data-act="move" data-arg="${id}" ${sim.node(id)?.broken ? "disabled" : ""}>${ic("ic_move")}Déplacer</button><button class="cta ghost" data-act="rotate" data-arg="${id}">${ic("ic_turn")}Tourner</button>` : ""}<button class="cta danger" data-act="demolish" data-arg="${id}">Démolir</button></div>`;
   function netCard(sim, n) {
     const D3 = n.nodes.map((i) => sim.node(i)).filter((x) => x.kind === "district" && sim.ready(x)), st = { ok: "Réseau stable", warn: "Réserve faible", deficit: "Déficit", blackout: "Blackout", unpowered: "Sans centrale", idle: "" }[n.status];
@@ -9658,7 +9788,7 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
       <div class="two">${box2("npop", "Habitants", "ic_people")}${box2("ndem", "Demande", design_system_default.icons.power)}</div>${gauge("Satisfaction", "nsat", "nsatW")}${gauge("Fiabilité du courant", "nrel", "nrelW")}${ln2}</div>` };
     }
     if (n.kind === "substation") return { key: base, html: head(design_system_default.icons.power, n.name, `${esc(sim.subType(n.type).name)}, <span data-v="state"></span>`) + `<div class="scroll">${fix(sim, n)}${top0}${gauge("Courant qui traverse", "aload", "aloadW", "hot")}<div class="two">${box2("acond", "État")}${box2("aage", "Âge")}</div>${works(sim, n.id, u)}${ln2}${more}</div>` };
-    const d = sim.plantDef(n.type), N = b.nuclear;
+    const d = sim.defOf(n), N = b.nuclear;
     let mid = "", top = "";
     if (d.flowRequired) {
       top = `<div id="ncrit" class="alertb" data-show="ncrit">${ic(design_system_default.icons.alert)}<span><b data-v="nalert"></b><small>Débit insuffisant, refroidissement compromis</small></span></div>`;
@@ -9667,7 +9797,7 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
       ${n.tower ? `<small class="note">Tour aéroréfrigérante installée : ${pct(1 - N.towerFlow)} d'eau en moins.</small>` : `<button class="cta ghost" data-act="tower" data-arg="${n.id}" data-dis="noTower">Tour aéroréfrigérante <em>${money(b, sim.scaled(N.towerCost))}</em></button>`}`;
     } else if (d.site === "river") mid = `<div class="box water"><span class="ct"><b>Débit du fleuve</b><em data-v="nflow"></em></span>${bar("neffW", "seg-bar")}<small>Pleine puissance à ${int(d.flowNominal)} m³/s. Retient ${pct((d.damLoss ?? 0) * sim.effect("damLoss"))} de l'eau en aval.</small></div>${(d.damLoss ?? 0) > 0.05 ? `<button class="cta ghost" data-act="release" data-arg="${n.id}" data-dis="noRel">Lâcher d'eau <em data-v="nrelease"></em></button>` : ""}`;
     else if (d.variable) mid = gauge(d.variable === "wind" ? "Force du vent" : "Ensoleillement", "neff", "neffW") + `<small class="note" data-v="vnote"></small>`;
-    return { key: base + n.tower, html: head(d.flowRequired ? design_system_default.icons.research : design_system_default.icons.production, n.name, `${esc(d.name)}, <span data-v="state"></span>`) + `<div class="scroll">${top}${fix(sim, n)}${top0}${gauge("Production", "prod", "prodW")}${mid}${d.fuelCostPerMWh ? `<div class="two">${box2("fuel", "Combustible par semaine")}${box2("nmaint", "Entretien par semaine")}</div>` : box2("nmaint", "Entretien par semaine")}<div class="two">${box2("acond", "État")}${box2("aage", "Âge")}</div>${works(sim, n.id, null)}${ln2}${more}</div>` };
+    return { key: base + n.tower + n.size + !!n.growTick + sim.growthOf(n.id)?.open, html: head(d.flowRequired ? design_system_default.icons.research : design_system_default.icons.production, n.name, `${esc(d.name)}, <span data-v="state"></span>`) + `<div class="scroll">${top}${fix(sim, n)}${top0}${gauge("Production", "prod", "prodW")}${done ? growth(sim, n) : ""}${mid}${d.fuelCostPerMWh ? `<div class="two">${box2("fuel", "Combustible par semaine")}${box2("nmaint", "Entretien par semaine")}</div>` : box2("nmaint", "Entretien par semaine")}<div class="two">${box2("acond", "État")}${box2("aage", "Âge")}</div>${works(sim, n.id, null)}${ln2}${more}</div>` };
   }
   var CW = 122;
   var RH = 154;
@@ -9852,21 +9982,21 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
     if (name === "missions") {
       const P2 = s3.play, R = sim.rank, S2 = b.missions.streak, nx = S2.steps[P2.step], w = (n2) => n2 >= 104 ? `${Math.floor(n2 / b.time.weeksPerYear)} ans` : `${n2} sem.`;
       o.rankW = R.next ? (P2.stars - R.from) / (R.next - R.from) : 1;
-      for (const g of P2.goals) {
-        const q = sim.goalState(g), r = sim.goalReward(g), f = (v) => g.kind === "capacity" ? mw(v) : int(v);
-        o["gw" + g.id] = q.now / q.target;
-        o["gn" + g.id] = `${f(q.now)} sur ${f(q.target)}`;
-        o["gr" + g.id] = `+${M(r.money)}${r.rp ? `, +${r.rp} RP` : ""}`;
+      for (const g2 of P2.goals) {
+        const q = sim.goalState(g2), r = sim.goalReward(g2), f = (v) => g2.kind === "capacity" ? mw(v) : int(v);
+        o["gw" + g2.id] = q.now / q.target;
+        o["gn" + g2.id] = `${f(q.now)} sur ${f(q.target)}`;
+        o["gr" + g2.id] = `+${M(r.money)}${r.rp ? `, +${r.rp} RP` : ""}`;
       }
       o.streak = w(P2.streak);
       o.best = w(P2.best);
       o.nextStep = nx ? `À ${w(nx)} sans coupure, tous les quartiers gagnent ${S2.satisfaction} points de satisfaction.` : "";
     }
-    if (name === "entretien") for (const g of sim.careGroups) {
-      o["cg_" + g.id] = `État ${pct(g.cond)}, ${Math.round(g.age)} an${g.age >= 1.5 ? "s" : ""} en moyenne${g.broken ? `, ${g.broken} en panne` : ""}`;
+    if (name === "entretien") for (const g2 of sim.careGroups) {
+      o["cg_" + g2.id] = `État ${pct(g2.cond)}, ${Math.round(g2.age)} an${g2.age >= 1.5 ? "s" : ""} en moyenne${g2.broken ? `, ${g2.broken} en panne` : ""}`;
       for (const a of ["repair", "renew", "boost"]) {
-        const p = sim.carePlan(g.id, a, hud.careAll);
-        o[`cc_${g.id}|${a}`] = M(p.can ? p.canCost : p.cost);
+        const p = sim.carePlan(g2.id, a, hud.careAll);
+        o[`cc_${g2.id}|${a}`] = M(p.can ? p.canCost : p.cost);
       }
     }
     if (name === "production") {
@@ -9910,11 +10040,11 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
     if (name === "fraude") {
       o.fundv = M(s3.devFund);
       for (const d2 of sim.districts) {
-        const g = sim.gap(d2), a = s3.agents.find((x2) => x2.node === d2.id);
-        o["g" + d2.id] = `Écart ${dec(g * 100)}${NB}%`;
+        const g2 = sim.gap(d2), a = s3.agents.find((x2) => x2.node === d2.id);
+        o["g" + d2.id] = `Écart ${dec(g2 * 100)}${NB}%`;
         o["gl" + d2.id] = 1;
-        o["gb" + d2.id] = 1 - g;
-        o["ga" + d2.id] = a ? `Agent sur place, ${b.fraud.searchWeeks - a.weeks} sem.` : g > 0.04 ? "Écart suspect" : "Rien d'anormal";
+        o["gb" + d2.id] = 1 - g2;
+        o["ga" + d2.id] = a ? `Agent sur place, ${b.fraud.searchWeeks - a.weeks} sem.` : g2 > 0.04 ? "Écart suspect" : "Rien d'anormal";
       }
     }
     if (name === "hunt" && hud.huntState) o.htime = `${Math.ceil(hud.huntState.time)} s`;
@@ -9948,7 +10078,13 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
       return;
     }
     if (n.kind !== "plant") return;
-    const d = sim.plantDef(n.type), N = b.nuclear;
+    const g = sim.growthOf(n.id);
+    if (g) {
+      o.cgrow = M(g.cost);
+      o.noGrow = poor(g.cost) || !sim.ready(n) || n.broken;
+    }
+    if (n.growTick) o.grow = `Agrandissement à ${mw(g?.cap ?? 0)}${NB}MW, encore ${n.growTick - s3.tick} sem.`;
+    const d = sim.defOf(n), N = b.nuclear;
     o.prod = `${mw(n.prod)}/${mw(n.avail)}${NB}MW`;
     o.prodW = n.avail ? n.prod / n.avail : 0;
     o.fuel = M(n.prod * 168 * b.economy.loadFactor * d.fuelCostPerMWh * sim.inflation * (d.family === "thermique" ? sim.effect("thermalFuel") : sim.effect("nuclearFuel")));
@@ -10650,6 +10786,9 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
           break;
         case "upgrade":
           if (this.try_(sim.upgrade(id), "Ouvrage renforcé", "build")) this.shine(id);
+          break;
+        case "grow":
+          if (this.try_(sim.grow(id), "Travaux lancés, la centrale continue de produire", "build")) this.shine(id);
           break;
         case "modernize":
           if (this.try_(sim.modernize(id), "Remis à neuf", "build")) this.shine(id);

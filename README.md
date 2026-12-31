@@ -1,6 +1,6 @@
 # Energy Tycoon
 
-<!-- version -->**Dernière version : 1.7.0**, jeudi 31 décembre 2026 à 17:04 (heure de Paris). [Voir toutes les mises à jour](CHANGELOG.md)<!-- /version -->
+<!-- version -->**Dernière version : 1.8.0**, jeudi 31 décembre 2026 à 17:22 (heure de Paris). [Voir toutes les mises à jour](CHANGELOG.md)<!-- /version -->
 
 Jeu de gestion d'un réseau électrique, de 1900 à 2025 : centrales, lignes HTA, postes sources, recherche, météo et crises historiques. Il se joue au doigt sur téléphone ou à la souris sur ordinateur.
 

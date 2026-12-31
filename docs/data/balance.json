@@ -37,6 +37,8 @@
     "costInflationPerYear": 0.025,
     "_modernizeShare": "Moderniser remet un ouvrage à neuf pour cette part de son prix.",
     "modernizeShare": 0.35,
+    "_plantGrowth": "Agrandir une centrale (paliers dans plants.json, upgrades). costShare : prix du MW ajouté, par rapport au MW d'une centrale neuve. weeksShare : durée des travaux, par rapport à la construction. maintenance et water : 1 = l'entretien ou l'eau nécessaire suivent la puissance, 0 = ils ne bougent pas.",
+    "plantGrowth": { "costShare": 0.9, "weeksShare": 0.5, "maintenance": 0.85, "water": 0.2 },
     "_moveShare": "Déplacer un ouvrage en service coûte cette part de son prix, plus les lignes rallongées. Gratuit pendant le chantier.",
     "moveShare": 0.12,
     "_renewReserveWeeks": "La modernisation automatique ne dépense que si la caisse garde ensuite ce nombre de semaines de ventes.",

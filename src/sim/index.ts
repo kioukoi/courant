@@ -91,6 +91,25 @@ export class Sim {
   line(id: number) { return this.s.lines.find(l => l.id === id); }
   linesOf(id: number) { return this.s.lines.filter(l => l.a === id || l.b === id); }
   plantDef(type: string): PlantDef { return this.b.plants.find(p => p.id === type) ?? this.b.plants[0]; }
+  private defs = new Map<string, PlantDef>();
+  /** Fiche d'une centrale posée, agrandissements compris : puissance, prix, entretien et eau. */
+  defOf(n: { type: string; size?: number }): PlantDef {
+    const d = this.plantDef(n.type), k = Math.min(n.size ?? 0, d.upgrades?.length ?? 0); if (!k) return d; const id = d.id + k, c = this.defs.get(id); if (c) return c;
+    const G = this.b.economy.plantGrowth, U = d.upgrades!.slice(0, k), u = U[k - 1], r = u.mw / d.mw, w = Math.pow(r, G.water), x = (v?: number) => v === undefined ? v : v * w;
+    const out: PlantDef = { ...d, mw: u.mw, sprite: u.sprite ?? d.sprite, cost: d.cost + U.reduce((a, _, q) => a + this.growthPrice(d, q), 0), maintenancePerWeek: d.maintenancePerWeek * Math.pow(r, G.maintenance), flowNominal: x(d.flowNominal), flowRequired: x(d.flowRequired), flowScram: x(d.flowScram), withdraw: x(d.withdraw), damLoss: x(d.damLoss) }; this.defs.set(id, out); return out;
+  }
+  private growthPrice(d: PlantDef, k: number) { const u = d.upgrades![k]; return u.cost ?? d.cost * (u.mw - (k ? d.upgrades![k - 1].mw : d.mw)) / d.mw * this.b.economy.plantGrowth.costShare; }
+  /** Prochain agrandissement d'une centrale, ou null si elle est au maximum. */
+  growthOf(id: number): { cap: number; cost: number; weeks: number; year: number; open: boolean; water?: number } | null {
+    const n = this.node(id); if (n?.kind !== 'plant') return null; const d = this.plantDef(n.type), k = n.size ?? 0, u = d.upgrades?.[k]; if (!u) return null; const e = this.defOf({ type: n.type, size: k + 1 });
+    return { cap: u.mw, cost: this.scaled(this.growthPrice(d, k)), weeks: Math.max(1, Math.round(d.buildWeeks * this.b.economy.plantGrowth.weeksShare)), year: u.minYear, open: this.year >= u.minYear, water: e.flowNominal ?? e.flowRequired };
+  }
+  /** Lance l'agrandissement : la centrale garde sa puissance actuelle pendant les travaux. */
+  grow(id: number): Result {
+    const n = this.node(id), g = this.growthOf(id); if (!n || !g) return { ok: false, reason: 'Centrale déjà au maximum' }; if (!this.ready(n)) return { ok: false, reason: 'Encore en chantier' }; if (n.growTick) return { ok: false, reason: 'Agrandissement déjà en cours' }; if (n.broken) return { ok: false, reason: 'Répare-la avant de l\'agrandir' }; if (!g.open) return { ok: false, reason: `Possible à partir de ${g.year}` };
+    if (this.s.budget < g.cost) return { ok: false, reason: 'Budget insuffisant' };
+    this.spend(g.cost); n.cost += g.cost; n.growTick = this.s.tick + g.weeks; this.tally('upgrade'); this.note('chantier', `Agrandissement : ${n.name}, ${g.cap} MW`, this.fmt(-g.cost)); this.changed(); return { ok: true, id, cost: g.cost };
+  }
   lineType(id: string): LineType { return this.b.lineTypes.find(t => t.id === id) ?? this.b.lineTypes[0]; }
   subType(id: string): SubType { return this.b.substationTypes.find(t => t.id === id) ?? this.b.substationTypes[0]; }
   ready(x: { readyTick: number }) { return x.readyTick <= this.s.tick; }
@@ -299,7 +318,7 @@ export class Sim {
     this.changed(); return { ok: true, id: 0, cost: t.cost };
   }
   private renew(x: Asset) { x.born = this.s.tick; x.cond = 1; x.broken = false; x.fire = false; x.repair = 0; x.weak = false; }
-  private price0(x: GLine | GNode) { return 'a' in x ? this.lineCost(x.len, x.type) * (1 + (x.n - 1) * this.b.network.circuitShare) : x.kind === 'plant' ? this.plantCost(x.type) : x.kind === 'substation' ? this.subCost(x.type) : 0; }
+  private price0(x: GLine | GNode) { return 'a' in x ? this.lineCost(x.len, x.type) * (1 + (x.n - 1) * this.b.network.circuitShare) : x.kind === 'plant' ? this.scaled(this.defOf(x).cost) : x.kind === 'substation' ? this.subCost(x.type) : 0; }
   modernizeCost(id: number) { const x = this.line(id) ?? this.node(id); return x ? this.round(this.price0(x) * this.b.economy.modernizeShare) : 0; }
   modernize(id: number): Result {
     const x = this.line(id) ?? this.node(id), cost = this.modernizeCost(id); if (!x || !cost) return { ok: false, reason: 'Impossible' };
@@ -342,7 +361,7 @@ export class Sim {
     let q = this.s.rivers[r].q;
     for (const n of this.s.nodes) {
       if (n.kind !== 'plant' || n.id === self || !this.ready(n)) continue;
-      const d = this.plantDef(n.type); if (!d.damLoss && !d.withdraw) continue;
+      const d = this.defOf(n); if (!d.damLoss && !d.withdraw) continue;
       const p = this.terrain.river(n.i, n.j); if (p.r !== r || p.t >= t) continue;
       if (d.damLoss) q *= n.release ? this.b.river.release.flow : 1 - d.damLoss * this.effect('damLoss');
       if (d.withdraw && !n.broken && !n.scram) q -= d.withdraw * (n.tower ? 1.4 : 1) * n.eff;
@@ -351,7 +370,7 @@ export class Sim {
   }
   /** Puissance disponible d'une centrale cette semaine. */
   private available(n: GNode, advance: boolean) {
-    const d = this.plantDef(n.type), N = this.b.nuclear; if (!this.ready(n)) return 0;
+    const d = this.defOf(n), N = this.b.nuclear; if (!this.ready(n)) return 0;
     let mw = d.mw * (this.s.play.relief > 0 ? 1 + (this.b.missions.boosters.find(x => x.power)?.power ?? 0) : 1), eff = 1;
     if (d.site === 'river') {
       const p = this.terrain.river(n.i, n.j); n.flow = this.flowAt(p.r, p.t, n.id);
@@ -390,6 +409,7 @@ export class Sim {
       this.closeYear(y0, this.era !== era ? this.era.label : undefined);
     }
     for (const n of s.nodes) if (n.readyTick === s.tick) { this.version++; if (n.kind === 'district') this.emit('town', `${n.name} vient de naître, ses habitants attendent le courant`, n.id); else { this.tally('build'); this.emit('built', `${n.name} : mise en service`, n.id); } }
+    for (const n of s.nodes) if (n.growTick && n.growTick <= s.tick) { n.growTick = undefined; n.size = (n.size ?? 0) + 1; if (!n.broken) this.renew(n); this.version++; this.emit('built', `${n.name} passe à ${this.defOf(n).mw} MW`, n.id); }
     for (const l of s.lines) if (l.readyTick === s.tick) this.version++;
     this.surgeTick(); this.weatherTick(); this.repairs(); this.autoCare(); this.wearAndTear(); this.solve(true); this.money(); this.people(); this.towns(); this.fraudTick(); this.playTick();
     if (s.budget < this.debtLimit) { s.outcome = 'bankrupt'; this.emit('bankrupt', 'Faillite'); }
@@ -466,7 +486,7 @@ export class Sim {
     const s = this.s, b = this.b, inf = this.inflation, L = s.last; let mwh = 0, fuel = 0, maint = s.agents.length * b.fraud.agentWagePerWeek;
     for (const n of s.nodes) {
       if (!this.ready(n)) continue;
-      if (n.kind === 'plant') { const d = this.plantDef(n.type); maint += d.maintenancePerWeek * (1 + Math.min(1, this.age(n) / 60)); fuel += n.prod * HOURS * b.economy.loadFactor * d.fuelCostPerMWh * (d.family === 'thermique' ? this.effect('thermalFuel') * this.mod('fuel') : this.effect('nuclearFuel')); }
+      if (n.kind === 'plant') { const d = this.defOf(n); maint += d.maintenancePerWeek * (1 + Math.min(1, this.age(n) / 60)); fuel += n.prod * HOURS * b.economy.loadFactor * d.fuelCostPerMWh * (d.family === 'thermique' ? this.effect('thermalFuel') * this.mod('fuel') : this.effect('nuclearFuel')); }
       else if (n.kind === 'substation') maint += this.subType(n.type).maintenancePerWeek;
       else { mwh += n.served * (1 - n.theft) * HOURS * b.economy.loadFactor; if (this.netOf(n.id).capacity > 0) maint += b.districts.maintenancePerWeek; }
     }

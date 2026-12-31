@@ -21,7 +21,7 @@ export function readBalance(...raws: object[]): { balance: Balance; errors: stri
   };
   const b = merge(DEFAULTS, raw, '') as Balance, pos = (k: string, v: unknown) => { if (!(typeof v === 'number' && v > 0)) errors.push(`${k} : nombre supérieur à 0 attendu`); };
   if (b.time.ticksPerSecond.length < 3) errors.push('time.ticksPerSecond : 3 vitesses attendues'); pos('time.weeksPerYear', b.time.weeksPerYear); pos('economy.kwhPrice.ref', b.economy.kwhPrice.ref);
-  b.plants.forEach((p, k) => { pos(`plants[${k}].mw`, p.mw); pos(`plants[${k}].cost`, p.cost); if (!b.techs.some(t => t.id === p.tech)) errors.push(`plants[${k}].tech : « ${p.tech} » n'existe pas dans techs.json`); });
+  b.plants.forEach((p, k) => { pos(`plants[${k}].mw`, p.mw); pos(`plants[${k}].cost`, p.cost); p.upgrades?.forEach((u, q) => { pos(`plants[${k}].upgrades[${q}].mw`, u.mw); if (!(u.minYear > 0)) errors.push(`plants[${k}].upgrades[${q}].minYear : année attendue`); }); if (!b.techs.some(t => t.id === p.tech)) errors.push(`plants[${k}].tech : « ${p.tech} » n'existe pas dans techs.json`); });
   b.lineTypes.forEach((p, k) => pos(`lineTypes[${k}].capacityMW`, p.capacityMW)); b.substationTypes.forEach((p, k) => pos(`substationTypes[${k}].throughputMW`, p.throughputMW));
   b.techs.forEach((t, k) => { for (const r of t.requires ?? []) if (!b.techs.some(x => x.id === r)) errors.push(`techs[${k}].requires : « ${r} » n'existe pas`); });
   return { balance: b, errors };
