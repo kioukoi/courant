@@ -39,6 +39,7 @@ export const ICONS = `<svg width="0" height="0" style="position:absolute" aria-h
   s('ic_swap', '<path d="M4 9a8 8 0 0 1 14-2.500L20 9M20 4v5h-5M20 15a8 8 0 0 1-14 2.500L4 15M4 20v-5h5"/>'),
   s('ic_book', '<path d="M5 4.500A2 2 0 0 1 7 2.500h12v16H7a2 2 0 0 0-2 2zM5 20.500a2 2 0 0 0 2 1h12v-3M9 7h6.500M9 10.500h6.500"/>'),
   s('ic_music', '<path d="M9 17.500V5l10.500-2v12.500"/><circle cx="6.500" cy="17.500" r="2.500" fill="currentColor"/><circle cx="17" cy="15.500" r="2.500" fill="currentColor"/>'),
+  s('ic_turn', '<path d="M19.500 12a7.500 7.500 0 1 1-2.500-5.600M17.500 2.500v4.300h-4.300"/>'),
   s('ic_move', '<path d="M12 2.500v19M2.500 12h19M9 5.500l3-3 3 3M9 18.500l3 3 3-3M5.500 9l-3 3 3 3M18.500 9l3 3-3 3"/>'),
   s('ic_arrow', '<path d="M4 12h15M13 6l6 6-6 6" stroke-width="2.800"/>'),
 ].join('') + '</svg>';

@@ -66,7 +66,7 @@ export class Hud {
     this.bind();
     app.onEvent = e => this.event(e); app.onReset = () => { this.back = null; this.close(); this.newsQ = []; this.showNews(); this.tech = null; this.huntState = null; this.setModal(''); this.q('#toast').hidden = true; this.tuto = -1; };
     app.onTrophy = n => { this.sound.play('win'); this.map.life?.fireworks(4); this.toast(`Succès : ${n}`); };
-    addEventListener('keydown', e => { if ((e.target as HTMLElement).tagName === 'INPUT') return; const k = e.key.toLowerCase(); if (k === 'd') this.act('debug', ''); else if (k === 'escape') { this.act('cancel', ''); this.close(); } else if (app.started && !app.busy && k === ' ') { e.preventDefault(); app.togglePause(); } else if (app.started && !app.busy && '123'.includes(k)) app.setSpeed(+k); else if (app.started && !app.busy) { const d = ({ arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] } as Record<string, number[]>)[k]; if (d) map.focusAt(map.cam.x + d[0] * 90 / map.cam.z, map.cam.y + d[1] * 90 / map.cam.z); else if (k === '+' || k === '=' || k === '-') { map.cam.z *= k === '-' ? .85 : 1.18; map.clamp(); } } });
+    addEventListener('keydown', e => { if ((e.target as HTMLElement).tagName === 'INPUT') return; const k = e.key.toLowerCase(); if (k === 'd') this.act('debug', ''); else if (k === 'r' && app.mode.t === 'place') this.act('turn', ''); else if (k === 'escape') { this.act('cancel', ''); this.close(); } else if (app.started && !app.busy && k === ' ') { e.preventDefault(); app.togglePause(); } else if (app.started && !app.busy && '123'.includes(k)) app.setSpeed(+k); else if (app.started && !app.busy) { const d = ({ arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] } as Record<string, number[]>)[k]; if (d) map.focusAt(map.cam.x + d[0] * 90 / map.cam.z, map.cam.y + d[1] * 90 / map.cam.z); else if (k === '+' || k === '=' || k === '-') { map.cam.z *= k === '-' ? .85 : 1.18; map.clamp(); } } });
     this.setModal('title');
   }
   /** Branche la carte, au départ et à chaque changement de carte. */
@@ -178,7 +178,7 @@ export class Hud {
       case 'care': this.askCare(arg); break; case 'care!': this.doCare(arg); break;
       case 'careall': this.careAll = arg === '1'; this.sheetKey = ''; break;
       case 'autorenew': sim.s.autoRenew = !sim.s.autoRenew; this.sheetKey = ''; break;
-      case 'move': { const n = sim.node(id); if (!n || n.kind === 'district') break; this.close(); app.network = false; app.mode = { t: 'place', kind: n.kind, type: n.type, i: n.i, j: n.j, move: id }; this.map.focus(n); break; }
+      case 'move': { const n = sim.node(id); if (!n || n.kind === 'district') break; this.close(); app.network = false; app.mode = { t: 'place', kind: n.kind, type: n.type, i: n.i, j: n.j, move: id, rot: n.rot }; this.map.focus(n); break; }
       case 'tuto': this.setModal(''); this.tuto = 0; break; case 'tutoskip': this.tutoEnd(false); break; case 'tutonext': if (this.tuto >= 3) this.tutoEnd(true); else this.tuto++; break;
       case 'notuto': app.prefs.tuto = true; app.savePrefs(); this.setModal(''); break;
       case 'carnet': this.setModal('carnet'); break;
@@ -201,6 +201,8 @@ export class Hud {
       case 'node': { const n = sim.node(id); if (n) { this.open('node', id); this.map.focus(n, true); } break; }
       case 'build': { const [kind, type] = arg.split(':') as [Place, string]; this.close(); app.network = false; const at = this.map.freeSpot(type); app.mode = { t: 'place', kind, type, ...at }; const c = center(at); this.map.focusAt(c.x, c.y); break; }
       case 'line': this.close(); app.mode = { t: 'line', a: arg ? id : null, b: null }; break;
+      case 'turn': { const m = app.mode; if (m.t !== 'place') break; m.rot = sim.turned(m); this.sound.play('tap'); this.vibrate(10); break; }
+      case 'rotate': if (this.try_(sim.rotate(id), '', 'tap')) this.vibrate(10); break;
       case 'cancel': app.mode = { t: 'idle' }; break;
       case 'confirm': this.confirm(); break;
       case 'shed': sim.toggleShed(id); this.vibrate(80); this.sound.play('zap'); this.crisisKey = ''; break;
@@ -278,9 +280,10 @@ export class Hud {
   }
   private confirm() {
     const { app } = this, sim = app.sim, m = app.mode;
-    if (m.t === 'place' && m.move !== undefined) { const r = sim.move(m.move, m.i, m.j); if (this.try_(r, r.ok && !r.cost ? 'Déplacé, gratuit pendant le chantier' : 'Ouvrage déplacé, ses lignes ont suivi', 'build')) { this.vibrate(30); app.mode = { t: 'idle' }; } }
+    if (m.t === 'place' && m.move !== undefined) { const n = sim.node(m.move)!; if (n.i === m.i && n.j === m.j) { sim.rotate(m.move, m.rot); this.sound.play('build'); this.vibrate(30); app.mode = { t: 'idle' }; return; }
+      const r = sim.move(m.move, m.i, m.j); if (r.ok && m.rot !== undefined) sim.rotate(m.move, m.rot); if (this.try_(r, r.ok && !r.cost ? 'Déplacé, gratuit pendant le chantier' : 'Ouvrage déplacé, ses lignes ont suivi', 'build')) { this.vibrate(30); app.mode = { t: 'idle' }; } }
     else if (m.t === 'place') {
-      const r = m.kind === 'plant' ? sim.placePlant(m.type, m.i, m.j) : sim.placeSubstation(m.type, m.i, m.j);
+      const r = m.kind === 'plant' ? sim.placePlant(m.type, m.i, m.j, m.rot) : sim.placeSubstation(m.type, m.i, m.j, m.rot);
       if (this.try_(r, '', 'build') && r.ok) { this.vibrate(30); app.mode = { t: 'line', a: r.id, b: null }; }
     } else if (m.t === 'line' && m.a !== null && m.b !== null) { const b = m.b, r = sim.addLine(m.a, b); if (this.try_(r, `Ligne vers ${sim.node(b)?.name}, prête dans ${app.balance.network.lineBuildWeeks} semaines`, 'line')) { this.vibrate(20); app.mode = { t: 'idle' }; } }
   }
@@ -396,15 +399,15 @@ export class Hud {
     const a = map.toWorld(0, 0), b = map.toWorld(map.vw, map.vh); c.strokeStyle = '#fff'; c.lineWidth = 3; c.strokeRect(a.x * kx + 1.5, a.y * ky + 1.5, (b.x - a.x) * kx - 3, (b.y - a.y) * ky - 3);
   }
   private tool(m: Mode): string {
-    const { app } = this, sim = app.sim, b = app.balance;
+    const { app } = this, sim = app.sim, b = app.balance, turn = `<button class="cta ghost turn" data-act="turn" aria-label="Tourner le bâtiment">${ic('ic_turn')}<span>Tourner</span></button>`;
     if (m.t === 'place' && m.move !== undefined) {
-      const n = sim.node(m.move); if (!n) { app.mode = { t: 'idle' }; return ''; } const still = n.i === m.i && n.j === m.j, why = still ? null : sim.canMove(n.id, m.i, m.j), cost = sim.moveCost(n.id, m.i, m.j), poor = sim.s.budget < cost;
-      return `<p>${esc(still ? `Fais glisser ${n.name} vers sa nouvelle place` : why ?? (poor ? 'Budget insuffisant' : sim.ready(n) ? 'Ses lignes suivent. Touche Déplacer pour valider.' : 'Encore en chantier : le déplacement est gratuit'))}</p><button class="cta ghost" data-act="cancel">Annuler</button><button class="cta" data-act="confirm" ${still || why || poor ? 'disabled' : ''}>Déplacer <em>${still ? '' : cost ? money(b, cost) : 'Gratuit'}</em></button>`;
+      const n = sim.node(m.move); if (!n) { app.mode = { t: 'idle' }; return ''; } const still = n.i === m.i && n.j === m.j, spun = still && m.rot !== n.rot, why = still ? null : sim.canMove(n.id, m.i, m.j), cost = sim.moveCost(n.id, m.i, m.j), poor = sim.s.budget < cost;
+      return `<p>${esc(spun ? 'Touche Valider pour garder ce sens' : still ? `Fais glisser ${n.name} vers sa nouvelle place` : why ?? (poor ? 'Budget insuffisant' : sim.ready(n) ? 'Ses lignes suivent. Touche Déplacer pour valider.' : 'Encore en chantier : le déplacement est gratuit'))}</p><button class="cta ghost" data-act="cancel">Annuler</button>${turn}<button class="cta" data-act="confirm" ${(still && !spun) || why || (!still && poor) ? 'disabled' : ''}>${spun ? 'Valider' : 'Déplacer'} <em>${still ? '' : cost ? money(b, cost) : 'Gratuit'}</em></button>`;
     }
     if (m.t === 'place') {
       const why = sim.canPlace(m.i, m.j, m.type), cost = m.kind === 'plant' ? sim.plantCost(m.type) : sim.subCost(m.type), d = m.kind === 'plant' ? sim.plantDef(m.type) : null;
       const extra = d?.flowNominal || d?.flowRequired ? S.waterHint(sim, m.type, m.i, m.j) : '';
-      return `<p>${why ?? (extra || 'Fais glisser le bâtiment, puis valide')}</p><button class="cta ghost" data-act="cancel">Annuler</button><button class="cta" data-act="confirm" ${why || sim.s.budget < cost ? 'disabled' : ''}>Bâtir <em>${money(b, cost)}</em></button>`;
+      return `<p>${why ?? (extra || 'Fais glisser le bâtiment, puis valide')}</p><button class="cta ghost" data-act="cancel">Annuler</button>${turn}<button class="cta" data-act="confirm" ${why || sim.s.budget < cost ? 'disabled' : ''}>Bâtir <em>${money(b, cost)}</em></button>`;
     }
     if (m.t !== 'line') return '';
     const a = m.a !== null ? sim.node(m.a) : null, c = m.b !== null ? sim.node(m.b) : null; if (m.a !== null && !a) { app.mode = { t: 'idle' }; return ''; }

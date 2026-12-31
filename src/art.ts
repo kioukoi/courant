@@ -203,7 +203,7 @@ function gas(c: C) {
   yard(c, '#b4b7b0'); box(c, -.8, -.6, .5, .4, 46, '#b8c4c8', '#dfe6e6'); stack(c, -.42, -.7, 116, 9, 8, '#c9ced0'); box(c, -.2, -.6, .5, .4, 46, '#b8c4c8', '#dfe6e6'); stack(c, .2, -.7, 116, 9, 8, '#c9ced0');
   box(c, -.8, .05, 1.15, .4, 26, '#7f9ea6', '#a9c3c6'); windows(c, -.8, .05, 1.15, .4, 0, 7, 2, 1, 24, false, () => 1); gantry(c, .45, -.75); transformer(c, .5, -.4); tank(c, .62, .25, 17, 30, '#e3e6e2'); tank(c, .62, .62, 17, 30, '#e3e6e2'); yardEnd(c);
 }
-export const WHEEL = P(-.36, .14, 14), MAST = P(.55, .5);
+export const WHEEL = P(-.36, .14, 14), WHEEL_BACK = P(-.2, -.24, 16), MAST = P(.55, .5);
 export const BLADES: [number, number][] = [[P(-.5, -.45)[0], P(-.5, -.45)[1] - 132], [P(.5, -.2)[0], P(.5, -.2)[1] - 132], [P(-.1, .6)[0], P(-.1, .6)[1] - 132]];
 function wind(c: C) {
   plate(c, '#9fb760'); for (const [i, j] of [[-.5, -.45], [.5, -.2], [-.1, .6]]) { const [x, y] = P(i, j); c.fillStyle = 'rgba(40,45,20,.2)'; c.beginPath(); c.ellipse(x + 16, y, 22, 4, 0, 0, 7); c.fill(); tank(c, i, j, 8, 4, '#c9c6bb'); const g = c.createLinearGradient(x - 4, 0, x + 4, 0); g.addColorStop(0, '#fbfbf8'); g.addColorStop(1, '#a9aca8'); poly(c, [[x - 4, y - 3], [x + 4, y - 3], [x + 2, y - 132], [x - 2, y - 132]], g); }
@@ -219,7 +219,7 @@ function solar(c: C) {
 }
 function water(c: C, pts: [number, number][]) { poly(c, pts, '#4c9ab4'); }
 function hydro(c: C) { // barrage : le fleuve descend vers la gauche, on voit la face aval
-  water(c, [P(-1, -1.5), P(1, -1.5), P(1.12, -.7), P(1.1, 0), P(-1.1, 0), P(-1.12, -.7)]); c.strokeStyle = 'rgba(200,235,240,.5)'; c.lineWidth = 1.6; for (let k = 0; k < 9; k++) { const a = P(-.8 + (k * .37) % 1.5, -1.2 + k * .12); c.beginPath(); c.moveTo(a[0] - 9, a[1]); c.lineTo(a[0] + 9, a[1]); c.stroke(); }
+  water(c, [P(-.45, -1.1), P(.45, -1.1), P(.95, -.6), P(1.1, 0), P(-1.1, 0), P(-.95, -.6)]); c.strokeStyle = 'rgba(200,235,240,.5)'; c.lineWidth = 1.6; for (let k = 0; k < 9; k++) { const v = -.98 + k * .09, a = P((-.75 + (k * .37) % 1.5) * (1.15 + v * .7), v); c.beginPath(); c.moveTo(a[0] - 9, a[1]); c.lineTo(a[0] + 9, a[1]); c.stroke(); }
   box(c, -1.45, -.14, .35, .3, 62, '#b5aea0'); box(c, -1.2, -.1, 2.4, .22, 50, '#c3bdb0', '#d8d3c7');
   for (let k = 0; k < 4; k++) { const i = -.82 + k * .42; poly(c, [P(i, .12, 44), P(i + .28, .12, 44), P(i + .3, .34, 0), P(i - .02, .34, 0)], '#a9dbe6'); c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 1.7; for (const u of [.06, .14, .22]) { c.beginPath(); c.moveTo(...P(i + u, .12, 42)); c.lineTo(...P(i + u, .33, 3)); c.stroke(); } box(c, i - .1, -.12, .08, .26, 60, '#cfc9bc'); }
   box(c, .8, -.12, .08, .26, 60, '#cfc9bc'); c.fillStyle = 'rgba(255,255,255,.75)'; for (let k = 0; k < 16; k++) { const [x, y] = P(-.85 + k * .11, .4 + (k % 3) * .06); c.beginPath(); c.ellipse(x, y, 12, 5, 0, 0, 7); c.fill(); }
@@ -231,6 +231,23 @@ function mill(c: C) {
   const [x, y] = P(-.36, .14, 14); c.strokeStyle = '#5f4430'; c.lineWidth = 3; c.beginPath(); c.ellipse(x, y, 19, 24, 0, 0, 7); c.stroke();
   gantry(c, .55, -.3);
 }
+/* Vues de dos : le courant s'éloigne, on voit la face amont. En miroir, elles donnent les quatre sens. */
+function hydroBack(c: C) {
+  c.fillStyle = 'rgba(255,255,255,.75)'; for (let k = 0; k < 18; k++) { const [x, y] = P(-.95 + k * .1, -.5 - (k % 3) * .07); c.beginPath(); c.ellipse(x, y, 12, 5, 0, 0, 7); c.fill(); }
+  box(c, 1.1, -.3, .42, .5, 40, '#d6cfbf', '#a65a48'); windows(c, 1.1, -.3, .42, .5, 0, 2, 3, 2, 18, false, () => 1);
+  box(c, -1.2, -.1, 2.4, .22, 50, '#b9b2a4', '#d8d3c7');
+  water(c, [P(-1.1, .12), P(1.1, .12), P(.95, .6), P(.45, 1.1), P(-.45, 1.1), P(-.95, .6)]);
+  for (let k = 0; k < 4; k++) { const i = -.82 + k * .42; poly(c, [P(i, .125, 34), P(i + .28, .125, 34), P(i + .28, .125, 0), P(i, .125, 0)], '#3f5560'); c.strokeStyle = 'rgba(205,220,222,.55)'; c.lineWidth = 1.3; for (const u of [.06, .12, .18, .24]) { c.beginPath(); c.moveTo(...P(i + u, .125, 33)); c.lineTo(...P(i + u, .125, 1)); c.stroke(); } box(c, i - .1, .1, .08, .16, 60, '#cfc9bc'); }
+  box(c, .8, .1, .08, .16, 60, '#cfc9bc'); box(c, -1.45, -.14, .35, .3, 62, '#b5aea0');
+  c.strokeStyle = 'rgba(200,235,240,.55)'; c.lineWidth = 1.6; for (let k = 0; k < 9; k++) { const v = .3 + k * .085, a = P((-.75 + (k * .37) % 1.5) * (1.15 - v * .7), v); c.beginPath(); c.moveTo(a[0] - 9, a[1]); c.lineTo(a[0] + 9, a[1]); c.stroke(); }
+}
+function millBack(c: C) {
+  gantry(c, .55, -.3); water(c, [P(-.45, 0), P(.45, 0), P(.45, .9), P(-.45, .9)]);
+  c.fillStyle = 'rgba(255,255,255,.7)'; for (let k = 0; k < 7; k++) { const [x, y] = P(-.4 + k * .13, -.2); c.beginPath(); c.ellipse(x, y, 8, 3.4, 0, 0, 7); c.fill(); }
+  gable(c, -1.05, -.35, .55, .5, 32, 20, '#c9b38c', '#7a5142'); windows(c, -1.05, -.35, .55, .5, 0, 3, 0, 1, 30, false, () => 1);
+  const [x, y] = WHEEL_BACK; c.strokeStyle = '#5f4430'; c.lineWidth = 3; c.beginPath(); c.ellipse(x, y, 19, 24, 0, 0, 7); c.stroke();
+  box(c, -.62, -.06, 1.24, .12, 12, '#8a6a4a', '#a98760'); c.strokeStyle = 'rgba(200,235,240,.55)'; c.lineWidth = 1.5; for (let k = 0; k < 5; k++) { const a = P(-.25 + (k * .37) % .55, .24 + k * .13); c.beginPath(); c.moveTo(a[0] - 7, a[1]); c.lineTo(a[0] + 7, a[1]); c.stroke(); }
+}
 function poste(c: C, l: number) {
   yard(c, '#b7b2a5'); for (const j of l ? [-.7, .55] : [-.7]) { const a = P(-.7, j), b = P(.7, j), h = l === 2 ? 62 : 48; c.strokeStyle = '#6d6e68'; c.lineWidth = 2.4; c.beginPath(); for (const t of [0, .5, 1]) { const x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t; c.moveTo(x - 4, y); c.lineTo(x, y - h); c.lineTo(x + 4, y); } c.moveTo(a[0], a[1] - h); c.lineTo(b[0], b[1] - h); c.moveTo(a[0], a[1] - h + 8); c.lineTo(b[0], b[1] - h + 8); c.stroke(); if (j < 0) for (const [i, k] of l ? [[-.62, -.3], [-.08, -.3], [.44, -.3], [-.3, .12]] : [[-.35, -.1], [.2, -.1]]) { c.save(); const [x, y] = P(i, k); c.translate(x, y); c.scale(1.7, 1.7); transformer(c, 0, 0); c.restore(); } }
   box(c, .45, .3, .36, .3, 18, '#ddd3bb', '#a65a48'); yardEnd(c);
@@ -241,7 +258,7 @@ const b2 = { w: 270, h: 230, ox: 135, oy: 160 }, tall = { w: 270, h: 310, ox: 13
 export const SPRITES: Tex[] = [
   ...LIFE_SPRITES, ...TROUPE_SPRITES,
   { key: 'coal', ...b2, draw: c => coal(c, false) }, { key: 'coal_big', ...b2, h: 260, oy: 190, draw: c => coal(c, true) }, { key: 'site', ...b2, draw: site },
-  { key: 'mill', ...b2, draw: mill }, { key: 'hydro', w: 400, h: 280, ox: 200, oy: 170, draw: hydro }, { key: 'oil', ...tall, draw: oil }, { key: 'gas', ...tall, draw: gas }, { key: 'nuclear', ...tall, draw: nuclear }, { key: 'wind', ...tall, draw: wind }, { key: 'geo', ...b2, draw: geo }, { key: 'solar', ...b2, draw: solar },
+  { key: 'mill', ...b2, draw: mill }, { key: 'mill_b', ...b2, draw: millBack }, { key: 'hydro_b', w: 400, h: 280, ox: 200, oy: 170, draw: hydroBack }, { key: 'hydro', w: 400, h: 280, ox: 200, oy: 170, draw: hydro }, { key: 'oil', ...tall, draw: oil }, { key: 'gas', ...tall, draw: gas }, { key: 'nuclear', ...tall, draw: nuclear }, { key: 'wind', ...tall, draw: wind }, { key: 'geo', ...b2, draw: geo }, { key: 'solar', ...b2, draw: solar },
   ...[0, 1, 2].map(l => ({ key: 'poste' + (l + 1), ...b2, draw: (c: C) => poste(c, l) })),
   { key: 'blade', w: 90, h: 90, ox: 45, oy: 45, draw: c => { for (let k = 0; k < 3; k++) { c.save(); c.rotate(k * 2.0944); poly(c, [[-2.4, 0], [2.4, 0], [1, -40], [-.4, -40]], '#f4f4f0'); c.restore(); } c.fillStyle = '#c9ccc8'; c.beginPath(); c.arc(0, 0, 3.6, 0, 7); c.fill(); } },
   { key: 'flame', w: 50, h: 70, ox: 25, oy: 60, draw: c => { const f = (s: number, a: string, b: string) => { const g = c.createLinearGradient(0, -50 * s, 0, 0); g.addColorStop(0, a); g.addColorStop(1, b); c.fillStyle = g; c.beginPath(); c.moveTo(0, -52 * s); c.bezierCurveTo(6 * s, -34 * s, 19 * s, -26 * s, 16 * s, -10 * s); c.bezierCurveTo(14 * s, 3 * s, -14 * s, 3 * s, -16 * s, -10 * s); c.bezierCurveTo(-18 * s, -24 * s, -5 * s, -28 * s, 0, -52 * s); c.fill(); }; c.shadowColor = '#ff7a1a'; c.shadowBlur = 14; f(1, '#ff5a1f', '#ff9a2e'); c.shadowBlur = 0; f(.62, '#ffb52e', '#fff2a8'); } },

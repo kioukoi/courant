@@ -1,5 +1,15 @@
 [
   {
+    "v": "1.7.0",
+    "date": "2026-12-31T16:04:00Z",
+    "notes": [
+      "Les moulins et les barrages se posent d'eux-mêmes dans le sens du courant, sur les quatre cartes",
+      "Bouton « Tourner » pendant la pose, le déplacement et dans la fiche de chaque ouvrage, gratuit (touche R sur ordinateur)",
+      "Moulins et barrages vus de dos quand le fleuve s'éloigne",
+      "Les ouvrages des parties déjà commencées se remettent dans le bon sens"
+    ]
+  },
+  {
     "v": "1.6.0",
     "date": "2026-12-31T13:17:00Z",
     "notes": [

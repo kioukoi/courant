@@ -4,7 +4,7 @@ import { mapDef, setMap, startDistricts, terrain } from './world';
 import { century, hash, unlock } from './meta';
 
 export type Place = 'plant' | 'substation';
-export type Mode = { t: 'idle' } | { t: 'place'; kind: Place; type: string; i: number; j: number; /** ouvrage déjà posé que l'on déplace */ move?: number } | { t: 'line'; a: number | null; b: number | null };
+export type Mode = { t: 'idle' } | { t: 'place'; kind: Place; type: string; i: number; j: number; /** ouvrage déjà posé que l'on déplace */ move?: number; /** sens choisi à la main */ rot?: number } | { t: 'line'; a: number | null; b: number | null };
 export interface SaveInfo { slot: string; year: number; pop: number; date: string }
 export interface Best { score: number; year: number; pop: number; date: string }
 export interface ScoreResult { parts: Sim['score']; level: string; isNew: boolean; best: number }

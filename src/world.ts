@@ -69,6 +69,12 @@ export const terrain = {
     return x >= a.x0 && x <= a.x1 && y >= a.y0 && y <= a.y1 && distToPath(x, y, RAIL) > 44 && RIVERS.every(r => distToPath(x, y, r.path) > r.width / 2 + 40) && !nearHill(x, y, 34);
   }),
   river: (i: number, j: number) => memo(rc, i, j, () => { const c = center({ i, j }); return nearestRiver(c.x, c.y); }),
+  /** Sens du courant à cet endroit : 0 vers le bas à gauche, 1 vers le haut à gauche, 2 vers le haut à droite, 3 vers le bas à droite. */
+  facing(i: number, j: number) {
+    const c = center({ i, j }), P = RIVERS[this.river(i, j).r].path; let k = 0, best = 1e9; P.forEach((p, q) => { const d = Math.hypot(p.x - c.x, p.y - c.y); if (d < best) { best = d; k = q; } });
+    let a = k, b = k; const far = (q: number) => Math.hypot(P[q].x - P[k].x, P[q].y - P[k].y) > 70; while (a > 0 && !far(a)) a--; while (b < P.length - 1 && !far(b)) b++;
+    const dx = P[b].x - P[a].x, dy = P[b].y - P[a].y; return dx < 0 ? (dy >= 0 ? 0 : 1) : (dy < 0 ? 2 : 3);
+  },
   onRiver(i: number, j: number) { const c = center({ i, j }), r = this.river(i, j); return r.dist < 32 && c.x > 90 && c.x < W - 90 && c.y > 420; },
 };
 

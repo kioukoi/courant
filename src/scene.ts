@@ -8,7 +8,7 @@ import { Life } from './life'; import { vu } from './anims';
 import { BLADES, SPRITES, STACKS, HOOK, riverOverlay, terrainArt, trees } from './art';
 
 type Img = PhaserNS.GameObjects.Image;
-interface NodeView { img: Img; lit: Img | null; key: string; x: number; y: number }
+interface NodeView { img: Img; lit: Img | null; key: string; flip: boolean; x: number; y: number }
 interface LineView { id: number; path: Pt[]; cum: number[]; len: number; poles: Img[] }
 const COLORS: Record<NetStatus, number> = { ok: 0x38bdf8, warn: 0xe9c46a, deficit: 0xef4444, blackout: 0xef4444, unpowered: 0x8a8a84, idle: 0x10b981 };
 const D = { ground: 0, mark: 2, objects: 10, wires: 4000, flow: 4100, smoke: 4200, night: 5000, lit: 5100, sky: 5150, net: 5200, netline: 5300, netflow: 5400, netnode: 5500, ghost: 6000 };
@@ -154,6 +154,8 @@ export class MapView {
   private levelOf(n: GNode) { const L = this.app.balance.districts.visualLevels; let l = 0; for (let k = 0; k < Math.min(5, L.length); k++) if (n.pop >= L[k]) l = k; return l; }
   private keyOf(n: GNode) { if (!this.app.sim.ready(n)) return 'site'; if (n.kind === 'plant') return this.plantKey(n.type); if (n.kind === 'substation') return 'poste' + (Math.max(0, this.app.balance.substationTypes.findIndex(t => t.id === n.type)) % 3 + 1); return 'd' + this.levelOf(n); }
 
+  /** Image et miroir d'un ouvrage selon son sens. Sur un fleuve : de face ou de dos ; ailleurs, le miroir suffit. */
+  private view(key: string, n: { type: string; i: number; j: number; rot?: number }) { const r = this.app.sim.facing(n), b = key + '_b'; return { key: (r === 1 || r === 2) && this.app.sim.wetSite(n.type) && SPRITES.some(q => q.key === b) ? b : key, flip: key !== 'site' && r % 2 === 1 }; }
   private plantKey(type: string) { const k = this.app.sim.plantDef(type).sprite ?? 'coal'; return SPRITES.some(q => q.key === k) ? k : 'coal'; }
 
   // ---------- synchronisation ----------
@@ -162,22 +164,23 @@ export class MapView {
     if (quiet) { this.simRef = sim; for (const v of this.nodes.values()) { v.img.destroy(); v.lit?.destroy(); } this.nodes.clear(); this.known.clear(); this.litBy.clear(); this.lamp.clear(); this.life.troupe.clear(); this.sig = ''; }
     let topo = '';
     for (const n of sim.s.nodes) {
-      live.add(n.id); const key = this.keyOf(n); let v = this.nodes.get(n.id);
-      if (!v) { const c = center(n); v = { img: this.sprite(key, c.x, c.y, D.objects + c.y + 20), lit: null, key, x: c.x, y: c.y }; this.nodes.set(n.id, v); if (fx) { this.life.born(v.img, c); this.onMoment('born', c.x, c.y, n); } }
-      else if (v.key !== key) { const was = v.key; this.setKey(v.img, key); v.key = key; if (fx) { if (was === 'site') { this.life.opened(v.img, v); this.onMoment('opened', v.x, v.y, n); } else if (n.kind !== 'district' || +key[1] > +was[1]) { this.life.evolved(v.img, v); this.onMoment('evolved', v.x, v.y, n); } } v.lit?.destroy(); v.lit = null; }
+      live.add(n.id); const { key, flip } = n.kind === 'district' ? { key: this.keyOf(n), flip: false } : this.view(this.keyOf(n), n); let v = this.nodes.get(n.id);
+      if (!v) { const c = center(n); v = { img: this.sprite(key, c.x, c.y, D.objects + c.y + 20), lit: null, key, flip, x: c.x, y: c.y }; v.img.setFlipX(flip); this.nodes.set(n.id, v); if (fx) { this.life.born(v.img, c); this.onMoment('born', c.x, c.y, n); } }
+      else if (v.key !== key) { const was = v.key; this.setKey(v.img, key); v.key = key; if (fx && was.replace('_b', '') !== key.replace('_b', '')) { if (was === 'site') { this.life.opened(v.img, v); this.onMoment('opened', v.x, v.y, n); } else if (n.kind !== 'district' || +key[1] > +was[1]) { this.life.evolved(v.img, v); this.onMoment('evolved', v.x, v.y, n); } } v.lit?.destroy(); v.lit = null; }
+      if (v.flip !== flip) { v.flip = flip; v.img.setFlipX(flip); }
       { const c = center(n); if (v.x !== c.x || v.y !== c.y) { const from = { x: v.x, y: v.y }; v.x = c.x; v.y = c.y; v.img.setDepth(D.objects + c.y + 20); if (fx) { this.life.moved(v.img, from, c); this.onMoment('moved', c.x, c.y, n); } else v.img.setPosition(c.x, c.y); } }
       if (n.kind === 'district' && key !== 'site') {
         v.lit ??= this.sprite(key + 'lit', v.x, v.y, D.lit); v.lit.setAlpha(n.served > 0 ? Math.min(1, this.nightA * 2.2) : 0);
         const off = sim.netOf(n.id)!.capacity > 0 && n.served <= 0, on = n.served > 0, was = this.litBy.get(n.id); if (was !== on) { this.litBy.set(n.id, on); if (fx && was !== undefined && (on || off || was)) { const first = on && !this.lamp.has(n.id); this.life.lights(v, on, first); if (first) this.onMoment('first', v.x, v.y, n); } } if (on) this.lamp.add(n.id); if (on && this.nightA > .1) vu('fenetres'); v.img.setTint(off ? 0x6f7685 : 0xffffff);
       } else v.img.setTint(n.broken ? 0x7a6a66 : 0xffffff);
-      topo += n.id + ':' + n.i + ':' + n.j + ',';
+      topo += n.id + ':' + n.i + ':' + n.j + (flip ? 'm' : '') + ',';
     }
-    for (const [id, v] of this.nodes) if (!live.has(id)) { if (fx) { this.life.gone(v.key, v); this.onMoment('gone', v.x, v.y); } this.scene.tweens.killTweensOf(v.img); v.img.destroy(); v.lit?.destroy(); this.nodes.delete(id); topo += 'x' + id; }
+    for (const [id, v] of this.nodes) if (!live.has(id)) { if (fx) { this.life.gone(v.key, v, v.flip); this.onMoment('gone', v.x, v.y); } this.scene.tweens.killTweensOf(v.img); v.img.destroy(); v.lit?.destroy(); this.nodes.delete(id); topo += 'x' + id; }
     const sig = sim.version + '|' + sim.s.techs.length + '|' + topo + sim.s.nets.map(n => n.id + n.status).join() + sim.s.lines.length + sim.s.lines.map(l => l.load > 1 ? 'x' : l.load > .85 ? 'y' : '').join(',');
     if (sig !== this.sig) { this.sig = sig; this.rebuildLines(fx); this.hideTrees(); }
   }
   private hideTrees() { const cs = this.app.sim.s.nodes.map(center); for (const t of this.treeImgs) t.off = cs.some(c => { const dy = t.y - c.y; return Math.abs(t.x - c.x) / 150 + Math.abs(dy) / (dy > 0 ? 105 : 72) < 1; }); }
-  hook(n: GNode): Pt { const c = center(n), h = HOOK[n.kind]; return { x: c.x + h.x, y: c.y + h.y }; }
+  hook(n: GNode): Pt { const c = center(n), h = HOOK[n.kind]; return { x: c.x + h.x * this.life.side(n), y: c.y + h.y }; }
   private rebuildLines(fx: boolean) {
     const had = new Set(this.known.keys());
     const sim = this.app.sim, g = this.wires; g.clear();
@@ -236,7 +239,7 @@ export class MapView {
     k = 0;
     for (const n of sim.s.nodes) if (n.kind === 'plant' && n.prod > 0) {
       const v = this.nodes.get(n.id)!, st = STACKS[v.key]; if (!st) continue; vu(v.key === 'nuclear' ? 'nucleaire' : 'fumees'); const load = Math.min(1, n.prod / sim.plantDef(n.type).mw), big = v.key === 'nuclear' ? 1.9 : v.key === 'geo' ? .7 : 1;
-      for (const [sx, sy] of st) for (let q = 0; q < 4 && k < 260; q++) { const t = (this.time * .28 + q / 4 + sx * .013) % 1; this.pool(this.smokes, k++, 'smoke', D.smoke).setPosition(v.x + sx + t * this.life.wx * (14 + this.life.wind * 95) + Math.sin(t * 5 + sx) * 4, v.y + sy - 6 - t * (62 - this.life.wy * this.life.wind * 60)).setScale((.35 + t * 1.25) * big / this.ts).setAlpha((1 - t) * Math.min(1, t * 6) * (.3 + load * .5)); }
+      const sd = v.flip ? -1 : 1; for (const [sx0, sy] of st) for (let q = 0, sx = sx0 * sd; q < 4 && k < 260; q++) { const t = (this.time * .28 + q / 4 + sx * .013) % 1; this.pool(this.smokes, k++, 'smoke', D.smoke).setPosition(v.x + sx + t * this.life.wx * (14 + this.life.wind * 95) + Math.sin(t * 5 + sx) * 4, v.y + sy - 6 - t * (62 - this.life.wy * this.life.wind * 60)).setScale((.35 + t * 1.25) * big / this.ts).setAlpha((1 - t) * Math.min(1, t * 6) * (.3 + load * .5)); }
     }
     this.trim(this.smokes, k);
     for (const g of this.glints) { const R = RIVERS[g.r], P = R.path, q = R.width / 108; g.p = (g.p + g.v * dt) % 1; const f = g.p * (P.length - 2), a = P[f | 0], b = P[(f | 0) + 1], t = f % 1, an = Math.atan2(b.y - a.y, b.x - a.x); g.img.setPosition(a.x + (b.x - a.x) * t - Math.sin(an) * g.o * q, a.y + (b.y - a.y) * t + Math.cos(an) * g.o * q + 7 * q).setRotation(an).setAlpha(.5 * (1 - this.fxA.dry)); }
@@ -250,7 +253,7 @@ export class MapView {
   /** Éoliennes, incendies, étincelles, météo. */
   private fx(dt: number) {
     const sim = this.app.sim, s = sim.s, T = performance.now() / 1000; let k = 0; this.spinA += this.app.speed ? dt * (.5 + this.life.wind * 3.4) : 0;
-    for (const n of s.nodes) if (n.kind === 'plant' && this.nodes.get(n.id)?.key === 'wind') { vu('eoliennes'); const v = this.nodes.get(n.id)!; BLADES.forEach(([x, y], q) => this.pool(this.blades, k++, 'blade', 0).setPosition(v.x + x, v.y + y).setDepth(v.img.depth + 1).setRotation((n.broken ? 0 : this.spinA) + q)); }
+    for (const n of s.nodes) if (n.kind === 'plant' && this.nodes.get(n.id)?.key === 'wind') { vu('eoliennes'); const v = this.nodes.get(n.id)!; BLADES.forEach(([x, y], q) => this.pool(this.blades, k++, 'blade', 0).setPosition(v.x + (v.flip ? -x : x), v.y + y).setDepth(v.img.depth + 1).setRotation((n.broken ? 0 : this.spinA) + q)); }
     this.trim(this.blades, k); k = 0;
     const burn = (x: number, y: number, z: number) => { vu('incendie'); for (let q = 0; q < 3; q++) { const f = 1 + Math.sin(T * (9 + q * 3) + x + q) * .18; this.pool(this.flames, k++, 'flame', D.smoke + 20).setPosition(x + (q - 1) * 13 * z, y + (q % 2) * 5).setScale(z * (q === 1 ? .95 : .62) / this.ts, z * f * (q === 1 ? .95 : .62) / this.ts); } };
     for (const n of s.nodes) if (n.broken && n.fire) { const v = this.nodes.get(n.id)!; burn(v.x + 6, v.y - 14, 1); }
@@ -278,7 +281,7 @@ export class MapView {
       }
       for (const n of sim.s.nodes) {
         const c = center(n), st = sim.netOf(n.id).status, col = n.broken ? 0xef4444 : n.load > 1 && n.kind === 'substation' ? 0xef4444 : st === 'blackout' || st === 'deficit' ? 0xef4444 : st === 'warn' ? 0xe9c46a : n.kind === 'district' ? 0x10b981 : st === 'unpowered' || st === 'idle' ? 0x9aa4ae : 0x38bdf8;
-        this.pool(this.discs, k, 'disc', D.netnode).setPosition(c.x, c.y).setTint(col); const key = this.nodes.get(n.id)?.key ?? 'site', im = this.pool(this.icons, k, key, D.netnode + 1); if (im.texture.key !== key) this.setKey(im, key); im.setPosition(c.x, c.y + 4).setScale(.42 / this.ts).setDepth(D.netnode + 1 + c.y / 10000); k++;
+        this.pool(this.discs, k, 'disc', D.netnode).setPosition(c.x, c.y).setTint(col); const key = this.nodes.get(n.id)?.key ?? 'site', im = this.pool(this.icons, k, key, D.netnode + 1); if (im.texture.key !== key) this.setKey(im, key); im.setFlipX(!!this.nodes.get(n.id)?.flip).setPosition(c.x, c.y + 4).setScale(.42 / this.ts).setDepth(D.netnode + 1 + c.y / 10000); k++;
       }
     }
     this.trim(this.netdots, d); this.trim(this.discs, k); this.trim(this.icons, k);
@@ -290,10 +293,10 @@ export class MapView {
     const mv = m.t === 'place' ? m.move ?? null : null; if (mv !== this.dim) { if (this.dim !== null) this.nodes.get(this.dim)?.img.setAlpha(1); this.dim = mv; } if (mv !== null) this.nodes.get(mv)?.img.setAlpha(.35);
     const pl = m.t === 'place'; this.ghost.setVisible(pl); this.ghostCell.setVisible(pl);
     if (m.t === 'place') {
-      const c = center(m), key = m.kind === 'plant' ? this.plantKey(m.type) : 'poste1', ok = m.move === undefined ? !sim.canPlace(m.i, m.j, m.type) : !sim.canMove(m.move, m.i, m.j);
+      const c = center(m), { key, flip } = this.view(m.kind === 'plant' ? this.plantKey(m.type) : 'poste1', m), ok = m.move === undefined ? !sim.canPlace(m.i, m.j, m.type) : !sim.canMove(m.move, m.i, m.j);
       if (this.ghost.texture.key !== key) this.setKey(this.ghost, key);
       this.drawGrid(m.i, m.j, m.kind === 'substation' ? this.app.balance.network.reachCells.poste : this.app.balance.network.reachCells.direct, m.move);
-      this.ghost.setPosition(c.x, c.y).setTint(ok ? 0xffffff : 0xff8a80); this.setKey(this.ghostCell, ok ? 'cell_ok' : 'cell_bad'); this.ghostCell.setPosition(c.x, c.y).setScale(1.1 / this.ts);
+      this.ghost.setFlipX(flip).setPosition(c.x, c.y).setTint(ok ? 0xffffff : 0xff8a80); this.setKey(this.ghostCell, ok ? 'cell_ok' : 'cell_bad'); this.ghostCell.setPosition(c.x, c.y).setScale(1.1 / this.ts);
     } else if (m.t === 'line') { for (const n of sim.s.nodes) if (m.a === null) mark(n, 'cell_ok'); else if (n.id === m.a || n.id === m.b) mark(n, 'cell_ring'); else if (sim.checkLine(m.a, n.id).ok) mark(n, 'cell_ok'); }
     else if (this.app.selected !== null) { const n = sim.node(this.app.selected); if (n) mark(n, 'cell_ring'); }
     this.trim(this.marks, k);

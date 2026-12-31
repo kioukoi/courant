@@ -168,18 +168,18 @@ export class Sim {
     if (def?.nearWaterPx && this.terrain.river(i, j).dist > def.nearWaterPx) return 'Trop loin du fleuve';
     return null;
   }
-  private place(kind: Kind, type: string, name: string, i: number, j: number, cost: number, weeks: number): Result {
+  private place(kind: Kind, type: string, name: string, i: number, j: number, cost: number, weeks: number, rot?: number): Result {
     const why = this.canPlace(i, j, type); if (why) return { ok: false, reason: why };
     if (this.s.budget < cost) return { ok: false, reason: 'Budget insuffisant' };
-    const n = this.mkNode(kind, type, name, i, j, this.s.tick + weeks, cost);
+    const n = this.mkNode(kind, type, name, i, j, this.s.tick + weeks, cost); if (rot !== undefined) n.rot = rot;
     this.s.nodes.push(n); this.spend(cost); if (kind === 'substation') this.tally('hub'); this.note('chantier', `Construction : ${n.name}`, this.fmt(-cost)); this.changed(); return { ok: true, id: n.id, cost };
   }
   private count(kind: Kind, type: string) { let k = 1; const names = new Set(this.s.nodes.filter(n => n.kind === kind && n.type === type).map(n => n.name)), s = kind === 'plant' ? this.plantDef(type).short : 'Poste'; while (names.has(`${s} n° ${k}`)) k++; return `${s} n° ${k}`; }
-  placePlant(type: string, i: number, j: number): Result { const d = this.b.plants.find(p => p.id === type); if (!d || !this.unlocked(d)) return { ok: false, reason: 'Centrale pas encore débloquée' }; return this.place('plant', type, this.count('plant', type), i, j, this.plantCost(type), d.buildWeeks); }
-  placeSubstation(type: string, i: number, j: number): Result {
+  placePlant(type: string, i: number, j: number, rot?: number): Result { const d = this.b.plants.find(p => p.id === type); if (!d || !this.unlocked(d)) return { ok: false, reason: 'Centrale pas encore débloquée' }; return this.place('plant', type, this.count('plant', type), i, j, this.plantCost(type), d.buildWeeks, rot); }
+  placeSubstation(type: string, i: number, j: number, rot?: number): Result {
     const d = this.subType(type); if (!this.unlocked(d)) return { ok: false, reason: 'Poste pas encore débloqué' };
     let k = 1; const names = new Set(this.s.nodes.map(n => n.name)); while (names.has(`Poste n° ${k}`)) k++;
-    return this.place('substation', type, `Poste n° ${k}`, i, j, this.subCost(type), d.buildWeeks);
+    return this.place('substation', type, `Poste n° ${k}`, i, j, this.subCost(type), d.buildWeeks, rot);
   }
   /** Les quartiers naissent seuls : près d'un quartier qui se remplit, ou au loin pour un village isolé. */
   private towns() {
@@ -232,6 +232,12 @@ export class Sim {
     for (const l of this.linesOf(id)) { const o = this.node(l.a === id ? l.b : l.a)!, len = this.lineLength(to, o); if (len > l.len + .01) c += Math.max(0, this.lineCost(len, l.type) - this.lineCost(l.len, l.type)) * (1 + (l.n - 1) * this.b.network.circuitShare); }
     return this.round(c);
   }
+  /** Sens d'un ouvrage : les moulins et barrages suivent le courant tant que le joueur n'a pas choisi. */
+  wetSite(type: string) { return this.b.plants.find(p => p.id === type)?.site === 'river'; }
+  facing(n: { type: string; i: number; j: number; rot?: number }) { return n.rot ?? (this.wetSite(n.type) ? this.terrain.facing(n.i, n.j) : 0); }
+  /** Sens suivant : un quart de tour sur un fleuve, vu de l'autre côté ailleurs. */
+  turned(n: { type: string; i: number; j: number; rot?: number }) { return (this.facing(n) + 1) % (this.wetSite(n.type) ? 4 : 2); }
+  rotate(id: number, rot?: number): Result { const n = this.node(id); if (!n || n.kind === 'district') return { ok: false, reason: 'Un quartier ne se tourne pas' }; n.rot = rot ?? this.turned(n); return { ok: true, id, cost: 0 }; }
   /** Raison d'un refus, ou null si l'ouvrage peut aller en (i, j) sans perdre de ligne. */
   canMove(id: number, i: number, j: number): string | null {
     const n = this.node(id); if (!n || n.kind === 'district') return 'Un quartier ne se déplace pas'; if (n.broken) return 'Répare-le avant de le déplacer'; if (this.s.crisis) return 'Impossible pendant une crise';

@@ -266,6 +266,7 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
 .tel.wide #tuto,.tel.wide.lowh #tuto{left:50%}.tel.wide.lowh:has(>#sheet:not([hidden])) #tuto{left:250px}
 .tel.wide.lowh:not(:has(>#sheet:not([hidden]))) #tuto{left:auto;right:calc(var(--sr) + 84px);top:var(--st);margin:0;width:min(340px,42%);padding:10px}
 .tel.lowh .mbox{gap:8px}.tel.lowh .mbox p{font-size:calc(var(--n-caption)*var(--f));line-height:1.3}.tel.lowh .mbox h1{font-size:calc(var(--n-h2)*var(--f))}.tel.lowh.wide #modal>.mbox{padding:var(--sp-sm) var(--sp-md);width:min(600px,100%)}
+#tool .cta em:empty{display:none}
 </style></head>
 <body><main id="app"><div id="map"></div></main>
 <!-- ÉQUILIBRAGE : copies intégrées des fichiers JSON, modifiables ici aussi -->
@@ -1704,11 +1705,12 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
       if (def?.nearWaterPx && this.terrain.river(i, j).dist > def.nearWaterPx) return "Trop loin du fleuve";
       return null;
     }
-    place(kind, type, name, i, j, cost, weeks) {
+    place(kind, type, name, i, j, cost, weeks, rot) {
       const why = this.canPlace(i, j, type);
       if (why) return { ok: false, reason: why };
       if (this.s.budget < cost) return { ok: false, reason: "Budget insuffisant" };
       const n = this.mkNode(kind, type, name, i, j, this.s.tick + weeks, cost);
+      if (rot !== void 0) n.rot = rot;
       this.s.nodes.push(n);
       this.spend(cost);
       if (kind === "substation") this.tally("hub");
@@ -1722,18 +1724,18 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
       while (names2.has(`${s3} n° ${k}`)) k++;
       return `${s3} n° ${k}`;
     }
-    placePlant(type, i, j) {
+    placePlant(type, i, j, rot) {
       const d = this.b.plants.find((p) => p.id === type);
       if (!d || !this.unlocked(d)) return { ok: false, reason: "Centrale pas encore débloquée" };
-      return this.place("plant", type, this.count("plant", type), i, j, this.plantCost(type), d.buildWeeks);
+      return this.place("plant", type, this.count("plant", type), i, j, this.plantCost(type), d.buildWeeks, rot);
     }
-    placeSubstation(type, i, j) {
+    placeSubstation(type, i, j, rot) {
       const d = this.subType(type);
       if (!this.unlocked(d)) return { ok: false, reason: "Poste pas encore débloqué" };
       let k = 1;
       const names2 = new Set(this.s.nodes.map((n) => n.name));
       while (names2.has(`Poste n° ${k}`)) k++;
-      return this.place("substation", type, `Poste n° ${k}`, i, j, this.subCost(type), d.buildWeeks);
+      return this.place("substation", type, `Poste n° ${k}`, i, j, this.subCost(type), d.buildWeeks, rot);
     }
     /** Les quartiers naissent seuls : près d'un quartier qui se remplit, ou au loin pour un village isolé. */
     towns() {
@@ -1830,6 +1832,23 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
         if (len > l.len + 0.01) c += Math.max(0, this.lineCost(len, l.type) - this.lineCost(l.len, l.type)) * (1 + (l.n - 1) * this.b.network.circuitShare);
       }
       return this.round(c);
+    }
+    /** Sens d'un ouvrage : les moulins et barrages suivent le courant tant que le joueur n'a pas choisi. */
+    wetSite(type) {
+      return this.b.plants.find((p) => p.id === type)?.site === "river";
+    }
+    facing(n) {
+      return n.rot ?? (this.wetSite(n.type) ? this.terrain.facing(n.i, n.j) : 0);
+    }
+    /** Sens suivant : un quart de tour sur un fleuve, vu de l'autre côté ailleurs. */
+    turned(n) {
+      return (this.facing(n) + 1) % (this.wetSite(n.type) ? 4 : 2);
+    }
+    rotate(id, rot) {
+      const n = this.node(id);
+      if (!n || n.kind === "district") return { ok: false, reason: "Un quartier ne se tourne pas" };
+      n.rot = rot ?? this.turned(n);
+      return { ok: true, id, cost: 0 };
     }
     /** Raison d'un refus, ou null si l'ouvrage peut aller en (i, j) sans perdre de ligne. */
     canMove(id, i, j) {
@@ -3133,6 +3152,24 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
       const c = center({ i, j });
       return nearestRiver(c.x, c.y);
     }),
+    /** Sens du courant à cet endroit : 0 vers le bas à gauche, 1 vers le haut à gauche, 2 vers le haut à droite, 3 vers le bas à droite. */
+    facing(i, j) {
+      const c = center({ i, j }), P2 = RIVERS[this.river(i, j).r].path;
+      let k = 0, best = 1e9;
+      P2.forEach((p, q) => {
+        const d = Math.hypot(p.x - c.x, p.y - c.y);
+        if (d < best) {
+          best = d;
+          k = q;
+        }
+      });
+      let a = k, b = k;
+      const far = (q) => Math.hypot(P2[q].x - P2[k].x, P2[q].y - P2[k].y) > 70;
+      while (a > 0 && !far(a)) a--;
+      while (b < P2.length - 1 && !far(b)) b++;
+      const dx = P2[b].x - P2[a].x, dy = P2[b].y - P2[a].y;
+      return dx < 0 ? dy >= 0 ? 0 : 1 : dy < 0 ? 2 : 3;
+    },
     onRiver(i, j) {
       const c = center({ i, j }), r = this.river(i, j);
       return r.dist < 32 && c.x > 90 && c.x < W - 90 && c.y > 420;
@@ -4733,6 +4770,7 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
     yardEnd(c);
   }
   var WHEEL = P(-0.36, 0.14, 14);
+  var WHEEL_BACK = P(-0.2, -0.24, 16);
   var MAST = P(0.55, 0.5);
   var BLADES = [[P(-0.5, -0.45)[0], P(-0.5, -0.45)[1] - 132], [P(0.5, -0.2)[0], P(0.5, -0.2)[1] - 132], [P(-0.1, 0.6)[0], P(-0.1, 0.6)[1] - 132]];
   function wind(c) {
@@ -4795,11 +4833,11 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
     poly3(c, pts, "#4c9ab4");
   }
   function hydro(c) {
-    water(c, [P(-1, -1.5), P(1, -1.5), P(1.12, -0.7), P(1.1, 0), P(-1.1, 0), P(-1.12, -0.7)]);
+    water(c, [P(-0.45, -1.1), P(0.45, -1.1), P(0.95, -0.6), P(1.1, 0), P(-1.1, 0), P(-0.95, -0.6)]);
     c.strokeStyle = "rgba(200,235,240,.5)";
     c.lineWidth = 1.6;
     for (let k = 0; k < 9; k++) {
-      const a = P(-0.8 + k * 0.37 % 1.5, -1.2 + k * 0.12);
+      const v = -0.98 + k * 0.09, a = P((-0.75 + k * 0.37 % 1.5) * (1.15 + v * 0.7), v);
       c.beginPath();
       c.moveTo(a[0] - 9, a[1]);
       c.lineTo(a[0] + 9, a[1]);
@@ -4851,6 +4889,72 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
     c.stroke();
     gantry(c, 0.55, -0.3);
   }
+  function hydroBack(c) {
+    c.fillStyle = "rgba(255,255,255,.75)";
+    for (let k = 0; k < 18; k++) {
+      const [x, y] = P(-0.95 + k * 0.1, -0.5 - k % 3 * 0.07);
+      c.beginPath();
+      c.ellipse(x, y, 12, 5, 0, 0, 7);
+      c.fill();
+    }
+    box(c, 1.1, -0.3, 0.42, 0.5, 40, "#d6cfbf", "#a65a48");
+    windows(c, 1.1, -0.3, 0.42, 0.5, 0, 2, 3, 2, 18, false, () => 1);
+    box(c, -1.2, -0.1, 2.4, 0.22, 50, "#b9b2a4", "#d8d3c7");
+    water(c, [P(-1.1, 0.12), P(1.1, 0.12), P(0.95, 0.6), P(0.45, 1.1), P(-0.45, 1.1), P(-0.95, 0.6)]);
+    for (let k = 0; k < 4; k++) {
+      const i = -0.82 + k * 0.42;
+      poly3(c, [P(i, 0.125, 34), P(i + 0.28, 0.125, 34), P(i + 0.28, 0.125, 0), P(i, 0.125, 0)], "#3f5560");
+      c.strokeStyle = "rgba(205,220,222,.55)";
+      c.lineWidth = 1.3;
+      for (const u of [0.06, 0.12, 0.18, 0.24]) {
+        c.beginPath();
+        c.moveTo(...P(i + u, 0.125, 33));
+        c.lineTo(...P(i + u, 0.125, 1));
+        c.stroke();
+      }
+      box(c, i - 0.1, 0.1, 0.08, 0.16, 60, "#cfc9bc");
+    }
+    box(c, 0.8, 0.1, 0.08, 0.16, 60, "#cfc9bc");
+    box(c, -1.45, -0.14, 0.35, 0.3, 62, "#b5aea0");
+    c.strokeStyle = "rgba(200,235,240,.55)";
+    c.lineWidth = 1.6;
+    for (let k = 0; k < 9; k++) {
+      const v = 0.3 + k * 0.085, a = P((-0.75 + k * 0.37 % 1.5) * (1.15 - v * 0.7), v);
+      c.beginPath();
+      c.moveTo(a[0] - 9, a[1]);
+      c.lineTo(a[0] + 9, a[1]);
+      c.stroke();
+    }
+  }
+  function millBack(c) {
+    gantry(c, 0.55, -0.3);
+    water(c, [P(-0.45, 0), P(0.45, 0), P(0.45, 0.9), P(-0.45, 0.9)]);
+    c.fillStyle = "rgba(255,255,255,.7)";
+    for (let k = 0; k < 7; k++) {
+      const [x2, y2] = P(-0.4 + k * 0.13, -0.2);
+      c.beginPath();
+      c.ellipse(x2, y2, 8, 3.4, 0, 0, 7);
+      c.fill();
+    }
+    gable(c, -1.05, -0.35, 0.55, 0.5, 32, 20, "#c9b38c", "#7a5142");
+    windows(c, -1.05, -0.35, 0.55, 0.5, 0, 3, 0, 1, 30, false, () => 1);
+    const [x, y] = WHEEL_BACK;
+    c.strokeStyle = "#5f4430";
+    c.lineWidth = 3;
+    c.beginPath();
+    c.ellipse(x, y, 19, 24, 0, 0, 7);
+    c.stroke();
+    box(c, -0.62, -0.06, 1.24, 0.12, 12, "#8a6a4a", "#a98760");
+    c.strokeStyle = "rgba(200,235,240,.55)";
+    c.lineWidth = 1.5;
+    for (let k = 0; k < 5; k++) {
+      const a = P(-0.25 + k * 0.37 % 0.55, 0.24 + k * 0.13);
+      c.beginPath();
+      c.moveTo(a[0] - 7, a[1]);
+      c.lineTo(a[0] + 7, a[1]);
+      c.stroke();
+    }
+  }
   function poste(c, l) {
     yard(c, "#b7b2a5");
     for (const j of l ? [-0.7, 0.55] : [-0.7]) {
@@ -4890,6 +4994,8 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
     { key: "coal_big", ...b2, h: 260, oy: 190, draw: (c) => coal(c, true) },
     { key: "site", ...b2, draw: site },
     { key: "mill", ...b2, draw: mill },
+    { key: "mill_b", ...b2, draw: millBack },
+    { key: "hydro_b", w: 400, h: 280, ox: 200, oy: 170, draw: hydroBack },
     { key: "hydro", w: 400, h: 280, ox: 200, oy: 170, draw: hydro },
     { key: "oil", ...tall, draw: oil },
     { key: "gas", ...tall, draw: gas },
@@ -5918,7 +6024,7 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
     // ----- électricité
     { id: "balises", at: "plant", type: ["wind"], life: [9, 12], max: 3, on: (c) => c.night > 0.12, draw: (q, a) => {
       const o = center(a.n), on = sin(q.T * 3.2) > 0.2;
-      for (const [x, y] of q.L.masts) q.glow(o.x + x, o.y + y - 4, 16730682, on ? 1.7 : 0.5, on ? 1 : 0.4);
+      for (const [x, y] of q.L.masts) q.glow(o.x + x * q.L.side(a.n), o.y + y - 4, 16730682, on ? 1.7 : 0.5, on ? 1 : 0.4);
     } },
     { id: "reflet", at: "plant", type: ["solar"], life: [3, 4], max: 2, on: day, draw: (q, a) => {
       const o = center(a.n), u = a.t / a.life;
@@ -5931,7 +6037,7 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
     } },
     { id: "ecume", at: "plant", type: ["hydro"], life: [8, 11], max: 2, draw: (q, a) => {
       const o = center(a.n);
-      if (a.n.prod > 0 && q.each(a, 0.05)) q.bit("smoke", o.x - 46 + Math.random() * 92, o.y + 32 + Math.random() * 14, { life: 0.8, vy: -26 - Math.random() * 18, vx: (Math.random() - 0.5) * 30, s0: 0.3, s1: 0.95, a: 0.9, tint: 16777215, depth: 4205 });
+      if (a.n.prod > 0 && q.each(a, 0.05)) q.bit("smoke", o.x - 46 + Math.random() * 92, o.y + (q.L.back(a.n) ? -34 : 32) + Math.random() * 14, { life: 0.8, vy: -26 - Math.random() * 18, vx: (Math.random() - 0.5) * 30, s0: 0.3, s1: 0.95, a: 0.9, tint: 16777215, depth: 4205 });
     } },
     { id: "pelleteurs", at: "plant", type: ["coal", "coal_big"], life: [8, 12], max: 2, draw: (q, a) => {
       const o = center(a.n);
@@ -5943,7 +6049,7 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
     } },
     { id: "geyser", at: "plant", type: ["geo"], life: [5, 7], max: 2, draw: (q, a) => {
       const o = center(a.n);
-      if (q.each(a, 0.06)) q.bit("smoke", o.x + 26 + (Math.random() - 0.5) * 8, o.y + 18, { life: 1.1, vy: -120 - Math.random() * 50, g: 70, vx: q.L.wx * 26, s0: 0.25, s1: 1.4, a: 0.9, tint: 16777215, depth: 4205 });
+      if (q.each(a, 0.06)) q.bit("smoke", o.x + 26 * q.L.side(a.n) + (Math.random() - 0.5) * 8, o.y + 18, { life: 1.1, vy: -120 - Math.random() * 50, g: 70, vx: q.L.wx * 26, s0: 0.25, s1: 1.4, a: 0.9, tint: 16777215, depth: 4205 });
     } },
     { id: "arc", at: "post", life: [2, 3], min: 4, draw: (q, a) => {
       if (a.n.broken || a.n.load <= 0) return;
@@ -6187,8 +6293,18 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
       this.g = h.scene.add.graphics().setDepth(D.smoke);
       this.troupe = new Troupe(this, h, this.roads.map((r) => r.path));
     }
+    /** -1 si l'image de l'ouvrage est en miroir. */
+    side(n) {
+      const s3 = this.h.app.sim;
+      return n.kind !== "district" && s3.facing(n) % 2 ? -1 : 1;
+    }
+    back(n) {
+      const r = this.h.app.sim.facing(n);
+      return r === 1 || r === 2;
+    }
     stacks(n) {
-      return STACKS[this.spriteOf(n)] ?? [];
+      const d = this.side(n);
+      return (STACKS[this.spriteOf(n)] ?? []).map(([x, y]) => [x * d, y]);
     }
     spriteOf(n) {
       return this.h.app.sim.plantDef(n.type).sprite ?? "coal";
@@ -6322,9 +6438,9 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
       this.ring(p.x, p.y, 8257488, 2.1);
       this.confetti(p.x, p.y - 70);
     }
-    gone(key2, p) {
+    gone(key2, p, flip = false) {
       vu("demolition");
-      const im = this.h.sprite(key2, p.x, p.y, D.obj + p.y + 21), s3 = 1 / this.h.ts;
+      const im = this.h.sprite(key2, p.x, p.y, D.obj + p.y + 21).setFlipX(flip), s3 = 1 / this.h.ts;
       this.h.scene.tweens.add({ targets: im, scaleY: s3 * 0.06, scaleX: s3 * 1.12, alpha: 0.25, angle: 3, duration: 620, ease: "Quad.easeIn", onComplete: () => im.destroy() });
       this.dust(p.x, p.y, 22, 110, 12167306);
       for (let k = 0; k < 12; k++) this.bit("bit", p.x + (Math.random() - 0.5) * 90, p.y - 30 - Math.random() * 40, { t: -k * 0.03, vx: (Math.random() - 0.5) * 170, vy: -120 - Math.random() * 90, g: 420, life: 1, s0: 1.4, s1: 1, r: Math.random() * 6, vr: 8, tint: [9270096, 10838346, 7104091][k % 3], depth: D.smoke });
@@ -6483,7 +6599,7 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
         const c = center(n2);
         if (!this.seen(c.x, c.y)) continue;
         vu("roue");
-        const x = c.x + WHEEL[0], y = c.y + WHEEL[1], a = n2.broken ? 0 : this.spin * (0.5 + n2.eff);
+        const Q = this.back(n2) ? WHEEL_BACK : WHEEL, x = c.x + Q[0] * this.side(n2), y = c.y + Q[1], a = n2.broken ? 0 : this.spin * (0.5 + n2.eff);
         g.lineStyle(2.4, 6243376, 1);
         for (let k = 0; k < 8; k++) {
           const q = a + k * 0.7854;
@@ -6962,6 +7078,11 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
       if (n.kind === "substation") return "poste" + (Math.max(0, this.app.balance.substationTypes.findIndex((t2) => t2.id === n.type)) % 3 + 1);
       return "d" + this.levelOf(n);
     }
+    /** Image et miroir d'un ouvrage selon son sens. Sur un fleuve : de face ou de dos ; ailleurs, le miroir suffit. */
+    view(key2, n) {
+      const r = this.app.sim.facing(n), b = key2 + "_b";
+      return { key: (r === 1 || r === 2) && this.app.sim.wetSite(n.type) && SPRITES.some((q) => q.key === b) ? b : key2, flip: key2 !== "site" && r % 2 === 1 };
+    }
     plantKey(type) {
       const k = this.app.sim.plantDef(type).sprite ?? "coal";
       return SPRITES.some((q) => q.key === k) ? k : "coal";
@@ -6985,11 +7106,12 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
       let topo = "";
       for (const n of sim.s.nodes) {
         live2.add(n.id);
-        const key2 = this.keyOf(n);
+        const { key: key2, flip } = n.kind === "district" ? { key: this.keyOf(n), flip: false } : this.view(this.keyOf(n), n);
         let v = this.nodes.get(n.id);
         if (!v) {
           const c = center(n);
-          v = { img: this.sprite(key2, c.x, c.y, D2.objects + c.y + 20), lit: null, key: key2, x: c.x, y: c.y };
+          v = { img: this.sprite(key2, c.x, c.y, D2.objects + c.y + 20), lit: null, key: key2, flip, x: c.x, y: c.y };
+          v.img.setFlipX(flip);
           this.nodes.set(n.id, v);
           if (fx) {
             this.life.born(v.img, c);
@@ -6999,7 +7121,7 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
           const was = v.key;
           this.setKey(v.img, key2);
           v.key = key2;
-          if (fx) {
+          if (fx && was.replace("_b", "") !== key2.replace("_b", "")) {
             if (was === "site") {
               this.life.opened(v.img, v);
               this.onMoment("opened", v.x, v.y, n);
@@ -7010,6 +7132,10 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
           }
           v.lit?.destroy();
           v.lit = null;
+        }
+        if (v.flip !== flip) {
+          v.flip = flip;
+          v.img.setFlipX(flip);
         }
         {
           const c = center(n);
@@ -7040,11 +7166,11 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
           if (on && this.nightA > 0.1) vu("fenetres");
           v.img.setTint(off ? 7304837 : 16777215);
         } else v.img.setTint(n.broken ? 8022630 : 16777215);
-        topo += n.id + ":" + n.i + ":" + n.j + ",";
+        topo += n.id + ":" + n.i + ":" + n.j + (flip ? "m" : "") + ",";
       }
       for (const [id, v] of this.nodes) if (!live2.has(id)) {
         if (fx) {
-          this.life.gone(v.key, v);
+          this.life.gone(v.key, v, v.flip);
           this.onMoment("gone", v.x, v.y);
         }
         this.scene.tweens.killTweensOf(v.img);
@@ -7069,7 +7195,7 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
     }
     hook(n) {
       const c = center(n), h = HOOK[n.kind];
-      return { x: c.x + h.x, y: c.y + h.y };
+      return { x: c.x + h.x * this.life.side(n), y: c.y + h.y };
     }
     rebuildLines(fx) {
       const had = new Set(this.known.keys());
@@ -7225,7 +7351,8 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
         if (!st) continue;
         vu(v.key === "nuclear" ? "nucleaire" : "fumees");
         const load = Math.min(1, n.prod / sim.plantDef(n.type).mw), big = v.key === "nuclear" ? 1.9 : v.key === "geo" ? 0.7 : 1;
-        for (const [sx, sy] of st) for (let q = 0; q < 4 && k < 260; q++) {
+        const sd = v.flip ? -1 : 1;
+        for (const [sx0, sy] of st) for (let q = 0, sx = sx0 * sd; q < 4 && k < 260; q++) {
           const t2 = (this.time * 0.28 + q / 4 + sx * 0.013) % 1;
           this.pool(this.smokes, k++, "smoke", D2.smoke).setPosition(v.x + sx + t2 * this.life.wx * (14 + this.life.wind * 95) + Math.sin(t2 * 5 + sx) * 4, v.y + sy - 6 - t2 * (62 - this.life.wy * this.life.wind * 60)).setScale((0.35 + t2 * 1.25) * big / this.ts).setAlpha((1 - t2) * Math.min(1, t2 * 6) * (0.3 + load * 0.5));
         }
@@ -7272,7 +7399,7 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
       for (const n2 of s3.nodes) if (n2.kind === "plant" && this.nodes.get(n2.id)?.key === "wind") {
         vu("eoliennes");
         const v = this.nodes.get(n2.id);
-        BLADES.forEach(([x, y], q2) => this.pool(this.blades, k++, "blade", 0).setPosition(v.x + x, v.y + y).setDepth(v.img.depth + 1).setRotation((n2.broken ? 0 : this.spinA) + q2));
+        BLADES.forEach(([x, y], q2) => this.pool(this.blades, k++, "blade", 0).setPosition(v.x + (v.flip ? -x : x), v.y + y).setDepth(v.img.depth + 1).setRotation((n2.broken ? 0 : this.spinA) + q2));
       }
       this.trim(this.blades, k);
       k = 0;
@@ -7388,7 +7515,7 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
           this.pool(this.discs, k, "disc", D2.netnode).setPosition(c.x, c.y).setTint(col);
           const key2 = this.nodes.get(n.id)?.key ?? "site", im = this.pool(this.icons, k, key2, D2.netnode + 1);
           if (im.texture.key !== key2) this.setKey(im, key2);
-          im.setPosition(c.x, c.y + 4).setScale(0.42 / this.ts).setDepth(D2.netnode + 1 + c.y / 1e4);
+          im.setFlipX(!!this.nodes.get(n.id)?.flip).setPosition(c.x, c.y + 4).setScale(0.42 / this.ts).setDepth(D2.netnode + 1 + c.y / 1e4);
           k++;
         }
       }
@@ -7415,10 +7542,10 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
       this.ghost.setVisible(pl);
       this.ghostCell.setVisible(pl);
       if (m.t === "place") {
-        const c = center(m), key2 = m.kind === "plant" ? this.plantKey(m.type) : "poste1", ok = m.move === void 0 ? !sim.canPlace(m.i, m.j, m.type) : !sim.canMove(m.move, m.i, m.j);
+        const c = center(m), { key: key2, flip } = this.view(m.kind === "plant" ? this.plantKey(m.type) : "poste1", m), ok = m.move === void 0 ? !sim.canPlace(m.i, m.j, m.type) : !sim.canMove(m.move, m.i, m.j);
         if (this.ghost.texture.key !== key2) this.setKey(this.ghost, key2);
         this.drawGrid(m.i, m.j, m.kind === "substation" ? this.app.balance.network.reachCells.poste : this.app.balance.network.reachCells.direct, m.move);
-        this.ghost.setPosition(c.x, c.y).setTint(ok ? 16777215 : 16747136);
+        this.ghost.setFlipX(flip).setPosition(c.x, c.y).setTint(ok ? 16777215 : 16747136);
         this.setKey(this.ghostCell, ok ? "cell_ok" : "cell_bad");
         this.ghostCell.setPosition(c.x, c.y).setScale(1.1 / this.ts);
       } else if (m.t === "line") {
@@ -9245,6 +9372,7 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
     s2("ic_swap", '<path d="M4 9a8 8 0 0 1 14-2.500L20 9M20 4v5h-5M20 15a8 8 0 0 1-14 2.500L4 15M4 20v-5h5"/>'),
     s2("ic_book", '<path d="M5 4.500A2 2 0 0 1 7 2.500h12v16H7a2 2 0 0 0-2 2zM5 20.500a2 2 0 0 0 2 1h12v-3M9 7h6.500M9 10.500h6.500"/>'),
     s2("ic_music", '<path d="M9 17.500V5l10.500-2v12.500"/><circle cx="6.500" cy="17.500" r="2.500" fill="currentColor"/><circle cx="17" cy="15.500" r="2.500" fill="currentColor"/>'),
+    s2("ic_turn", '<path d="M19.500 12a7.500 7.500 0 1 1-2.500-5.600M17.500 2.500v4.300h-4.300"/>'),
     s2("ic_move", '<path d="M12 2.500v19M2.500 12h19M9 5.500l3-3 3 3M9 18.500l3 3 3-3M5.500 9l-3 3 3 3M18.500 9l3 3-3 3"/>'),
     s2("ic_arrow", '<path d="M4 12h15M13 6l6 6-6 6" stroke-width="2.800"/>')
   ].join("") + "</svg>";
@@ -9261,6 +9389,16 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
 
   // data/versions.json
   var versions_default = [
+    {
+      v: "1.7.0",
+      date: "2026-12-31T16:04:00Z",
+      notes: [
+        "Les moulins et les barrages se posent d'eux-mêmes dans le sens du courant, sur les quatre cartes",
+        "Bouton « Tourner » pendant la pose, le déplacement et dans la fiche de chaque ouvrage, gratuit (touche R sur ordinateur)",
+        "Moulins et barrages vus de dos quand le fleuve s'éloigne",
+        "Les ouvrages des parties déjà commencées se remettent dans le bon sens"
+      ]
+    },
     {
       v: "1.6.0",
       date: "2026-12-31T13:17:00Z",
@@ -9501,7 +9639,7 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
     return n ? node(C, n) : null;
   }
   var fix = (sim, x) => x.repair ? `<div class="alertb warn">${ic(design_system_default.icons.repair)}<span data-v="arep"></span></div>` : x.broken ? `<div class="alertb">${ic(design_system_default.icons.alert)}<b>${x.fire ? "Incendie" : "En panne"}</b></div><button class="cta danger" data-act="repair" data-arg="${x.id}">Réparer <em>${money(sim.b, sim.repairCost(sim.line(x.id) ?? sim.node(x.id)))}</em></button>` : "";
-  var works = (sim, id, u, move = true) => `${u ? `<button class="cta" data-act="upgrade" data-arg="${id}" data-dis="noUp">Passer à ${mw(u.cap)}${NB}MW <em>${money(sim.b, u.cost)}</em></button>` : ""}<div class="two"><button class="cta ghost" data-act="modernize" data-arg="${id}" data-dis="noMod">Moderniser <em data-v="cmod"></em></button>${move ? `<button class="cta ghost" data-act="move" data-arg="${id}" ${sim.node(id)?.broken ? "disabled" : ""}>${ic("ic_move")}Déplacer</button></div>` : ""}<button class="cta danger" data-act="demolish" data-arg="${id}">Démolir</button>${move ? "" : "</div>"}`;
+  var works = (sim, id, u, move = true) => `${u ? `<button class="cta" data-act="upgrade" data-arg="${id}" data-dis="noUp">Passer à ${mw(u.cap)}${NB}MW <em>${money(sim.b, u.cost)}</em></button>` : ""}<div class="two"><button class="cta ghost" data-act="modernize" data-arg="${id}" data-dis="noMod">Moderniser <em data-v="cmod"></em></button>${move ? `<button class="cta ghost" data-act="move" data-arg="${id}" ${sim.node(id)?.broken ? "disabled" : ""}>${ic("ic_move")}Déplacer</button><button class="cta ghost" data-act="rotate" data-arg="${id}">${ic("ic_turn")}Tourner</button>` : ""}<button class="cta danger" data-act="demolish" data-arg="${id}">Démolir</button></div>`;
   function netCard(sim, n) {
     const D3 = n.nodes.map((i) => sim.node(i)).filter((x) => x.kind === "district" && sim.ready(x)), st = { ok: "Réseau stable", warn: "Réserve faible", deficit: "Déficit", blackout: "Blackout", unpowered: "Sans centrale", idle: "" }[n.status];
     return `<div class="box net ${n.status}"><span class="ct"><b>${st}</b><em data-v="n${n.id}"></em></span>${n.capacity ? bar(`n${n.id}w`) : ""}${D3.map((x) => `<div class="lrow"><button class="lnk" data-act="node" data-arg="${x.id}">${esc(x.name)}</button><em data-v="d${x.id}"></em>${n.capacity ? `<button class="sm" data-act="shed" data-arg="${x.id}">${x.shed === "none" ? "Délester" : "Rebrancher"}</button>` : `<button class="sm" data-act="line" data-arg="${x.id}">Raccorder</button>`}</div>`).join("")}</div>`;
@@ -10010,6 +10148,7 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
         if (e.target.tagName === "INPUT") return;
         const k = e.key.toLowerCase();
         if (k === "d") this.act("debug", "");
+        else if (k === "r" && app.mode.t === "place") this.act("turn", "");
         else if (k === "escape") {
           this.act("cancel", "");
           this.close();
@@ -10347,7 +10486,7 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
           if (!n || n.kind === "district") break;
           this.close();
           app.network = false;
-          app.mode = { t: "place", kind: n.kind, type: n.type, i: n.i, j: n.j, move: id };
+          app.mode = { t: "place", kind: n.kind, type: n.type, i: n.i, j: n.j, move: id, rot: n.rot };
           this.map.focus(n);
           break;
         }
@@ -10469,6 +10608,17 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
         case "line":
           this.close();
           app.mode = { t: "line", a: arg ? id : null, b: null };
+          break;
+        case "turn": {
+          const m = app.mode;
+          if (m.t !== "place") break;
+          m.rot = sim.turned(m);
+          this.sound.play("tap");
+          this.vibrate(10);
+          break;
+        }
+        case "rotate":
+          if (this.try_(sim.rotate(id), "", "tap")) this.vibrate(10);
           break;
         case "cancel":
           app.mode = { t: "idle" };
@@ -10776,13 +10926,22 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
     confirm() {
       const { app } = this, sim = app.sim, m = app.mode;
       if (m.t === "place" && m.move !== void 0) {
+        const n = sim.node(m.move);
+        if (n.i === m.i && n.j === m.j) {
+          sim.rotate(m.move, m.rot);
+          this.sound.play("build");
+          this.vibrate(30);
+          app.mode = { t: "idle" };
+          return;
+        }
         const r = sim.move(m.move, m.i, m.j);
+        if (r.ok && m.rot !== void 0) sim.rotate(m.move, m.rot);
         if (this.try_(r, r.ok && !r.cost ? "Déplacé, gratuit pendant le chantier" : "Ouvrage déplacé, ses lignes ont suivi", "build")) {
           this.vibrate(30);
           app.mode = { t: "idle" };
         }
       } else if (m.t === "place") {
-        const r = m.kind === "plant" ? sim.placePlant(m.type, m.i, m.j) : sim.placeSubstation(m.type, m.i, m.j);
+        const r = m.kind === "plant" ? sim.placePlant(m.type, m.i, m.j, m.rot) : sim.placeSubstation(m.type, m.i, m.j, m.rot);
         if (this.try_(r, "", "build") && r.ok) {
           this.vibrate(30);
           app.mode = { t: "line", a: r.id, b: null };
@@ -11277,20 +11436,20 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
       c.strokeRect(a.x * kx + 1.5, a.y * ky + 1.5, (b.x - a.x) * kx - 3, (b.y - a.y) * ky - 3);
     }
     tool(m) {
-      const { app } = this, sim = app.sim, b = app.balance;
+      const { app } = this, sim = app.sim, b = app.balance, turn = `<button class="cta ghost turn" data-act="turn" aria-label="Tourner le bâtiment">${ic("ic_turn")}<span>Tourner</span></button>`;
       if (m.t === "place" && m.move !== void 0) {
         const n = sim.node(m.move);
         if (!n) {
           app.mode = { t: "idle" };
           return "";
         }
-        const still = n.i === m.i && n.j === m.j, why = still ? null : sim.canMove(n.id, m.i, m.j), cost2 = sim.moveCost(n.id, m.i, m.j), poor = sim.s.budget < cost2;
-        return `<p>${esc(still ? `Fais glisser ${n.name} vers sa nouvelle place` : why ?? (poor ? "Budget insuffisant" : sim.ready(n) ? "Ses lignes suivent. Touche Déplacer pour valider." : "Encore en chantier : le déplacement est gratuit"))}</p><button class="cta ghost" data-act="cancel">Annuler</button><button class="cta" data-act="confirm" ${still || why || poor ? "disabled" : ""}>Déplacer <em>${still ? "" : cost2 ? money(b, cost2) : "Gratuit"}</em></button>`;
+        const still = n.i === m.i && n.j === m.j, spun = still && m.rot !== n.rot, why = still ? null : sim.canMove(n.id, m.i, m.j), cost2 = sim.moveCost(n.id, m.i, m.j), poor = sim.s.budget < cost2;
+        return `<p>${esc(spun ? "Touche Valider pour garder ce sens" : still ? `Fais glisser ${n.name} vers sa nouvelle place` : why ?? (poor ? "Budget insuffisant" : sim.ready(n) ? "Ses lignes suivent. Touche Déplacer pour valider." : "Encore en chantier : le déplacement est gratuit"))}</p><button class="cta ghost" data-act="cancel">Annuler</button>${turn}<button class="cta" data-act="confirm" ${still && !spun || why || !still && poor ? "disabled" : ""}>${spun ? "Valider" : "Déplacer"} <em>${still ? "" : cost2 ? money(b, cost2) : "Gratuit"}</em></button>`;
       }
       if (m.t === "place") {
         const why = sim.canPlace(m.i, m.j, m.type), cost2 = m.kind === "plant" ? sim.plantCost(m.type) : sim.subCost(m.type), d = m.kind === "plant" ? sim.plantDef(m.type) : null;
         const extra = d?.flowNominal || d?.flowRequired ? waterHint(sim, m.type, m.i, m.j) : "";
-        return `<p>${why ?? (extra || "Fais glisser le bâtiment, puis valide")}</p><button class="cta ghost" data-act="cancel">Annuler</button><button class="cta" data-act="confirm" ${why || sim.s.budget < cost2 ? "disabled" : ""}>Bâtir <em>${money(b, cost2)}</em></button>`;
+        return `<p>${why ?? (extra || "Fais glisser le bâtiment, puis valide")}</p><button class="cta ghost" data-act="cancel">Annuler</button>${turn}<button class="cta" data-act="confirm" ${why || sim.s.budget < cost2 ? "disabled" : ""}>Bâtir <em>${money(b, cost2)}</em></button>`;
       }
       if (m.t !== "line") return "";
       const a = m.a !== null ? sim.node(m.a) : null, c = m.b !== null ? sim.node(m.b) : null;

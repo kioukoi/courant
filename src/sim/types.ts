@@ -53,7 +53,7 @@ export interface Balance {
 /** Place d'un point le long d'un fleuve : r = fleuve, t = 0 en amont, 1 en aval. */
 export interface RiverPos { r: number; t: number; dist: number }
 /** Terrain vu par la simulation : ce qu'on peut bâtir et où passent les fleuves. */
-export interface Terrain { /** décalage des parties enregistrées avant l'agrandissement de la carte */ legacy?: { i: number; j: number }; rivers: { name: string; flow: number }[]; buildable(i: number, j: number): boolean; river(i: number, j: number): RiverPos; onRiver(i: number, j: number): boolean }
+export interface Terrain { /** décalage des parties enregistrées avant l'agrandissement de la carte */ legacy?: { i: number; j: number }; rivers: { name: string; flow: number }[]; buildable(i: number, j: number): boolean; river(i: number, j: number): RiverPos; onRiver(i: number, j: number): boolean; /** sens du courant, 0 à 3 */ facing(i: number, j: number): number }
 
 export type Kind = 'plant' | 'district' | 'substation';
 export type Shed = 'none' | 'auto' | 'player';
@@ -61,7 +61,7 @@ export type Shed = 'none' | 'auto' | 'player';
 export interface Asset { id: number; readyTick: number; born: number; cost: number; cond: number; broken: boolean; fire: boolean; repair: number; load: number; /** détruit par une surcharge */ weak?: boolean }
 /** Un nœud occupe 2 x 2 cases à partir de (i, j). */
 export interface GNode extends Asset {
-  kind: Kind; type: string; name: string; i: number; j: number;
+  kind: Kind; type: string; name: string; i: number; j: number; /** sens choisi à la main, 0 à 3 ; absent : celui du courant, ou de face */ rot?: number;
   prod: number; avail: number;
   pop: number; sat: number; rel: number; demand: number; served: number; shed: Shed; theft: number;
   deficit: number; dark: number;

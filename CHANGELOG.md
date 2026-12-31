@@ -1,5 +1,14 @@
 # Mises à jour d'Energy Tycoon
 
+## Version 1.7.0
+
+*jeudi 31 décembre 2026 à 17:04, heure de Paris*
+
+- Les moulins et les barrages se posent d'eux-mêmes dans le sens du courant, sur les quatre cartes
+- Bouton « Tourner » pendant la pose, le déplacement et dans la fiche de chaque ouvrage, gratuit (touche R sur ordinateur)
+- Moulins et barrages vus de dos quand le fleuve s'éloigne
+- Les ouvrages des parties déjà commencées se remettent dans le bon sens
+
 ## Version 1.6.0
 
 *jeudi 31 décembre 2026 à 14:17, heure de Paris*
