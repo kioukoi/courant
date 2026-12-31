@@ -55,10 +55,17 @@ export class MapView {
     this.measure(); if (!this.ready) return;
     this.game.scale.resize(this.vw * this.dpr, this.vh * this.dpr); this.clamp();
   }
+  /** Place prise par l'interface sur chaque bord, en pixels d'écran. */
+  private get pad() {
+    const wide = this.vw > this.vh * .9 && this.vw >= 620; if (this.vh < 500) return { l: wide ? 320 : 60, r: wide ? 330 : 60, t: 130, b: 170 };
+    return wide ? { l: 300, r: 420, t: 170, b: 230 } : { l: 70, r: 70, t: 220, b: Math.min(440, this.vh * .5) };
+  }
   clamp() {
     const c = this.cam; c.z = Math.min(1.25, Math.max(this.minZ, c.z));
     const hx = this.vw / 2 / c.z, hy = this.vh / 2 / c.z;
-    c.x = Math.min(W - hx, Math.max(hx, c.x)); c.y = Math.min(H - hy, Math.max(hy, c.y));
+    // on peut dépasser les bords : tout ouvrage doit pouvoir sortir de dessous l'interface
+    const P = this.pad, fit = (v: number, lo: number, hi: number) => lo > hi ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, v));
+    c.x = fit(c.x, hx - P.l / c.z, W - hx + P.r / c.z); c.y = fit(c.y, hy - P.t / c.z, H - hy + P.b / c.z);
   }
   toScreen(x: number, y: number): Pt { return { x: (x - this.cam.x) * this.cam.z + this.vw / 2, y: (y - this.cam.y) * this.cam.z + this.vh / 2 }; }
   toWorld(x: number, y: number): Pt { return { x: (x - this.vw / 2) / this.cam.z + this.cam.x, y: (y - this.vh / 2) / this.cam.z + this.cam.y }; }
@@ -111,14 +118,14 @@ export class MapView {
     const small = (key: string, dryBank: boolean) => { const cv = document.createElement('canvas'); cv.width = W * .3; cv.height = H * .3; const c = cv.getContext('2d')!; c.scale(.3, .3); riverOverlay(c, dryBank); scene.textures.addCanvas(key, cv); };
     small('dry', true); small('wet', false); this.ground(scene); for (const s of SPRITES) tex(s.key, s.w, s.h, s.ox, s.oy, s.draw);
     this.dry = scene.add.image(0, 0, 'dry').setOrigin(0).setScale(1 / .3).setDepth(.4).setAlpha(0); this.wet = scene.add.image(0, 0, 'wet').setOrigin(0).setScale(1 / .3).setDepth(.4).setAlpha(0);
-    const veil = (col: number, depth: number) => scene.add.rectangle(W / 2, H / 2, W * 1.4, H * 1.4, col).setDepth(depth).setAlpha(0);
+    const veil = (col: number, depth: number) => scene.add.rectangle(W / 2, H / 2, W * 2.2, H * 2.2, col).setDepth(depth).setAlpha(0);
     this.snow = veil(0xf2f6fa, .6); this.tintR = veil(0xe08a2e, D.sky - 40); this.flash = veil(0xf4f7ff, D.sky + 5); this.netbg = veil(0x142a36, D.net);
     this.sparks = scene.add.graphics().setDepth(D.smoke + 10); this.gnet = scene.add.graphics().setDepth(D.netline);
     for (let k = 0; k < 130; k++) this.glints.push({ img: this.sprite('glint', 0, 0, .5).setAlpha(.5), r: k % 4 === 2 ? 1 : k % 4 === 3 ? 2 : 0, p: k / 130, o: ((k * 37) % 60) - 30, v: .005 + (k % 5) * .001 });
     for (const t of trees()) { const img = this.sprite('tree' + t.k, t.x, t.y, D.objects + t.y); img.setScale(t.s / this.ts); this.treeImgs.push({ x: t.x, y: t.y, img, off: false }); }
     this.grid = scene.add.graphics().setDepth(D.mark).setVisible(false);
     this.wires = scene.add.graphics().setDepth(D.wires);
-    this.night = scene.add.rectangle(W / 2, H / 2, W * 1.4, H * 1.4, 0x0b0f17).setDepth(D.night).setAlpha(0);
+    this.night = scene.add.rectangle(W / 2, H / 2, W * 2.2, H * 2.2, 0x0b0f17).setDepth(D.night).setAlpha(0);
     this.ghostCell = this.sprite('cell_ok', 0, 0, D.ghost).setVisible(false); this.ghost = this.sprite('coal', 0, 0, D.ghost + 1).setVisible(false).setAlpha(.85);
     this.life = new Life(this); this.cam.z = Math.max(this.minZ, MAP.start.zoom); this.ready = true; this.resize();
   }
@@ -128,9 +135,15 @@ export class MapView {
     // un quart du décor à la fois : le téléphone n'a jamais une image géante en mémoire
     for (let X = 0; X < QX; X++) for (let Y = 0; Y < QY; Y++) {
       const big = document.createElement('canvas'); big.width = Math.ceil(qw * k) + 2; big.height = Math.ceil(qh * k) + 2; const b = big.getContext('2d')!; b.scale(k, k); b.translate(-X * qw, -Y * qh); terrainArt(b);
-      for (let x = 0; x < nx; x++) for (let y = 0; y < ny; y++) { const cv = document.createElement('canvas'), px = Math.round(x * tw * k), py = Math.round(y * th * k); cv.width = Math.ceil(tw * k) + 2; cv.height = Math.ceil(th * k) + 2; cv.getContext('2d')!.drawImage(big, -px, -py); const key = 'g' + X + Y + x + y; scene.textures.addCanvas(key, cv); scene.add.image(X * qw + px / k, Y * qh + py / k, key).setOrigin(0).setScale(1 / k).setDepth(D.ground); }
+      for (let x = 0; x < nx; x++) for (let y = 0; y < ny; y++) { const cv = document.createElement('canvas'), px = Math.round(x * tw * k), py = Math.round(y * th * k); cv.width = Math.ceil(tw * k) + 2; cv.height = Math.ceil(th * k) + 2; cv.getContext('2d')!.drawImage(big, -px, -py); const key = 'g' + X + Y + x + y; scene.textures.addCanvas(key, cv); const gx = X * qw + px / k, gy = Y * qh + py / k; scene.add.image(gx, gy, key).setOrigin(0).setScale(1 / k).setDepth(D.ground); this.mirror(scene, key, gx, gy, k, X * nx + x, Y * ny + y, nx * QX, ny * QY); }
       mc.drawImage(big, X * 240, Y * 180, 240, 180); big.width = big.height = 1;
     }
+  }
+  /** Le paysage continue en miroir autour de la carte, assombri : on n'y construit pas. Les images sont réutilisées, sans mémoire en plus. */
+  private mirror(scene: PhaserNS.Scene, key: string, x: number, y: number, k: number, c: number, r: number, nc: number, nr: number) {
+    const X: [number, boolean][] = [[x, false]], Y: [number, boolean][] = [[y, false]];
+    if (c < 2) X.push([-x, true]); if (c >= nc - 2) X.push([2 * W - x, true]); if (r < 2) Y.push([-y, true]); if (r >= nr - 2) Y.push([2 * H - y, true]);
+    for (const [a, fx] of X) for (const [b, fy] of Y) if (fx || fy) scene.add.image(a, b, key).setOrigin(0).setScale(fx ? -1 / k : 1 / k, fy ? -1 / k : 1 / k).setDepth(D.ground).setTint(0x8fa39a);
   }
   sprite(key: string, x: number, y: number, depth: number): Img {
     const s = SPRITES.find(q => q.key === key)!; return this.scene.add.image(x, y, key).setOrigin(s.ox / s.w, s.oy / s.h).setScale(1 / this.ts).setDepth(depth);

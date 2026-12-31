@@ -1,5 +1,11 @@
 # Mises à jour d'Energy Tycoon
 
+## Version 1.3.2
+
+*jeudi 31 décembre 2026 à 10:47, heure de Paris*
+
+- La carte se fait glisser au-delà de ses bords : une ville au bord n'est plus coincée sous la mini-carte, les missions ou les boutons
+
 ## Version 1.3.1
 
 *jeudi 31 décembre 2026 à 00:30, heure de Paris*
