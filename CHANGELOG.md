@@ -1,5 +1,14 @@
 # Mises à jour d'Energy Tycoon
 
+## Version 1.6.0
+
+*jeudi 31 décembre 2026 à 14:17, heure de Paris*
+
+- Sur téléphone, la carte occupe presque tout l'écran : une barre fine en haut, une seule rangée de boutons
+- Mini-carte et météo repliées derrière un bouton, vitesse et missions réduites à une icône
+- Panneaux moins hauts, à tirer vers le haut pour les agrandir ou vers le bas pour les fermer
+- En paysage, les boutons passent sur les côtés, sous les pouces
+
 ## Version 1.5.0
 
 *jeudi 31 décembre 2026 à 12:49, heure de Paris*

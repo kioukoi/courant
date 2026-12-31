@@ -10,7 +10,7 @@ export interface Best { score: number; year: number; pop: number; date: string }
 export interface ScoreResult { parts: Sim['score']; level: string; isNew: boolean; best: number }
 const RECORDS = 'courant.records', POINTS = 'courant.points';
 interface Point { gid: number; year: number; state: State }
-interface Prefs { remind: boolean; sound: boolean; volume: number; music: boolean; musicVol: number; lively: boolean; autoSlow: boolean; debug: boolean; level: string; tuto: boolean }
+interface Prefs { remind: boolean; sound: boolean; volume: number; music: boolean; musicVol: number; lively: boolean; autoSlow: boolean; debug: boolean; level: string; tuto: boolean; mini: boolean }
 const KEY = 'courant.save.', SLOTS = ['auto', '1', '2', '3'];
 const store = { get(k: string) { try { return localStorage.getItem(k); } catch { return null; } }, set(k: string, v: string) { try { localStorage.setItem(k, v); return true; } catch { return false; } } };
 
@@ -21,7 +21,7 @@ export class App {
   selected: number | null = null;
   network = false; // vue réseau (écran 5)
   started = false; busy = false; // busy : une fenêtre bloque le temps
-  prefs: Prefs = { remind: false, sound: true, volume: .7, music: true, musicVol: .55, lively: !matchMedia('(prefers-reduced-motion: reduce)').matches, autoSlow: true, debug: false, level: 'normal', tuto: false };
+  prefs: Prefs = { remind: false, sound: true, volume: .7, music: true, musicVol: .55, lively: !matchMedia('(prefers-reduced-motion: reduce)').matches, autoSlow: true, debug: false, level: 'normal', tuto: false, mini: false };
   acc = 0; private lastSave = 0; private pointYear = 0;
   onEvent: (e: GameEvent) => void = () => {};
   onReset: () => void = () => {};

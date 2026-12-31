@@ -228,6 +228,44 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
 .anims{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 0!important}.anims span{padding:4px 10px;border-radius:var(--r-pill);border:1px dashed var(--edge);font-size:calc(var(--n-caption)*var(--f)*.94);opacity:.75}.anims .on{border:1px solid var(--ok);background:color-mix(in srgb,var(--ok) 26%,var(--bg));opacity:1}
 #modal.carnet{background:color-mix(in srgb,var(--bg) 96%,transparent)}#modal.carnet .list{display:grid;grid-auto-rows:max-content;gap:var(--sp-xs);max-height:62cqh}
 @media (prefers-reduced-motion:reduce){#care.bad,#tring::after,#tuto.in{animation:none}}
+
+/* --- 1.6 : téléphone. Une barre fine en haut, une rangée de boutons, la carte garde le reste --- */
+#mapbtn{display:none}
+#app.tel{--f:clamp(.76px,100cqw/490,.88px);--safe-t:6px!important;--safe-b:6px!important;--foot:102px}
+#app.tel>*{--f:clamp(.76px,100cqw/490,.88px)}
+#app.tel.nat{--safe-t:48px!important;--safe-b:34px!important}
+.tel{--st:max(var(--safe-t),env(safe-area-inset-top));--sb:max(var(--safe-b),env(safe-area-inset-bottom));--sl:max(8px,env(safe-area-inset-left));--sr:max(8px,env(safe-area-inset-right))}
+.tel #hud{left:var(--sl);right:var(--sr);top:var(--st);gap:0;border-radius:var(--r-md);background:var(--panel);border:1px solid var(--edge);box-shadow:0 3px 10px rgba(0,0,0,.25);pointer-events:auto}
+.tel .pill{min-height:42px;padding:0 6px;background:none;border:0;border-radius:0;box-shadow:none}.tel .pill+.pill{border-left:1px solid var(--edge)}.tel .pw{gap:3px}.tel .pw .bar{height:5px}
+.tel #under{top:calc(var(--st) + 50px)}.tel #news{top:calc(var(--st) + 52px)}.tel #tuto{top:calc(var(--st) + 52px)}.tel #legend,.tel #debug{top:calc(var(--st) + 56px)}
+.tel #foot{left:var(--sl);right:var(--sr);bottom:var(--sb);gap:6px}
+.tel #row{gap:6px;align-items:flex-end}.tel #row .rnd,.tel #row #care,.tel #row #goal{position:relative;inset:auto;width:44px;height:44px;min-height:44px;margin:0;padding:0;flex:none;justify-content:center;border-radius:var(--r-md);box-shadow:0 3px 10px rgba(0,0,0,.25);font-size:20px}
+.tel #mapbtn{display:grid}.tel #mapbtn[aria-pressed=true]{background:var(--accent);color:var(--bg)}
+.tel #row #goal{margin-right:auto}.tel #goal .gt{display:none}.tel #goal .gi{width:34px;height:34px;font-size:18px;background:radial-gradient(closest-side,var(--bg) 79%,transparent 81%),conic-gradient(var(--ok) calc(var(--p,0)*360deg),color-mix(in srgb,var(--surface) 26%,transparent) 0)}.tel #goal.done .gi{background:#fff3c4}
+.tel #care>span{display:none}.tel #care .ic{font-size:21px}
+.tel #speed{border-radius:var(--r-md);box-shadow:0 3px 10px rgba(0,0,0,.25)}.tel #speed:not(.open) button:not([aria-pressed=true]){display:none}.tel:not(.wide) #row:has(#speed.open) :is(#care,#mapbtn){display:none}
+.tel #nav{gap:4px;padding:4px;border-radius:var(--r-md)}.tel #nav button{min-height:46px;grid-auto-flow:row;gap:2px;border-radius:10px;font-size:max(11px,calc(var(--n-caption)*var(--f)*.86))}.tel #nav .ic{width:22px;height:22px}.tel #nav .fresh::after{content:"";top:4px;right:calc(50% - 20px);width:11px;height:11px;padding:0;border:2px solid var(--bg)}
+.tel #hint{padding:6px 10px}.tel #tool{padding:6px;gap:6px;border-radius:var(--r-md)}.tel #tool .cta,.tel #nettools .cta{min-height:44px}.tel #tool p{margin:0}
+.tel #mini{right:var(--sr);left:auto;bottom:calc(var(--sb) + var(--foot) + 8px);display:none}.tel.mapon #mini:not([hidden]){display:grid;gap:3px}.tel #mini canvas,.lowh.wide.tel #mini canvas{width:168px;height:126px}.tel #skychip{height:26px;border:0;background:none;justify-content:center}
+.tel:has(>#foot>#tool:not([hidden])) #mini{display:none!important}
+.tel .cta{min-height:46px}.tel .sh{padding:4px var(--sp-md) var(--sp-xs)}.tel .sh>.ic{width:28px;height:28px}.tel .grab,.tel .sh{touch-action:none}.tel .big .cta{min-height:56px}.tel .th{width:72px;height:60px}.tel .card,.tel .box{padding:10px}
+.tel:not(.wide) #sheet{max-height:60%;transition:max-height .2s}.tel:not(.wide) #sheet:is([data-n^=node],[data-n^=line]){max-height:46%}.tel:not(.wide) #sheet.tall{max-height:88%}.tel:not(.wide) .grab{height:16px;width:100%;margin:0;background:none;display:grid;place-items:center}.tel:not(.wide) .grab::before{content:"";width:56px;height:4px;border-radius:9px;background:var(--edge)}
+/* paysage : boutons à gauche, onglets à droite, sous les pouces */
+.tel.wide #hud,.tel.wide:has(>#sheet:not([hidden])) #hud,.tel.wide:has(>#panel:not([hidden])) #hud{left:var(--sl);right:auto;transform:none;width:min(400px,50%)}
+.tel.wide #foot{position:static;display:contents}
+.tel.wide #row{position:absolute;z-index:3;left:var(--sl);bottom:var(--sb);flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:6px}.tel.wide #row #goal{margin:0}
+.tel.wide #nav{position:absolute;z-index:3;right:var(--sr);bottom:var(--sb);width:76px;grid-template-columns:1fr}.tel.wide #nav button{min-height:52px}
+.tel.wide :is(#tool,#hint,#nettools){position:absolute;z-index:3;left:50%;bottom:var(--sb);transform:translateX(-50%);width:min(440px,calc(100% - 200px))}.tel.wide #hint{width:max-content;max-width:calc(100% - 220px)}
+.tel.wide:has(>#foot>#nettools:not([hidden])) #hint{display:none}
+.tel.wide #mini{left:calc(var(--sl) + 52px);right:auto;bottom:var(--sb)}
+.tel.wide #sheet{right:var(--sr);top:var(--st);bottom:var(--sb);width:min(360px,46%)}.tel.wide:has(>#sheet:not([hidden])) #row{visibility:visible}
+.tel.wide:has(>#sheet:not([hidden])) :is(#nav,#mini,#hint){visibility:hidden}.tel.wide:has(>#panel:not([hidden])) :is(#row,#nav,#nettools){visibility:hidden}
+.tel.wide.lowh:has(>#sheet:not([hidden])):not(:has(>#modal:not([hidden]))):not(.oncrisis) :is(#goal,#care){visibility:visible}
+.tel .pill{min-height:44px}.tel :is(#modal,#sheet,#panel,#crisis) button{min-height:var(--touch)}
+.tel:not(.wide) #legend{top:calc(var(--st) + 108px)}.tel.wide #legend{left:calc(var(--sl) + 52px)}
+.tel.wide #tuto,.tel.wide.lowh #tuto{left:50%}.tel.wide.lowh:has(>#sheet:not([hidden])) #tuto{left:250px}
+.tel.wide.lowh:not(:has(>#sheet:not([hidden]))) #tuto{left:auto;right:calc(var(--sr) + 84px);top:var(--st);margin:0;width:min(340px,42%);padding:10px}
+.tel.lowh .mbox{gap:8px}.tel.lowh .mbox p{font-size:calc(var(--n-caption)*var(--f));line-height:1.3}.tel.lowh .mbox h1{font-size:calc(var(--n-h2)*var(--f))}.tel.lowh.wide #modal>.mbox{padding:var(--sp-sm) var(--sp-md);width:min(600px,100%)}
 </style></head>
 <body><main id="app"><div id="map"></div></main>
 <!-- ÉQUILIBRAGE : copies intégrées des fichiers JSON, modifiables ici aussi -->
@@ -3264,7 +3302,7 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
       this.started = false;
       this.busy = false;
       // busy : une fenêtre bloque le temps
-      this.prefs = { remind: false, sound: true, volume: 0.7, music: true, musicVol: 0.55, lively: !matchMedia("(prefers-reduced-motion: reduce)").matches, autoSlow: true, debug: false, level: "normal", tuto: false };
+      this.prefs = { remind: false, sound: true, volume: 0.7, music: true, musicVol: 0.55, lively: !matchMedia("(prefers-reduced-motion: reduce)").matches, autoSlow: true, debug: false, level: "normal", tuto: false, mini: false };
       this.acc = 0;
       this.lastSave = 0;
       this.pointYear = 0;
@@ -6701,7 +6739,7 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
     /** Place prise par l'interface sur chaque bord, en pixels d'écran. */
     get pad() {
       const wide = this.vw > this.vh * 0.9 && this.vw >= 620;
-      if (this.vh < 500) return { l: wide ? 320 : 60, r: wide ? 330 : 60, t: 130, b: 170 };
+      if (this.vh < 500) return { l: wide ? 320 : 60, r: wide ? 420 : 60, t: 130, b: 170 };
       return wide ? { l: 300, r: 420, t: 170, b: 230 } : { l: 70, r: 70, t: 220, b: Math.min(440, this.vh * 0.5) };
     }
     clamp() {
@@ -6724,9 +6762,9 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
       this.cam.y = y;
       this.clamp();
     }
-    focus(n) {
+    focus(n, sheet = false) {
       const p = center(n);
-      this.glide = { x: p.x, y: p.y + this.vh * 0.12 / this.cam.z, t: 0 };
+      this.glide = { x: p.x + (sheet && this.vh < 500 && this.vw > this.vh ? 170 / this.cam.z : 0), y: p.y + this.vh * (this.vw > this.vh ? 0.12 : 0.2) / this.cam.z, t: 0 };
     }
     // ---------- entrées tactiles : glisser, pincer, toucher ----------
     pointers() {
@@ -9179,6 +9217,7 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
     s2("ic_warning_triangle", '<path d="M12 3.500 22 20.500H2z" fill="currentColor"/><path d="M12 9.500v5M12 17.600v.1" stroke="var(--on-icon,#0B0F17)" stroke-width="2.200"/>'),
     s2("ic_siren_blackout", '<path d="M6.500 18v-5.500a5.500 5.500 0 0 1 11 0V18zM4.500 21h15M12 3.500V1.800M4.800 6.200 3.500 4.900M19.200 6.200l1.300-1.300M12 11.500V15"/>'),
     s2("ic_wrench_alert", '<path d="M14.500 6.500a4 4 0 0 1 5.300-3.800l-2.500 2.600 1.400 1.400 2.600-2.500A4 4 0 0 1 16 9.700L7.200 18.500a2 2 0 0 1-2.800-2.800z"/>'),
+    s2("ic_map", '<path d="M3 6.500 9 4l6 2.500L21 4v13.500L15 20l-6-2.500L3 20zM9 4v13.500M15 6.500V20"/>'),
     s2("ic_gear", '<circle cx="12" cy="12" r="3"/><path d="M10.300 3h3.400l.5 2.600 1.900 1.100 2.500-.9 1.700 2.900-2 1.700v2.300l2 1.700-1.700 2.900-2.500-.9-1.900 1.100-.5 2.600h-3.400l-.5-2.600-1.900-1.100-2.500.9-1.700-2.900 2-1.700v-2.300l-2-1.700 1.700-2.900 2.500.9 1.900-1.100z"/>'),
     s2("ic_lock", '<rect x="5" y="11" width="14" height="9.500" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
     s2("ic_close", '<path d="m6 6 12 12M18 6 6 18"/>'),
@@ -9222,6 +9261,16 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
 
   // data/versions.json
   var versions_default = [
+    {
+      v: "1.6.0",
+      date: "2026-12-31T13:17:00Z",
+      notes: [
+        "Sur téléphone, la carte occupe presque tout l'écran : une barre fine en haut, une seule rangée de boutons",
+        "Mini-carte et météo repliées derrière un bouton, vitesse et missions réduites à une icône",
+        "Panneaux moins hauts, à tirer vers le haut pour les agrandir ou vers le bas pour les fermer",
+        "En paysage, les boutons passent sur les côtés, sous les pouces"
+      ]
+    },
     {
       v: "1.5.0",
       date: "2026-12-31T11:49:00Z",
@@ -9801,6 +9850,7 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
       this.filter = "tout";
       this.tech = null;
       this.huntState = null;
+      this.spT = 0;
       this.sheetKey = "";
       this.panelKey = "";
       this.crisisKey = "";
@@ -9852,7 +9902,7 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
       <div id="tring" aria-hidden="true" hidden></div><div id="tuto" role="status" aria-live="polite" hidden></div>
       <div id="mini"><canvas aria-label="Mini-carte, toucher pour se déplacer"></canvas></div>
       <div id="foot">
-        <div id="row"><button class="rnd" data-act="options" aria-label="Options">${ic("ic_gear")}</button><div id="skychip" role="img"><span id="sunic"></span><span id="windic">${ic("ic_arrow")}</span><b data-v="wind"></b></div><div id="speed" role="group" aria-label="Vitesse">${["pause", "play", "fast", "faster"].map((k, n) => `<button data-act="speed" data-arg="${n}" aria-label="${n ? "Vitesse x" + n : "Pause"}">${ic("ic_" + k)}</button>`).join("")}</div></div>
+        <div id="row"><button class="rnd" data-act="options" aria-label="Options">${ic("ic_gear")}</button><div id="skychip" role="img"><span id="sunic"></span><span id="windic">${ic("ic_arrow")}</span><b data-v="wind"></b></div><button class="rnd" id="mapbtn" data-act="mapon" aria-label="Mini-carte et météo">${ic("ic_map")}</button><div id="speed" role="group" aria-label="Vitesse">${["pause", "play", "fast", "faster"].map((k, n) => `<button data-act="speed" data-arg="${n}" aria-label="${n ? "Vitesse x" + n : "Pause"}">${ic("ic_" + k)}</button>`).join("")}</div></div>
         <div id="nettools" hidden><button class="cta ghost" data-act="line">${ic(design_system_default.icons.grid)}Ligne</button><button class="cta ghost" data-act="open" data-arg="postes">${ic(design_system_default.icons.power)}Poste</button></div>
         <div id="hint" hidden></div>
         <nav id="nav">${nav.map(([k, l, i]) => `<button data-act="tab" data-arg="${k}">${ic(i)}<span>${l}</span><i class="dot" hidden></i></button>`).join("")}</nav>
@@ -9899,11 +9949,45 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
         });
       }
       const fit = () => {
-        root.classList.toggle("wide", root.clientWidth > root.clientHeight * 0.9 && root.clientWidth >= 620);
-        root.classList.toggle("lowh", root.clientHeight < 500);
+        const C = root.classList, wide = root.clientWidth > root.clientHeight * 0.9 && root.clientWidth >= 620, low = root.clientHeight < 500, tel = !wide || low;
+        C.toggle("wide", wide);
+        C.toggle("lowh", low);
+        C.toggle("nat", !!globalThis.Capacitor?.isNativePlatform?.());
+        if (C.contains("tel") !== tel) {
+          C.toggle("tel", tel);
+          const row = this.q("#row"), sp = this.q("#speed"), goal = this.q("#goal"), care = this.q("#care"), sky = this.q("#skychip"), mini = this.q("#mini");
+          if (tel) {
+            row.insertBefore(goal, sp);
+            row.insertBefore(care, sp);
+            row.insertBefore(this.q("#mapbtn"), sp);
+            mini.append(sky);
+          } else {
+            this.q("#news").before(goal);
+            this.q("#news").after(care);
+            row.insertBefore(sky, sp);
+          }
+        }
       };
       fit();
       new ResizeObserver(fit).observe(root);
+      {
+        const sh2 = this.q("#sheet");
+        let y0 = -1;
+        sh2.addEventListener("pointerdown", (e) => {
+          const t2 = e.target;
+          y0 = root.classList.contains("tel") && !root.classList.contains("wide") && t2.closest(".grab,.sh") && !t2.closest("button") ? e.clientY : -1;
+        });
+        addEventListener("pointerup", (e) => {
+          if (y0 < 0) return;
+          const d = e.clientY - y0;
+          y0 = -1;
+          if (d < -24) sh2.classList.add("tall");
+          else if (d > 24) {
+            if (sh2.classList.contains("tall")) sh2.classList.remove("tall");
+            else this.act("close", "");
+          } else if (e.target.closest?.(".grab")) sh2.classList.toggle("tall");
+        });
+      }
       this.bind();
       app.onEvent = (e) => this.event(e);
       app.onReset = () => {
@@ -10169,7 +10253,7 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
         el2.classList.remove("in");
         void el2.offsetWidth;
         el2.classList.add("in");
-        if (t2.n) this.map.focus(t2.n);
+        if (t2.n) this.map.focus(t2.n, true);
         if (t2.sel) this.q(t2.sel)?.scrollIntoView?.({ block: "nearest" });
       }
     }
@@ -10313,8 +10397,21 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
           this.sound.play("select");
           this.setModal("event", {}, true);
           break;
-        case "speed":
+        case "speed": {
+          const sp = this.q("#speed");
+          if (this.root.classList.contains("tel") && !sp.classList.contains("open")) {
+            sp.classList.add("open");
+            clearTimeout(this.spT);
+            this.spT = window.setTimeout(() => sp.classList.remove("open"), 5e3);
+            break;
+          }
+          sp.classList.remove("open");
           app.setSpeed(id);
+          break;
+        }
+        case "mapon":
+          app.prefs.mini = !app.prefs.mini;
+          app.savePrefs();
           break;
         case "pause":
           app.togglePause();
@@ -10355,7 +10452,7 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
           const n = sim.node(id);
           if (n) {
             this.open("node", id);
-            this.map.focus(n);
+            this.map.focus(n, true);
           }
           break;
         }
@@ -10906,6 +11003,7 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
     open(name, arg) {
       this.markSeen();
       this.hot = "";
+      if (this.sheet?.name !== name) this.q("#sheet").classList.remove("tall");
       this.sheet = { name, arg };
       this.sheetKey = this.panelKey = "";
       this.app.selected = name === "node" ? arg : null;
@@ -11115,6 +11213,10 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
       const hint = th || this.sheet || !app.started || this.tuto >= 0 ? "" : this.hint(), hel = this.q("#hint");
       hel.hidden = !hint;
       if (hint && hel.textContent !== hint) hel.textContent = hint;
+      this.root.classList.toggle("mapon", !!app.prefs.mini);
+      this.q("#mapbtn").setAttribute("aria-pressed", String(!!app.prefs.mini));
+      if (this.tutoAt?.sel?.startsWith("#speed") && this.tuto >= 0) this.q("#speed").classList.add("open");
+      this.q("#goal").style.setProperty("--p", String(L.gDone ? 1 : L.gW ?? 0));
       this.miniMap();
       this.badgeSet();
       this.debugText();

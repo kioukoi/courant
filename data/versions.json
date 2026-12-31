@@ -1,5 +1,15 @@
 [
   {
+    "v": "1.6.0",
+    "date": "2026-12-31T13:17:00Z",
+    "notes": [
+      "Sur téléphone, la carte occupe presque tout l'écran : une barre fine en haut, une seule rangée de boutons",
+      "Mini-carte et météo repliées derrière un bouton, vitesse et missions réduites à une icône",
+      "Panneaux moins hauts, à tirer vers le haut pour les agrandir ou vers le bas pour les fermer",
+      "En paysage, les boutons passent sur les côtés, sous les pouces"
+    ]
+  },
+  {
     "v": "1.5.0",
     "date": "2026-12-31T11:49:00Z",
     "notes": [

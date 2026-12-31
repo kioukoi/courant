@@ -217,3 +217,41 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
 .anims{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 0!important}.anims span{padding:4px 10px;border-radius:var(--r-pill);border:1px dashed var(--edge);font-size:calc(var(--n-caption)*var(--f)*.94);opacity:.75}.anims .on{border:1px solid var(--ok);background:color-mix(in srgb,var(--ok) 26%,var(--bg));opacity:1}
 #modal.carnet{background:color-mix(in srgb,var(--bg) 96%,transparent)}#modal.carnet .list{display:grid;grid-auto-rows:max-content;gap:var(--sp-xs);max-height:62cqh}
 @media (prefers-reduced-motion:reduce){#care.bad,#tring::after,#tuto.in{animation:none}}
+
+/* --- 1.6 : téléphone. Une barre fine en haut, une rangée de boutons, la carte garde le reste --- */
+#mapbtn{display:none}
+#app.tel{--f:clamp(.76px,100cqw/490,.88px);--safe-t:6px!important;--safe-b:6px!important;--foot:102px}
+#app.tel>*{--f:clamp(.76px,100cqw/490,.88px)}
+#app.tel.nat{--safe-t:48px!important;--safe-b:34px!important}
+.tel{--st:max(var(--safe-t),env(safe-area-inset-top));--sb:max(var(--safe-b),env(safe-area-inset-bottom));--sl:max(8px,env(safe-area-inset-left));--sr:max(8px,env(safe-area-inset-right))}
+.tel #hud{left:var(--sl);right:var(--sr);top:var(--st);gap:0;border-radius:var(--r-md);background:var(--panel);border:1px solid var(--edge);box-shadow:0 3px 10px rgba(0,0,0,.25);pointer-events:auto}
+.tel .pill{min-height:42px;padding:0 6px;background:none;border:0;border-radius:0;box-shadow:none}.tel .pill+.pill{border-left:1px solid var(--edge)}.tel .pw{gap:3px}.tel .pw .bar{height:5px}
+.tel #under{top:calc(var(--st) + 50px)}.tel #news{top:calc(var(--st) + 52px)}.tel #tuto{top:calc(var(--st) + 52px)}.tel #legend,.tel #debug{top:calc(var(--st) + 56px)}
+.tel #foot{left:var(--sl);right:var(--sr);bottom:var(--sb);gap:6px}
+.tel #row{gap:6px;align-items:flex-end}.tel #row .rnd,.tel #row #care,.tel #row #goal{position:relative;inset:auto;width:44px;height:44px;min-height:44px;margin:0;padding:0;flex:none;justify-content:center;border-radius:var(--r-md);box-shadow:0 3px 10px rgba(0,0,0,.25);font-size:20px}
+.tel #mapbtn{display:grid}.tel #mapbtn[aria-pressed=true]{background:var(--accent);color:var(--bg)}
+.tel #row #goal{margin-right:auto}.tel #goal .gt{display:none}.tel #goal .gi{width:34px;height:34px;font-size:18px;background:radial-gradient(closest-side,var(--bg) 79%,transparent 81%),conic-gradient(var(--ok) calc(var(--p,0)*360deg),color-mix(in srgb,var(--surface) 26%,transparent) 0)}.tel #goal.done .gi{background:#fff3c4}
+.tel #care>span{display:none}.tel #care .ic{font-size:21px}
+.tel #speed{border-radius:var(--r-md);box-shadow:0 3px 10px rgba(0,0,0,.25)}.tel #speed:not(.open) button:not([aria-pressed=true]){display:none}.tel:not(.wide) #row:has(#speed.open) :is(#care,#mapbtn){display:none}
+.tel #nav{gap:4px;padding:4px;border-radius:var(--r-md)}.tel #nav button{min-height:46px;grid-auto-flow:row;gap:2px;border-radius:10px;font-size:max(11px,calc(var(--n-caption)*var(--f)*.86))}.tel #nav .ic{width:22px;height:22px}.tel #nav .fresh::after{content:"";top:4px;right:calc(50% - 20px);width:11px;height:11px;padding:0;border:2px solid var(--bg)}
+.tel #hint{padding:6px 10px}.tel #tool{padding:6px;gap:6px;border-radius:var(--r-md)}.tel #tool .cta,.tel #nettools .cta{min-height:44px}.tel #tool p{margin:0}
+.tel #mini{right:var(--sr);left:auto;bottom:calc(var(--sb) + var(--foot) + 8px);display:none}.tel.mapon #mini:not([hidden]){display:grid;gap:3px}.tel #mini canvas,.lowh.wide.tel #mini canvas{width:168px;height:126px}.tel #skychip{height:26px;border:0;background:none;justify-content:center}
+.tel:has(>#foot>#tool:not([hidden])) #mini{display:none!important}
+.tel .cta{min-height:46px}.tel .sh{padding:4px var(--sp-md) var(--sp-xs)}.tel .sh>.ic{width:28px;height:28px}.tel .grab,.tel .sh{touch-action:none}.tel .big .cta{min-height:56px}.tel .th{width:72px;height:60px}.tel .card,.tel .box{padding:10px}
+.tel:not(.wide) #sheet{max-height:60%;transition:max-height .2s}.tel:not(.wide) #sheet:is([data-n^=node],[data-n^=line]){max-height:46%}.tel:not(.wide) #sheet.tall{max-height:88%}.tel:not(.wide) .grab{height:16px;width:100%;margin:0;background:none;display:grid;place-items:center}.tel:not(.wide) .grab::before{content:"";width:56px;height:4px;border-radius:9px;background:var(--edge)}
+/* paysage : boutons à gauche, onglets à droite, sous les pouces */
+.tel.wide #hud,.tel.wide:has(>#sheet:not([hidden])) #hud,.tel.wide:has(>#panel:not([hidden])) #hud{left:var(--sl);right:auto;transform:none;width:min(400px,50%)}
+.tel.wide #foot{position:static;display:contents}
+.tel.wide #row{position:absolute;z-index:3;left:var(--sl);bottom:var(--sb);flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:6px}.tel.wide #row #goal{margin:0}
+.tel.wide #nav{position:absolute;z-index:3;right:var(--sr);bottom:var(--sb);width:76px;grid-template-columns:1fr}.tel.wide #nav button{min-height:52px}
+.tel.wide :is(#tool,#hint,#nettools){position:absolute;z-index:3;left:50%;bottom:var(--sb);transform:translateX(-50%);width:min(440px,calc(100% - 200px))}.tel.wide #hint{width:max-content;max-width:calc(100% - 220px)}
+.tel.wide:has(>#foot>#nettools:not([hidden])) #hint{display:none}
+.tel.wide #mini{left:calc(var(--sl) + 52px);right:auto;bottom:var(--sb)}
+.tel.wide #sheet{right:var(--sr);top:var(--st);bottom:var(--sb);width:min(360px,46%)}.tel.wide:has(>#sheet:not([hidden])) #row{visibility:visible}
+.tel.wide:has(>#sheet:not([hidden])) :is(#nav,#mini,#hint){visibility:hidden}.tel.wide:has(>#panel:not([hidden])) :is(#row,#nav,#nettools){visibility:hidden}
+.tel.wide.lowh:has(>#sheet:not([hidden])):not(:has(>#modal:not([hidden]))):not(.oncrisis) :is(#goal,#care){visibility:visible}
+.tel .pill{min-height:44px}.tel :is(#modal,#sheet,#panel,#crisis) button{min-height:var(--touch)}
+.tel:not(.wide) #legend{top:calc(var(--st) + 108px)}.tel.wide #legend{left:calc(var(--sl) + 52px)}
+.tel.wide #tuto,.tel.wide.lowh #tuto{left:50%}.tel.wide.lowh:has(>#sheet:not([hidden])) #tuto{left:250px}
+.tel.wide.lowh:not(:has(>#sheet:not([hidden]))) #tuto{left:auto;right:calc(var(--sr) + 84px);top:var(--st);margin:0;width:min(340px,42%);padding:10px}
+.tel.lowh .mbox{gap:8px}.tel.lowh .mbox p{font-size:calc(var(--n-caption)*var(--f));line-height:1.3}.tel.lowh .mbox h1{font-size:calc(var(--n-h2)*var(--f))}.tel.lowh.wide #modal>.mbox{padding:var(--sp-sm) var(--sp-md);width:min(600px,100%)}

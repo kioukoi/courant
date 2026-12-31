@@ -19,7 +19,7 @@ import type { ScoreResult } from './app';
 export class Hud {
   readonly sound: Sound;
   sheet: { name: string; arg?: number } | null = null; tab = 'prod'; filter = 'tout'; tech: string | null = null; huntState: S.Hunt | null = null;
-  private sheetKey = ''; private panelKey = ''; private crisisKey = ''; private badges = new Map<string, HTMLElement>(); private toastT = 0; private slow = 0; private theme = ''; private calmed = false; private hudTxt = ''; private modalName = '';
+  private spT = 0; private sheetKey = ''; private panelKey = ''; private crisisKey = ''; private badges = new Map<string, HTMLElement>(); private toastT = 0; private slow = 0; private theme = ''; private calmed = false; private hudTxt = ''; private modalName = '';
   private q = (s: string) => this.root.querySelector(s) as HTMLElement;
   /** Score de la partie qui vient de finir. */
   result: ScoreResult | null = null;
@@ -42,7 +42,7 @@ export class Hud {
       <div id="tring" aria-hidden="true" hidden></div><div id="tuto" role="status" aria-live="polite" hidden></div>
       <div id="mini"><canvas aria-label="Mini-carte, toucher pour se déplacer"></canvas></div>
       <div id="foot">
-        <div id="row"><button class="rnd" data-act="options" aria-label="Options">${ic('ic_gear')}</button><div id="skychip" role="img"><span id="sunic"></span><span id="windic">${ic('ic_arrow')}</span><b data-v="wind"></b></div><div id="speed" role="group" aria-label="Vitesse">${['pause', 'play', 'fast', 'faster'].map((k, n) => `<button data-act="speed" data-arg="${n}" aria-label="${n ? 'Vitesse x' + n : 'Pause'}">${ic('ic_' + k)}</button>`).join('')}</div></div>
+        <div id="row"><button class="rnd" data-act="options" aria-label="Options">${ic('ic_gear')}</button><div id="skychip" role="img"><span id="sunic"></span><span id="windic">${ic('ic_arrow')}</span><b data-v="wind"></b></div><button class="rnd" id="mapbtn" data-act="mapon" aria-label="Mini-carte et météo">${ic('ic_map')}</button><div id="speed" role="group" aria-label="Vitesse">${['pause', 'play', 'fast', 'faster'].map((k, n) => `<button data-act="speed" data-arg="${n}" aria-label="${n ? 'Vitesse x' + n : 'Pause'}">${ic('ic_' + k)}</button>`).join('')}</div></div>
         <div id="nettools" hidden><button class="cta ghost" data-act="line">${ic(ds.icons.grid)}Ligne</button><button class="cta ghost" data-act="open" data-arg="postes">${ic(ds.icons.power)}Poste</button></div>
         <div id="hint" hidden></div>
         <nav id="nav">${nav.map(([k, l, i]) => `<button data-act="tab" data-arg="${k}">${ic(i)}<span>${l}</span><i class="dot" hidden></i></button>`).join('')}</nav>
@@ -56,7 +56,13 @@ export class Hud {
     (this.q('#file') as HTMLInputElement).addEventListener('change', e => this.importJson(e.target as HTMLInputElement));
     { const mc = this.q('#mini canvas') as HTMLCanvasElement, go = (e: PointerEvent) => { const r = mc.getBoundingClientRect(); this.map.focusAt((e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H); };
       mc.addEventListener('pointerdown', e => { mc.setPointerCapture(e.pointerId); go(e); }); mc.addEventListener('pointermove', e => { if (mc.hasPointerCapture(e.pointerId)) go(e); }); }
-    const fit = () => { root.classList.toggle('wide', root.clientWidth > root.clientHeight * .9 && root.clientWidth >= 620); root.classList.toggle('lowh', root.clientHeight < 500); }; fit(); new ResizeObserver(fit).observe(root);
+    const fit = () => {
+      const C = root.classList, wide = root.clientWidth > root.clientHeight * .9 && root.clientWidth >= 620, low = root.clientHeight < 500, tel = !wide || low; C.toggle('wide', wide); C.toggle('lowh', low); C.toggle('nat', !!(globalThis as any).Capacitor?.isNativePlatform?.());
+      // téléphone : tout tient sur une rangée de boutons, la carte garde le reste ; sur grand écran, chacun reprend sa place
+      if (C.contains('tel') !== tel) { C.toggle('tel', tel); const row = this.q('#row'), sp = this.q('#speed'), goal = this.q('#goal'), care = this.q('#care'), sky = this.q('#skychip'), mini = this.q('#mini'); if (tel) { row.insertBefore(goal, sp); row.insertBefore(care, sp); row.insertBefore(this.q('#mapbtn'), sp); mini.append(sky); } else { this.q('#news').before(goal); this.q('#news').after(care); row.insertBefore(sky, sp); } }
+    }; fit(); new ResizeObserver(fit).observe(root);
+    // téléphone : la poignée du panneau se tire, vers le haut pour agrandir, vers le bas pour fermer
+    { const sh = this.q('#sheet'); let y0 = -1; sh.addEventListener('pointerdown', e => { const t = e.target as HTMLElement; y0 = root.classList.contains('tel') && !root.classList.contains('wide') && t.closest('.grab,.sh') && !t.closest('button') ? e.clientY : -1; }); addEventListener('pointerup', e => { if (y0 < 0) return; const d = e.clientY - y0; y0 = -1; if (d < -24) sh.classList.add('tall'); else if (d > 24) { if (sh.classList.contains('tall')) sh.classList.remove('tall'); else this.act('close', ''); } else if ((e.target as HTMLElement).closest?.('.grab')) sh.classList.toggle('tall'); }); }
     this.bind();
     app.onEvent = e => this.event(e); app.onReset = () => { this.back = null; this.close(); this.newsQ = []; this.showNews(); this.tech = null; this.huntState = null; this.setModal(''); this.q('#toast').hidden = true; this.tuto = -1; };
     app.onTrophy = n => { this.sound.play('win'); this.map.life?.fireworks(4); this.toast(`Succès : ${n}`); };
@@ -151,7 +157,7 @@ export class Hud {
   private tutoDraw() {
     const el = this.q('#tuto'), on = this.tuto >= 0 && this.app.started && !this.modalName && !this.app.sim.s.crisis; el.hidden = !on; if (!on) { this.q('#tring').hidden = true; return; }
     const t = this.tutoStep(), key = `${t.k}|${t.text}`; this.tutoAt = { sel: t.sel, n: t.n };
-    if (el.dataset.h !== key) { el.dataset.h = key; el.innerHTML = `<div class="tp">${Array.from({ length: 8 }, (_, k) => `<i class="${k < t.k ? 'on' : ''}"></i>`).join('')}</div><p>${esc(t.text)}</p><div class="tb"><button class="sm" data-act="tutoskip">Passer le tuto</button>${t.next ? `<button class="cta" data-act="tutonext">${t.next}</button>` : ''}</div>`; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); if (t.n) this.map.focus(t.n); if (t.sel) this.q(t.sel)?.scrollIntoView?.({ block: 'nearest' }); }
+    if (el.dataset.h !== key) { el.dataset.h = key; el.innerHTML = `<div class="tp">${Array.from({ length: 8 }, (_, k) => `<i class="${k < t.k ? 'on' : ''}"></i>`).join('')}</div><p>${esc(t.text)}</p><div class="tb"><button class="sm" data-act="tutoskip">Passer le tuto</button>${t.next ? `<button class="cta" data-act="tutonext">${t.next}</button>` : ''}</div>`; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); if (t.n) this.map.focus(t.n, true); if (t.sel) this.q(t.sel)?.scrollIntoView?.({ block: 'nearest' }); }
   }
   /** Le cercle suit sa cible, bouton ou bâtiment. */
   private tutoRing() {
@@ -182,7 +188,8 @@ export class Hud {
       case 'lively': app.prefs.lively = !app.prefs.lively; app.savePrefs(); this.sheetKey = ''; break;
       case 'autoslow': app.prefs.autoSlow = !app.prefs.autoSlow; app.savePrefs(); this.sheetKey = ''; break;
       case 'choose': this.pick = id; this.sound.play('select'); this.setModal('event', {}, true); break;
-      case 'speed': app.setSpeed(id); break;
+      case 'speed': { const sp = this.q('#speed'); if (this.root.classList.contains('tel') && !sp.classList.contains('open')) { sp.classList.add('open'); clearTimeout(this.spT); this.spT = window.setTimeout(() => sp.classList.remove('open'), 5000); break; } sp.classList.remove('open'); app.setSpeed(id); break; }
+      case 'mapon': app.prefs.mini = !app.prefs.mini; app.savePrefs(); break;
       case 'pause': app.togglePause(); break;
       case 'tab':
         if (arg === 'reseau') { const on = !app.network || !!this.sheet; this.close(); app.network = on; app.mode = { t: 'idle' }; }
@@ -191,7 +198,7 @@ export class Hud {
       case 'options': this.open('options'); break;
       case 'close': this.close(); break;
       case 'seg': this.tab = arg; break; case 'filter': this.filter = arg; break;
-      case 'node': { const n = sim.node(id); if (n) { this.open('node', id); this.map.focus(n); } break; }
+      case 'node': { const n = sim.node(id); if (n) { this.open('node', id); this.map.focus(n, true); } break; }
       case 'build': { const [kind, type] = arg.split(':') as [Place, string]; this.close(); app.network = false; const at = this.map.freeSpot(type); app.mode = { t: 'place', kind, type, ...at }; const c = center(at); this.map.focusAt(c.x, c.y); break; }
       case 'line': this.close(); app.mode = { t: 'line', a: arg ? id : null, b: null }; break;
       case 'cancel': app.mode = { t: 'idle' }; break;
@@ -322,7 +329,7 @@ export class Hud {
   /** Élément mis en avant à l'ouverture de la liste de construction. */
   hot = '';
   private markSeen() { const n = this.sheet?.name, sim = this.app.sim; if (n === 'production') sim.see(sim.fresh.filter(x => x[0] === (this.tab === 'prod' ? 'p' : 's'))); else if (n === 'recherche') sim.see(sim.fresh.filter(x => x[0] === 't')); else if (n === 'fraude') sim.see(['f:fraude']); }
-  open(name: string, arg?: number) { this.markSeen(); this.hot = ''; this.sheet = { name, arg }; this.sheetKey = this.panelKey = ''; this.app.selected = name === 'node' ? arg! : null; this.app.mode = { t: 'idle' }; }
+  open(name: string, arg?: number) { this.markSeen(); this.hot = ''; if (this.sheet?.name !== name) this.q('#sheet').classList.remove('tall'); this.sheet = { name, arg }; this.sheetKey = this.panelKey = ''; this.app.selected = name === 'node' ? arg! : null; this.app.mode = { t: 'idle' }; }
   close() { this.markSeen(); if (this.huntState && !this.huntState.over) this.huntLost(); this.huntState = null; if (this.sheet?.name === 'hunt') this.app.busy = false; this.sheet = null; this.app.selected = null; }
   setModal(kind: string, data: any = {}, keep = false) {
     const el = this.q('#modal'); if (!keep) { this.guardEnd = 0; this.root.classList.remove('guard'); } this.modalName = kind; el.hidden = !kind; if (this.sheet?.name !== 'hunt') this.app.busy = !!kind && kind !== 'shed'; if (!kind) { el.innerHTML = ''; return; }
@@ -374,6 +381,7 @@ export class Hud {
     tool.hidden = !th; this.q('#nav').hidden = this.q('#row').hidden = !!th; this.q('#nettools').hidden = !!th || !app.network;
     this.tutoDraw(); { const k = app.started && !cr && !th; this.q('#care').hidden = !k; if (k) { const br = sim.trouble.broken.filter(x => !x.repair).length; const i = this.q('#care i'); i.textContent = br ? String(br) : ''; i.hidden = !br; this.q('#care').classList.toggle('bad', br > 0); } }
     const hint = th || this.sheet || !app.started || this.tuto >= 0 ? '' : this.hint(), hel = this.q('#hint'); hel.hidden = !hint; if (hint && hel.textContent !== hint) hel.textContent = hint;
+    this.root.classList.toggle('mapon', !!app.prefs.mini); this.q('#mapbtn').setAttribute('aria-pressed', String(!!app.prefs.mini)); if (this.tutoAt?.sel?.startsWith('#speed') && this.tuto >= 0) this.q('#speed').classList.add('open'); this.q('#goal').style.setProperty('--p', String(L.gDone ? 1 : L.gW ?? 0));
     this.miniMap(); this.badgeSet(); this.debugText();
   }
   /** Mini-carte : terrain, réseau, quartiers sans courant et zone affichée. */

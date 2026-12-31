@@ -59,7 +59,7 @@ export class MapView {
   }
   /** Place prise par l'interface sur chaque bord, en pixels d'écran. */
   private get pad() {
-    const wide = this.vw > this.vh * .9 && this.vw >= 620; if (this.vh < 500) return { l: wide ? 320 : 60, r: wide ? 330 : 60, t: 130, b: 170 };
+    const wide = this.vw > this.vh * .9 && this.vw >= 620; if (this.vh < 500) return { l: wide ? 320 : 60, r: wide ? 420 : 60, t: 130, b: 170 };
     return wide ? { l: 300, r: 420, t: 170, b: 230 } : { l: 70, r: 70, t: 220, b: Math.min(440, this.vh * .5) };
   }
   clamp() {
@@ -72,7 +72,7 @@ export class MapView {
   toScreen(x: number, y: number): Pt { return { x: (x - this.cam.x) * this.cam.z + this.vw / 2, y: (y - this.cam.y) * this.cam.z + this.vh / 2 }; }
   toWorld(x: number, y: number): Pt { return { x: (x - this.vw / 2) / this.cam.z + this.cam.x, y: (y - this.vh / 2) / this.cam.z + this.cam.y }; }
   focusAt(x: number, y: number) { this.glide = null; this.cam.x = x; this.cam.y = y; this.clamp(); }
-  focus(n: GNode) { const p = center(n); this.glide = { x: p.x, y: p.y + this.vh * .12 / this.cam.z, t: 0 }; }
+  focus(n: GNode, sheet = false) { const p = center(n); this.glide = { x: p.x + (sheet && this.vh < 500 && this.vw > this.vh ? 170 / this.cam.z : 0), y: p.y + this.vh * (this.vw > this.vh ? .12 : .2) / this.cam.z, t: 0 }; }
 
   // ---------- entrées tactiles : glisser, pincer, toucher ----------
   private pointers() {
