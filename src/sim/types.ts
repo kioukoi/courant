@@ -31,7 +31,7 @@ export interface Balance {
   plants: PlantDef[]; lineTypes: LineType[]; substationTypes: SubType[];
   branches: { id: string; name: string }[]; techs: Tech[]; events: EventDef[]; minWeeksBetween: number;
   network: { reachCells: { direct: number; poste: number; hub: number }; maxCircuits: number; circuitShare: number; lineBuildWeeks: number; maxLines: Record<Kind, number>; overloadWearPerWeek: number; cascadeWeeks: number; recoverPerWeek: number; warnLoad: number };
-  failures: { basePerYear: { line: number; substation: number; plant: number }; ageRefYears: number; fireChance: number; teams: number; assetsPerTeam: number; rushMarkup: number; calmBroken: number; repairWeeks: { line: number; substation: number; plant: number }; repairCostShare: number; fireExtraShare: number; autoRepairMarkup: number };
+  failures: { basePerYear: { line: number; substation: number; plant: number }; ageRefYears: number; wearPerYear: number; wearFloor: number; fireChance: number; teams: number; assetsPerTeam: number; rushMarkup: number; calmBroken: number; repairWeeks: { line: number; substation: number; plant: number }; repairCostShare: number; fireExtraShare: number; autoRepairMarkup: number };
   districts: { maxCount: Num; perYear: number; minWeeksBetween: number; maxWaiting: number; farShare: number; near: number[]; far: number[]; buildWeeks: number; maintenancePerWeek: number; startPopulation: number; maxPopulation: Num; visualLevels: number[]; names: string[] };
   demand: { kwPerCapita: Num; winterPeak: Num; summerPeak: Num; dataCenters: Num };
   blackout: { warnLoad: number; graceWeeks: number; durationWeeks: number; reconnectLoad: number };

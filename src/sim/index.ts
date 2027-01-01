@@ -274,11 +274,13 @@ export class Sim {
   // ---------- entretien par groupe ----------
   private assets(): (GLine | GNode)[] { return [...this.s.lines, ...this.s.nodes.filter(n => n.kind !== 'district')]; }
   private groupOf(x: GLine | GNode) { return 'a' in x ? 'line' : x.kind === 'substation' ? 'substation' : 'plant:' + x.type; }
-  private isOld(x: Asset) { return this.ready(x) && !x.broken && (this.age(x) >= this.b.economy.renewYears || x.cond < .7); }
+  /** État affiché, de 0 à 1 : l'âge l'use peu à peu, les surcharges et les pannes l'abîment en plus. Moderniser le remet à 1. */
+  health(x: Asset) { const f = this.b.failures; return x.broken ? 0 : x.cond * Math.max(f.wearFloor, 1 - f.wearPerYear * this.age(x)); }
+  private isOld(x: Asset) { return this.ready(x) && !x.broken && (this.age(x) >= this.b.economy.renewYears || this.health(x) < .7); }
   private isHot(x: GLine | GNode) { return this.ready(x) && !x.broken && x.load > .8 && !('kind' in x && x.kind === 'plant'); }
   /** Groupes d'ouvrages présents sur la carte, du plus général au plus précis. */
   get careGroups(): CareGroup[] {
-    const A = this.assets(), mk = (id: string, kind: CareGroup['kind'], name: string, L: (GLine | GNode)[]): CareGroup => ({ id, kind, name, count: L.length, cond: L.reduce((a, x) => a + (x.broken ? 0 : x.cond), 0) / (L.length || 1), age: L.reduce((a, x) => a + this.age(x), 0) / (L.length || 1), broken: L.filter(x => x.broken).length, old: L.filter(x => this.isOld(x)).length, hot: L.filter(x => this.isHot(x)).length });
+    const A = this.assets(), mk = (id: string, kind: CareGroup['kind'], name: string, L: (GLine | GNode)[]): CareGroup => ({ id, kind, name, count: L.length, cond: L.reduce((a, x) => a + this.health(x), 0) / (L.length || 1), age: L.reduce((a, x) => a + this.age(x), 0) / (L.length || 1), broken: L.filter(x => x.broken).length, old: L.filter(x => this.isOld(x)).length, hot: L.filter(x => this.isHot(x)).length });
     const by = (g: string) => A.filter(x => this.groupOf(x) === g), out = [mk('all', 'all', 'Tout le réseau', A), mk('line', 'line', 'Lignes HTA', by('line')), mk('substation', 'substation', 'Postes sources', by('substation'))];
     for (const p of this.b.plants) { const L = by('plant:' + p.id); if (L.length) out.push(mk('plant:' + p.id, 'plant', p.name, L)); }
     return out.filter(g => g.count > 0);

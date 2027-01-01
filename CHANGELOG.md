@@ -1,5 +1,13 @@
 # Mises à jour d'Energy Tycoon
 
+## Version 1.9.2
+
+*vendredi 1 janvier 2027 à 12:10, heure de Paris*
+
+- Correction : l'état des ouvrages restait à 100 %. Il baisse maintenant avec l'âge, jusqu'à 70 % à 20 ans, et Moderniser le remet à 100 %
+- Les surcharges et les pannes l'abîment en plus ; le risque de panne, lui, ne change pas
+- Vitesse d'usure réglable dans balance.json
+
 ## Version 1.9.1
 
 *vendredi 1 janvier 2027 à 01:42, heure de Paris*

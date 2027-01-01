@@ -347,6 +347,9 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
     "basePerYear": { "line": 0.0035, "substation": 0.005, "plant": 0.009 },
     "_ageRefYears": "À cet âge, la probabilité est multipliée par 4.",
     "ageRefYears": 30,
+    "_wearPerYear": "Part de l'état perdue chaque année avec l'âge (0.015 = 70 % à 20 ans). L'état ne descend pas sous wearFloor par la seule usure. Le risque de panne lié à l'âge se règle avec ageRefYears.",
+    "wearPerYear": 0.015,
+    "wearFloor": 0.25,
     "fireChance": 0.35,
     "teams": 3,
     "_assetsPerTeam": "Une équipe de plus par tranche de tant de lignes et de postes.",
@@ -1942,15 +1945,20 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
     groupOf(x) {
       return "a" in x ? "line" : x.kind === "substation" ? "substation" : "plant:" + x.type;
     }
+    /** État affiché, de 0 à 1 : l'âge l'use peu à peu, les surcharges et les pannes l'abîment en plus. Moderniser le remet à 1. */
+    health(x) {
+      const f = this.b.failures;
+      return x.broken ? 0 : x.cond * Math.max(f.wearFloor, 1 - f.wearPerYear * this.age(x));
+    }
     isOld(x) {
-      return this.ready(x) && !x.broken && (this.age(x) >= this.b.economy.renewYears || x.cond < 0.7);
+      return this.ready(x) && !x.broken && (this.age(x) >= this.b.economy.renewYears || this.health(x) < 0.7);
     }
     isHot(x) {
       return this.ready(x) && !x.broken && x.load > 0.8 && !("kind" in x && x.kind === "plant");
     }
     /** Groupes d'ouvrages présents sur la carte, du plus général au plus précis. */
     get careGroups() {
-      const A = this.assets(), mk = (id, kind, name, L) => ({ id, kind, name, count: L.length, cond: L.reduce((a, x) => a + (x.broken ? 0 : x.cond), 0) / (L.length || 1), age: L.reduce((a, x) => a + this.age(x), 0) / (L.length || 1), broken: L.filter((x) => x.broken).length, old: L.filter((x) => this.isOld(x)).length, hot: L.filter((x) => this.isHot(x)).length });
+      const A = this.assets(), mk = (id, kind, name, L) => ({ id, kind, name, count: L.length, cond: L.reduce((a, x) => a + this.health(x), 0) / (L.length || 1), age: L.reduce((a, x) => a + this.age(x), 0) / (L.length || 1), broken: L.filter((x) => x.broken).length, old: L.filter((x) => this.isOld(x)).length, hot: L.filter((x) => this.isHot(x)).length });
       const by = (g) => A.filter((x) => this.groupOf(x) === g), out = [mk("all", "all", "Tout le réseau", A), mk("line", "line", "Lignes HTA", by("line")), mk("substation", "substation", "Postes sources", by("substation"))];
       for (const p of this.b.plants) {
         const L = by("plant:" + p.id);
@@ -8006,6 +8014,9 @@ void main(){vec2 S=vec2(${W2}.,${H2}.),p=r0*view;
       basePerYear: { line: 35e-4, substation: 5e-3, plant: 9e-3 },
       _ageRefYears: "À cet âge, la probabilité est multipliée par 4.",
       ageRefYears: 30,
+      _wearPerYear: "Part de l'état perdue chaque année avec l'âge (0.015 = 70 % à 20 ans). L'état ne descend pas sous wearFloor par la seule usure. Le risque de panne lié à l'âge se règle avec ageRefYears.",
+      wearPerYear: 0.015,
+      wearFloor: 0.25,
       fireChance: 0.35,
       teams: 3,
       _assetsPerTeam: "Une équipe de plus par tranche de tant de lignes et de postes.",
@@ -9690,6 +9701,15 @@ void main(){vec2 S=vec2(${W2}.,${H2}.),p=r0*view;
   // data/versions.json
   var versions_default = [
     {
+      v: "1.9.2",
+      date: "2027-01-01T11:10:00Z",
+      notes: [
+        "Correction : l'état des ouvrages restait à 100 %. Il baisse maintenant avec l'âge, jusqu'à 70 % à 20 ans, et Moderniser le remet à 100 %",
+        "Les surcharges et les pannes l'abîment en plus ; le risque de panne, lui, ne change pas",
+        "Vitesse d'usure réglable dans balance.json"
+      ]
+    },
+    {
       v: "1.9.1",
       date: "2027-01-01T00:42:00Z",
       notes: [
@@ -9943,7 +9963,7 @@ void main(){vec2 S=vec2(${W2}.,${H2}.),p=r0*view;
         return `<div class="box careg${g.broken ? " bad" : ""}${g.id === "all" ? " allg" : ""}"><div class="lrow">${g.kind === "plant" ? img(b.plants.find((p) => "plant:" + p.id === g.id)?.sprite ?? "coal") : g.kind === "substation" ? img("poste1") : g.kind === "line" ? img(sim.circuitMW >= 100 ? "pylon" : "pole") : `<span class="th">${ic(design_system_default.icons.repair)}</span>`}<span class="cg"><b>${esc(g.name)}, ${g.count}</b><small data-v="cg_${g.id}"></small></span></div>
         ${P2.length ? `<div class="${P2.length > 1 ? "two" : ""}">${P2.map((q) => `<button class="cta ${q.c}" data-act="care" data-arg="${g.id}|${q.a}" ${q.p.can ? "" : "disabled"}>${q.l} ${q.p.can && q.p.can < q.p.todo ? `${q.p.can} sur ${q.p.todo}` : q.p.todo} <em data-v="cc_${g.id}|${q.a}"></em></button>`).join("")}</div>` : `<small class="note">${all ? "Tout est neuf, rien à faire." : "Rien d'urgent."}</small>`}</div>`;
       }).join("");
-      return { key: key2, html: head(design_system_default.icons.repair, "Entretien", "Une seule commande pour tout un groupe") + `<div class="pad"><div class="seg"><button data-act="careall" data-arg="0" aria-pressed="${!all}">Le plus urgent</button><button data-act="careall" data-arg="1" aria-pressed="${all}">Tout le groupe</button></div></div><div class="scroll"><small class="note">${all ? "Tous les ouvrages, même récents ou peu chargés." : `Ouvrages de plus de ${b.economy.renewYears} ans, abîmés, ou chargés à plus de 80${NB}%.`}</small>${html || `<p class="txt">Construis d'abord une centrale et une ligne.</p>`}
+      return { key: key2, html: head(design_system_default.icons.repair, "Entretien", "Une seule commande pour tout un groupe") + `<div class="pad"><div class="seg"><button data-act="careall" data-arg="0" aria-pressed="${!all}">Le plus urgent</button><button data-act="careall" data-arg="1" aria-pressed="${all}">Tout le groupe</button></div></div><div class="scroll"><small class="note">${all ? "Tous les ouvrages, même récents ou peu chargés." : `Ouvrages de plus de ${b.economy.renewYears} ans, sous 70${NB}% d'état, ou chargés à plus de 80${NB}%.`}</small>${html || `<p class="txt">Construis d'abord une centrale et une ligne.</p>`}
       <button class="card" data-act="auto" aria-pressed="${s3.autoRepair}"><span class="ct"><b>Réparation automatique</b><em>${s3.autoRepair ? "Activée" : "Désactivée"}</em></span><small>Les équipes partent seules, ${pct(b.failures.autoRepairMarkup)} plus cher</small></button>
       <button class="card" data-act="autorenew" aria-pressed="${!!s3.autoRenew}"><span class="ct"><b>Modernisation automatique</b><em>${s3.autoRenew ? "Activée" : "Désactivée"}</em></span><small>Remplace peu à peu les lignes et les postes de plus de ${b.economy.renewYears} ans, ${pct(b.failures.autoRepairMarkup)} plus cher, sans vider la caisse</small></button></div>` };
     }
@@ -10257,7 +10277,7 @@ void main(){vec2 S=vec2(${W2}.,${H2}.),p=r0*view;
     const cap = sim.capacityOf(x), up = sim.upgradeOf(x.id), mod = sim.modernizeCost(x.id);
     o.aload = `${mw(x.load * (cap === Infinity ? 0 : cap))}/${mw(cap === Infinity ? 0 : cap)}${NB}MW`;
     o.aloadW = Math.min(1, x.load);
-    o.acond = x.broken ? "Hors service" : `${Math.round(x.cond * 100)}${NB}%`;
+    o.acond = x.broken ? "Hors service" : `${Math.round(sim.health(x) * 100)}${NB}%`;
     o.aage = sim.ready(x) ? yearsOld(sim, x) : "en chantier";
     o.arep = `Réparation en cours, encore ${x.repair} sem.`;
     o.cmod = M(mod);
