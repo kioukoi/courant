@@ -13,7 +13,7 @@
 [hidden]{display:none!important}
 html,body{margin:0;height:100%;overflow:hidden;background:#0B0F17;overscroll-behavior:none}
 button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
-#app{--f:min(1px,100cqw/432);--panel:color-mix(in srgb,var(--bg) 93%,transparent);--edge:color-mix(in srgb,var(--surface) 24%,transparent);--card:color-mix(in srgb,var(--surface) 11%,var(--bg));
+#app{--free:#ffc94a;--f:min(1px,100cqw/432);--panel:color-mix(in srgb,var(--bg) 93%,transparent);--edge:color-mix(in srgb,var(--surface) 24%,transparent);--card:color-mix(in srgb,var(--surface) 11%,var(--bg));
  position:relative;height:100dvh;width:100vw;margin:auto;overflow:hidden;container-type:inline-size;user-select:none;-webkit-user-select:none;isolation:isolate}
 #app>*{font-family:var(--body);font-size:calc(var(--n-body)*var(--f));line-height:1.35;color:var(--surface)}
 #map{position:absolute;inset:0;touch-action:none}#map canvas{display:block;width:100%!important;height:100%!important}
@@ -116,9 +116,9 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
 .canvas{position:relative}.canvas>svg{position:absolute;inset:0;pointer-events:none}.canvas path{fill:none;stroke:var(--edge);stroke-width:3}.canvas path.on{stroke:var(--accent)}
 .lane{position:absolute;left:0;right:0}.l0,.l2,.l4{background:color-mix(in srgb,var(--surface) 5%,transparent)}.lname{position:sticky;left:10px;display:inline-block;font:600 13px/20px var(--display);opacity:.8;letter-spacing:.02em}
 .canvas .lname{position:absolute}
-.tech{position:absolute;display:grid;justify-items:center;gap:2px;text-align:center;font-size:12.5px;line-height:1.15;padding:0 5px}.tech span:not(.ring){display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.tech em{color:var(--accent);font-weight:500}
+.tech{position:absolute;display:grid;justify-items:center;gap:2px;text-align:center;font-size:12.5px;line-height:1.15;padding:0 5px}.tech span:not(.ring){display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.tech em{opacity:.8;font-weight:500}
 .ring{width:66px;height:66px;border-radius:50%;display:grid;place-items:center;background:var(--card);border:3px solid var(--edge);overflow:hidden;font-size:30px}.ring img{width:54px;height:48px;object-fit:contain}
-.tech.done .ring{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 22%,var(--bg))}.tech.done em{color:#6fe3b8}.tech.ready .ring{border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 30%,transparent)}.tech.locked .ring,.tech.early .ring{filter:grayscale(.7);opacity:.7}
+.tech.done .ring{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 22%,var(--bg))}.tech.done em{color:#6fe3b8;opacity:1}.tech.ready .ring{border-color:var(--free);background:color-mix(in srgb,var(--free) 20%,var(--bg));box-shadow:0 0 0 4px color-mix(in srgb,var(--free) 34%,transparent)}.tech.ready em{opacity:1;padding:1px 9px;border-radius:99px;background:var(--free);color:#2a1e00;font-weight:600}.tech.locked .ring,.tech.early .ring{filter:grayscale(.7);opacity:.7}
 .tech[aria-pressed=true] .ring{outline:3px solid var(--surface);outline-offset:2px}
 .detail{display:grid;gap:var(--sp-xs);padding:var(--sp-sm) var(--sp-md) 0}
 .fr .dual{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;font-size:calc(var(--n-caption)*var(--f))}.dual i{font-style:normal}.dual>.bar{height:10px}.fr .lrow>small{display:flex}
@@ -269,6 +269,10 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
 #tool .cta em:empty{display:none}
 .tart{position:relative;overflow:hidden}.tlive{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;opacity:0;transition:opacity .7s;pointer-events:none}.wide .tlive{object-fit:fill}.wide .tart{background-size:var(--tw) auto}
 .wide .tmenu{max-height:100cqh;overflow:auto;box-sizing:border-box;padding-right:max(var(--sp-md),env(safe-area-inset-right))}
+
+.deal{width:100%;height:auto;max-height:34vh;border-radius:var(--r-sm);background:color-mix(in srgb,#000 26%,var(--card))}.deal path{fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}.deal .mid{stroke:var(--surface);opacity:.45;stroke-width:1.5;stroke-dasharray:6 6}.deal text{fill:var(--surface);opacity:.75;font-size:12px;text-anchor:end}.deal circle{fill:#4fd1a5;stroke:#fff;stroke-width:2}.deal circle.up{fill:#ff7a59}
+.dprice{text-align:center}.dprice b{display:block;font-size:30px;line-height:1.1}.dealbox .big1{min-height:64px;font-size:19px}
+@media (max-height:480px){.dealbox.on{display:grid;grid-template-columns:1.2fr 1fr;align-content:start}.dealbox.on .deal{grid-row:1/4;max-height:none}.dealbox.on .txt{grid-column:1/3;margin:0}.dealbox.on .big1{min-height:52px}}
 </style></head>
 <body><main id="app"><div id="map"></div></main>
 <!-- ÉQUILIBRAGE : copies intégrées des fichiers JSON, modifiables ici aussi -->
@@ -314,6 +318,8 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
     "modernizeShare": 0.35,
     "_plantGrowth": "Agrandir une centrale (paliers dans plants.json, upgrades). costShare : prix du MW ajouté, par rapport au MW d'une centrale neuve. weeksShare : durée des travaux, par rapport à la construction. maintenance et water : 1 = l'entretien ou l'eau nécessaire suivent la puissance, 0 = ils ne bougent pas.",
     "plantGrowth": { "costShare": 0.9, "weeksShare": 0.5, "maintenance": 0.85, "water": 0.2 },
+    "_fuelDeal": "Négociation du combustible, facultative. seconds : durée de la courbe. years : durée du contrat. swing : écart maximal autour du prix moyen (0.2 = 20 %). late : prix imposé si on ne signe pas à temps, en part de swing.",
+    "fuelDeal": { "seconds": 15, "years": 5, "swing": 0.2, "late": 0.8 },
     "_moveShare": "Déplacer un ouvrage en service coûte cette part de son prix, plus les lignes rallongées. Gratuit pendant le chantier.",
     "moveShare": 0.12,
     "_renewReserveWeeks": "La modernisation automatique ne dépense que si la caisse garde ensuite ce nombre de semaines de ventes.",
@@ -518,6 +524,7 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
   "_lisezmoi": "Centrales, lignes et postes. minYear et tech doivent être remplis tous les deux pour débloquer.",
   "_site": "land = terrain, river = barrage posé sur un fleuve. nearWaterPx = distance maximale au fleuve.",
   "_flow": "flowNominal : débit (m3/s) donnant la pleine puissance. damLoss : part du débit perdue en aval. flowRequired et flowScram : refroidissement nucléaire.",
+  "_storage": "Batteries. weeks : nombre de semaines à pleine puissance quand elle est pleine. efficiency : part du courant rendue (0.88 = 12 % de pertes).",
   "plants": [
     { "id": "mill", "name": "Moulin à dynamo", "short": "Moulin", "sprite": "mill", "family": "hydraulique", "tech": "moulins", "minYear": 1900, "site": "river",
       "cost": 520000, "mw": 2, "buildWeeks": 16, "maintenancePerWeek": 500, "fuelCostPerMWh": 0, "flowNominal": 110, "damLoss": 0.02, "needs": ["débit du fleuve"],
@@ -540,6 +547,9 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
     { "id": "gas", "name": "Centrale à gaz", "short": "Gaz", "sprite": "gas", "family": "thermique", "tech": "cycles", "minYear": 1970,
       "cost": 52000000, "mw": 280, "buildWeeks": 60, "maintenancePerWeek": 38000, "fuelCostPerMWh": 34, "needs": ["gaz"],
       "upgrades": [{"mw": 450, "minYear": 1980}, {"mw": 700, "minYear": 1990}, {"mw": 1000, "minYear": 2000}] },
+    { "id": "battery", "name": "Batterie géante", "short": "Batterie", "sprite": "battery", "family": "stockage", "tech": "batteries", "minYear": 1988,
+      "cost": 11000000, "mw": 100, "buildWeeks": 20, "maintenancePerWeek": 4000, "fuelCostPerMWh": 0, "storage": { "weeks": 8, "efficiency": 0.88 }, "needs": ["surplus de courant"],
+      "upgrades": [{"mw": 220, "minYear": 1998}, {"mw": 450, "minYear": 2008}, {"mw": 900, "minYear": 2018}] },
     { "id": "wind", "name": "Parc éolien", "short": "Éolien", "sprite": "wind", "family": "renouvelable", "tech": "eoliennes", "minYear": 1955,
       "cost": 13000000, "mw": 70, "buildWeeks": 26, "maintenancePerWeek": 7000, "fuelCostPerMWh": 0, "variable": "wind", "needs": ["vent"],
       "upgrades": [{"mw": 150, "minYear": 1965}, {"mw": 300, "minYear": 1995}, {"mw": 500, "minYear": 2010}] },
@@ -592,7 +602,8 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
     { "id": "transfos", "icon": "poste1", "name": "Postes sources", "branch": "réseau", "col": 1, "cost": 6, "minYear": 1902, "requires": ["lignes_hta"], "effects": { "lineCap": 3, "lineCost": 1.6 }, "text": "Débloque le poste source, relais des longues distances. Lignes HTA : 36 MW par circuit." },
     { "id": "ht", "icon": "pylon", "name": "HTA renforcée", "branch": "réseau", "col": 2, "cost": 25, "minYear": 1930, "requires": ["transfos"], "effects": { "lineCap": 3.5, "lineCost": 2.6 }, "text": "Lignes HTA : 126 MW par circuit. Débloque le grand poste source." },
     { "id": "tht", "icon": "poste3", "name": "HTA à grande capacité", "branch": "réseau", "col": 3, "cost": 40, "minYear": 1958, "requires": ["ht"], "effects": { "lineCap": 3.2, "lineCost": 2.6 }, "text": "Lignes HTA : 400 MW par circuit. Débloque le poste source majeur." },
-    { "id": "smart", "icon": "ic_net", "name": "Réseaux intelligents", "branch": "réseau", "col": 4, "cost": 65, "minYear": 2002, "requires": ["tht"], "effects": { "demand": 0.92, "failure": 0.6, "fraudSense": 1 }, "text": "Demande -8 %, pannes -40 %, fraudes repérées tout de suite." }
+    { "id": "batteries", "icon": "battery", "name": "Batteries géantes", "branch": "réseau", "col": 4, "cost": 25, "minYear": 1985, "requires": ["tht", "eoliennes"], "text": "Débloque la batterie : elle se charge quand il y a trop de courant et le rend quand le vent ou le soleil manquent." },
+    { "id": "smart", "icon": "ic_net", "name": "Réseaux intelligents", "branch": "réseau", "col": 5, "cost": 45, "minYear": 2002, "requires": ["batteries"], "effects": { "demand": 0.92, "failure": 0.6, "fraudSense": 1 }, "text": "Demande -8 %, pannes -40 %, fraudes repérées tout de suite." }
   ]
 }
 </script>
@@ -2173,6 +2184,11 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
     available(n, advance) {
       const d = this.defOf(n), N = this.b.nuclear;
       if (!this.ready(n)) return 0;
+      if (d.storage) {
+        n.charge = clamp(n.charge ?? 0, 0, this.storeOf(n));
+        n.eff = n.charge / this.storeOf(n);
+        return n.broken ? 0 : Math.min(d.mw, n.charge);
+      }
       let mw2 = d.mw * (this.s.play.relief > 0 ? 1 + (this.b.missions.boosters.find((x) => x.power)?.power ?? 0) : 1), eff = 1;
       if (d.site === "river") {
         const p = this.terrain.river(n.i, n.j);
@@ -2215,6 +2231,11 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
       n.eff = eff;
       return n.broken ? 0 : mw2 * eff * (1 - Math.min(0.25, Math.max(0, this.age(n) - 35) * 8e-3));
     }
+    /** Énergie que la batterie peut garder, en MW x semaines. */
+    storeOf(n) {
+      const d = this.defOf(n);
+      return d.mw * (d.storage?.weeks ?? 0);
+    }
     meltdown(n) {
       n.broken = true;
       n.fire = true;
@@ -2232,6 +2253,10 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
       const era = this.era, y0 = this.year;
       s3.tick++;
       s3.last.repairs = 0;
+      if (s3.fuelDeal && s3.tick >= s3.fuelDeal.until) {
+        delete s3.fuelDeal;
+        if (this.burnsFuel) this.emit("info", "Contrat de combustible terminé, retour au prix moyen. Tu peux renégocier dans Ville.");
+      }
       if (this.year > y0) {
         for (const d of [...b.plants, ...b.lineTypes, ...b.substationTypes]) if (d.minYear === this.year && s3.techs.includes(d.tech)) this.emit("unlock", `Nouveau : ${d.name}`, void 0, d.id);
         for (const p of b.projects) if (p.year === this.year) this.emit("info", `Nouveau grand projet : ${p.name}`);
@@ -2401,6 +2426,25 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
       }
     }
     // ---------- argent, habitants ----------
+    /** Contrat de combustible en cours ; sans contrat, le prix moyen s'applique. */
+    get fuelDeal() {
+      const d = this.s.fuelDeal;
+      return d && d.until > this.s.tick ? d : null;
+    }
+    get fuelFactor() {
+      return this.fuelDeal?.factor ?? 1;
+    }
+    /** Négocier n'a de sens qu'avec une centrale qui brûle quelque chose. */
+    get burnsFuel() {
+      return this.s.nodes.some((n) => n.kind === "plant" && this.ready(n) && this.plantDef(n.type).fuelCostPerMWh > 0);
+    }
+    signFuel(factor) {
+      if (this.fuelDeal) return { ok: false, reason: "Contrat déjà en cours" };
+      const F = this.b.economy.fuelDeal, f = Math.round(clamp(factor, 1 - F.swing, 1 + F.swing) * 100) / 100, p = Math.round((f - 1) * 100);
+      this.s.fuelDeal = { factor: f, until: this.s.tick + F.years * this.b.time.weeksPerYear };
+      this.note("choix", "Contrat de combustible", p ? `${p > 0 ? "+" : "−"}${Math.abs(p)} % pendant ${F.years} ans` : `Prix moyen pendant ${F.years} ans`);
+      return { ok: true, id: 0, cost: 0 };
+    }
     money() {
       const s3 = this.s, b = this.b, inf = this.inflation, L = s3.last;
       let mwh = 0, fuel = 0, maint = s3.agents.length * b.fraud.agentWagePerWeek;
@@ -2409,7 +2453,7 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
         if (n.kind === "plant") {
           const d = this.defOf(n);
           maint += d.maintenancePerWeek * (1 + Math.min(1, this.age(n) / 60));
-          fuel += n.prod * HOURS * b.economy.loadFactor * d.fuelCostPerMWh * (d.family === "thermique" ? this.effect("thermalFuel") * this.mod("fuel") : this.effect("nuclearFuel"));
+          fuel += n.prod * HOURS * b.economy.loadFactor * d.fuelCostPerMWh * this.fuelFactor * (d.family === "thermique" ? this.effect("thermalFuel") * this.mod("fuel") : this.effect("nuclearFuel"));
         } else if (n.kind === "substation") maint += this.subType(n.type).maintenancePerWeek;
         else {
           mwh += n.served * (1 - n.theft) * HOURS * b.economy.loadFactor;
@@ -2902,18 +2946,19 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
       let crisis2 = null;
       const inCrisis = new Set(s3.crisis?.nodes ?? []);
       s3.nets = this.components().map((nodes) => {
-        const plants = nodes.filter((n) => n.kind === "plant" && this.ready(n)), homes = nodes.filter((n) => n.kind === "district" && this.ready(n)), capacity = plants.reduce((a, n) => a + n.avail, 0);
+        const plants = nodes.filter((n) => n.kind === "plant" && this.ready(n)), homes = nodes.filter((n) => n.kind === "district" && this.ready(n)), bats = plants.filter((n) => this.plantDef(n.type).storage), gens = plants.length - bats.length;
+        const capacity = plants.reduce((a, n) => a + n.avail, 0), base = capacity - bats.reduce((a, n) => a + n.avail, 0), firm = base + bats.reduce((a, n) => a + Math.min(n.avail, (n.charge ?? 0) / 4), 0);
         let deficit = Math.max(0, ...nodes.map((n) => n.deficit)), dark = Math.max(0, ...nodes.map((n) => n.dark)), status;
         const sum = () => homes.reduce((a, n) => a + (n.shed === "none" ? n.demand : 0), 0), asc = (f) => homes.filter((n) => n.shed === f).sort((p, q) => p.demand - q.demand);
         if (nodes.some((n) => inCrisis.has(n.id))) status = "blackout";
-        else if (capacity <= 0 && !plants.length) {
+        else if (capacity <= 0 && !gens) {
           deficit = dark = 0;
           for (const n of homes) if (n.shed === "auto") n.shed = "none";
           status = homes.length ? "unpowered" : "idle";
         } else {
           if (dark > 0 && advance && --dark === 0) {
             let load2 = 0, cut = 0;
-            for (const n of asc("none")) if (load2 + n.demand <= capacity * b.reconnectLoad) load2 += n.demand;
+            for (const n of asc("none")) if (load2 + n.demand <= firm * b.reconnectLoad) load2 += n.demand;
             else {
               n.shed = "auto";
               cut++;
@@ -2923,7 +2968,7 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
           }
           if (dark > 0) status = "blackout";
           else {
-            for (const n of asc("auto")) if (sum() + n.demand <= capacity * b.reconnectLoad) {
+            for (const n of asc("auto")) if (sum() + n.demand <= firm * b.reconnectLoad) {
               n.shed = "none";
               if (advance) this.emit("reconnected", `${n.name} : courant rétabli`, n.id);
             }
@@ -2943,7 +2988,7 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
               }
             } else {
               deficit = 0;
-              status = homes.length ? demand2 > capacity * b.warnLoad ? "warn" : "ok" : "idle";
+              status = homes.length ? demand2 > capacity * b.warnLoad || demand2 > base && bats.reduce((a, n) => a + (n.charge ?? 0), 0) < 3 * (demand2 - base) ? "warn" : "ok" : "idle";
             }
           }
         }
@@ -2953,23 +2998,37 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
         }
         const demand = sum(), served = status === "blackout" || status === "unpowered" ? 0 : Math.min(demand, capacity), ratio = demand > 0 ? served / demand : 0;
         for (const n of homes) n.served = n.shed === "none" ? n.demand * ratio : 0;
-        let left = served;
-        for (const n of [...plants].sort((p, q) => this.plantDef(p.type).fuelCostPerMWh - this.plantDef(q.type).fuelCostPerMWh || p.id - q.id)) {
-          n.prod = Math.min(n.avail, left);
-          left -= n.prod;
-          n.load = n.avail ? n.prod / n.avail : 0;
-        }
-        if (served > 0) {
-          const ids = new Set(nodes.map((n) => n.id)), lines = s3.lines.filter((l) => ids.has(l.a) && this.up(l) && this.live(l));
-          solveFlows(nodes, lines, (l) => this.lineType(l.type).y * l.n);
-          const thru = /* @__PURE__ */ new Map();
-          for (const l of lines) {
-            l.load = Math.abs(l.flow) / this.capacityOf(l);
-            thru.set(l.a, (thru.get(l.a) ?? 0) + Math.abs(l.flow));
-            thru.set(l.b, (thru.get(l.b) ?? 0) + Math.abs(l.flow));
+        const room = (n) => n.broken ? 0 : Math.min(this.defOf(n).mw, Math.max(0, this.storeOf(n) - (n.charge ?? 0)) / this.plantDef(n.type).storage.efficiency), space = bats.reduce((a, n) => a + room(n), 0), extra = status === "blackout" ? 0 : Math.min(space, Math.max(0, base - served));
+        const order = [...plants].sort((p, q) => +!!this.plantDef(p.type).storage - +!!this.plantDef(q.type).storage || this.plantDef(p.type).fuelCostPerMWh - this.plantDef(q.type).fuelCostPerMWh || p.id - q.id);
+        const calm = /* @__PURE__ */ new Map(), heavy = (x) => x.load > Math.max(0.9, (calm.get(x.id) ?? 0) + 5e-3);
+        for (const [go, part] of extra > 1e-6 ? [[0, 0], [1, 1], [2, 0.5], [3, 0.2], [4, 0]] : [[4, 0]]) {
+          const fill = extra * part;
+          for (const n of bats) n.served = space > 0 ? fill * room(n) / space : 0;
+          let left = served + fill;
+          for (const n of order) {
+            n.prod = Math.min(n.avail, left);
+            left -= n.prod;
+            n.load = n.avail ? n.prod / n.avail : 0;
           }
-          for (const n of nodes) if (n.kind === "substation") n.load = (thru.get(n.id) ?? 0) / 2 / this.subType(n.type).throughputMW;
+          if (served + fill > 0) {
+            const ids = new Set(nodes.map((n) => n.id)), lines = s3.lines.filter((l) => ids.has(l.a) && this.up(l) && this.live(l));
+            solveFlows(nodes, lines, (l) => this.lineType(l.type).y * l.n);
+            const thru = /* @__PURE__ */ new Map();
+            for (const l of lines) {
+              l.load = Math.abs(l.flow) / this.capacityOf(l);
+              thru.set(l.a, (thru.get(l.a) ?? 0) + Math.abs(l.flow));
+              thru.set(l.b, (thru.get(l.b) ?? 0) + Math.abs(l.flow));
+            }
+            for (const n of nodes) if (n.kind === "substation") n.load = (thru.get(n.id) ?? 0) / 2 / this.subType(n.type).throughputMW;
+            if (!go) {
+              for (const x of [...lines, ...nodes]) calm.set(x.id, x.load);
+              continue;
+            }
+            if (part && (lines.some(heavy) || nodes.some((n) => n.kind === "substation" && heavy(n)))) continue;
+          } else if (!go) continue;
+          break;
         }
+        if (advance) for (const n of bats) n.charge = clamp((n.charge ?? 0) + n.served * this.plantDef(n.type).storage.efficiency - n.prod, 0, this.storeOf(n));
         const net = { id: Math.min(...nodes.map((n) => n.id)), nodes: nodes.map((n) => n.id), capacity, demand, served, load: capacity ? demand / capacity : demand ? 9.99 : 0, status, weeksLeft: dark || (status === "deficit" ? b.graceWeeks - deficit + 1 : 0) };
         if (advance) {
           const anchor = (plants[0] ?? nodes[0]).id, prev = before.get(anchor);
@@ -3015,10 +3074,10 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
       return out;
     }
     emit(type, text, node2, ref) {
-      const gap = { warn: 78, deficit: 26, scram: 40, reconnected: 26, fraudFound: 26, fraudClue: 52 }[type];
-      if (gap) {
+      const gap2 = { warn: 78, deficit: 26, scram: 40, reconnected: 26, fraudFound: 26, fraudClue: 52 }[type];
+      if (gap2) {
         const k = type + (node2 ?? ""), t2 = this.said.get(k);
-        if (t2 !== void 0 && this.s.tick - t2 < gap) return;
+        if (t2 !== void 0 && this.s.tick - t2 < gap2) return;
         this.said.set(k, this.s.tick);
       }
       this.events.push({ tick: this.s.tick, type, text, node: node2, ref });
@@ -3181,7 +3240,7 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
     let best = { r: 0, t: 0, dist: 1e9, x: 0, y: 0 };
     RIVERS.forEach((R, r) => {
       for (let k = 1; k < R.path.length; k++) {
-        const a = R.path[k - 1], b = R.path[k], dx = b.x - a.x, dy = b.y - a.y, t2 = Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1))), px = a.x + dx * t2, py = a.y + dy * t2, d = Math.hypot(x - px, y - py);
+        const a = R.path[k - 1], b = R.path[k], dx = b.x - a.x, dy2 = b.y - a.y, t2 = Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy2) / (dx * dx + dy2 * dy2 || 1))), px = a.x + dx * t2, py = a.y + dy2 * t2, d = Math.hypot(x - px, y - py);
         if (d < best.dist) best = { r, t: (k - 1 + t2) / (R.path.length - 1), dist: d, x: px, y: py };
       }
     });
@@ -3190,9 +3249,9 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
   function distToPath(x, y, path) {
     let m = 1e9;
     for (let k = 1; k < path.length; k++) {
-      const a = path[k - 1], b = path[k], dx = b.x - a.x, dy = b.y - a.y;
-      const t2 = Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1)));
-      m = Math.min(m, Math.hypot(x - a.x - t2 * dx, y - a.y - t2 * dy));
+      const a = path[k - 1], b = path[k], dx = b.x - a.x, dy2 = b.y - a.y;
+      const t2 = Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy2) / (dx * dx + dy2 * dy2 || 1)));
+      m = Math.min(m, Math.hypot(x - a.x - t2 * dx, y - a.y - t2 * dy2));
     }
     return m;
   }
@@ -3238,8 +3297,8 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
       const far = (q) => Math.hypot(P2[q].x - P2[k].x, P2[q].y - P2[k].y) > 70;
       while (a > 0 && !far(a)) a--;
       while (b < P2.length - 1 && !far(b)) b++;
-      const dx = P2[b].x - P2[a].x, dy = P2[b].y - P2[a].y;
-      return dx < 0 ? dy >= 0 ? 0 : 1 : dy < 0 ? 2 : 3;
+      const dx = P2[b].x - P2[a].x, dy2 = P2[b].y - P2[a].y;
+      return dx < 0 ? dy2 >= 0 ? 0 : 1 : dy2 < 0 ? 2 : 3;
     },
     onRiver(i, j) {
       const c = center({ i, j }), r = this.river(i, j);
@@ -3260,7 +3319,7 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
     return { id: "hasard", name: "Carte au sort", text: "Une carte que personne n'a encore vue.", mirror, shift, flow, hills: [], start: [[sx, sy], [sx + 420, sy + 120]], wind: between(R.wind), sun: 1, growth: between(R.growth), popCap: between(R.popCap), lines: 1 };
   }
   var transform = (d) => {
-    const fx = (x) => d.mirror ? map_default.world.w - x : x, pts = (L, dy = 0) => L.map(([x, y]) => [fx(x), y + dy]);
+    const fx = (x) => d.mirror ? map_default.world.w - x : x, pts = (L, dy2 = 0) => L.map(([x, y]) => [fx(x), y + dy2]);
     const rv = map_default.rivers.map((r, k) => ({ ...r, flow: Math.round(r.flow * d.flow[k]), width: Math.round(r.width * Math.max(0.7, Math.min(1.25, Math.sqrt(d.flow[k])))), points: pts(r.points, d.shift[k]) }));
     const extra = d.hills.map(([x, y, r]) => ({ h: 56, pts: [[x - r, y], [x - r * 0.6, y - r * 0.45], [x + r * 0.3, y - r * 0.55], [x + r, y - r * 0.1], [x + r * 0.6, y + r * 0.45], [x - r * 0.4, y + r * 0.5]] }));
     const hills = [...map_default.hills.map((h) => ({ ...h, pts: pts(h.pts) })), ...extra], paths = rv.map((r) => ({ w: r.width, p: spline(r.points) }));
@@ -4562,9 +4621,9 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
     c.fill();
     c.fillStyle = "#6b4a32";
     c.fillRect(x - 2 * s3, y - 9 * s3, 4 * s3, 10 * s3);
-    if (conifer) for (const [dy, w, h] of [[-6, 15, 20], [-18, 12, 18], [-29, 8.5, 17]]) {
-      poly3(c, [[x - w * s3, y + dy * s3], [x, y + (dy - h) * s3], [x, y + (dy + 3) * s3]], "#4f8a54");
-      poly3(c, [[x + w * s3, y + dy * s3], [x, y + (dy - h) * s3], [x, y + (dy + 3) * s3]], "#34683f");
+    if (conifer) for (const [dy2, w, h] of [[-6, 15, 20], [-18, 12, 18], [-29, 8.5, 17]]) {
+      poly3(c, [[x - w * s3, y + dy2 * s3], [x, y + (dy2 - h) * s3], [x, y + (dy2 + 3) * s3]], "#4f8a54");
+      poly3(c, [[x + w * s3, y + dy2 * s3], [x, y + (dy2 - h) * s3], [x, y + (dy2 + 3) * s3]], "#34683f");
     }
     else {
       const pt = (a, r) => [x + Math.cos(a) * r * s3, y - 21 * s3 + Math.sin(a) * r * s3];
@@ -4900,6 +4959,38 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
     transformer(c, 0.66, 0.1);
     yardEnd(c);
   }
+  function battery(c) {
+    yard(c, "#b9bcae");
+    gantry(c, 0.5, -0.82);
+    for (const j of [-0.62, -0.08, 0.46]) for (const i of [-0.84, -0.2]) {
+      box(c, i, j, 0.54, 0.3, 27, "#e9edec", "#f7faf9");
+      const a = P(i + 0.03, j + 0.305, 7), b = P(i + 0.51, j + 0.305, 7), up = (p, h) => [p[0], p[1] - h];
+      poly3(c, [[a[0], a[1]], [b[0], b[1]], up(b, 5), up(a, 5)], "#2fb98a");
+      c.strokeStyle = "rgba(70,90,98,.55)";
+      c.lineWidth = 1.1;
+      c.beginPath();
+      for (let t2 = 0.14; t2 < 1; t2 += 0.18) {
+        const x = a[0] + (b[0] - a[0]) * t2, y = a[1] + (b[1] - a[1]) * t2;
+        c.moveTo(x, y + 5);
+        c.lineTo(x, y - 17);
+      }
+      c.stroke();
+      for (const t2 of [0.25, 0.7]) {
+        const [x, y] = P(i + 0.54 * t2, j + 0.15, 28);
+        c.fillStyle = "#8d9a9e";
+        c.beginPath();
+        c.ellipse(x, y, 6.5, 3.3, 0, 0, 7);
+        c.fill();
+        c.fillStyle = "#55636a";
+        c.beginPath();
+        c.ellipse(x, y, 3.6, 1.8, 0, 0, 7);
+        c.fill();
+      }
+    }
+    transformer(c, 0.62, -0.2);
+    transformer(c, 0.62, 0.42);
+    yardEnd(c);
+  }
   function water(c, pts) {
     poly3(c, pts, "#4c9ab4");
   }
@@ -5094,6 +5185,7 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
     { key: "wind", ...tall, draw: wind },
     { key: "geo", ...b2, draw: geo },
     { key: "solar", ...b2, draw: solar },
+    { key: "battery", ...b2, draw: battery },
     ...[0, 1, 2].map((l) => ({ key: "poste" + (l + 1), ...b2, draw: (c) => poste(c, l) })),
     { key: "blade", w: 90, h: 90, ox: 45, oy: 45, draw: (c) => {
       for (let k = 0; k < 3; k++) {
@@ -5189,9 +5281,9 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
     } }))
   ];
   function riverOverlay(c, dry2) {
-    const line = (pts, w, col, dy = 0) => {
+    const line = (pts, w, col, dy2 = 0) => {
       c.beginPath();
-      pts.forEach((p, k) => k ? c.lineTo(p.x, p.y + dy) : c.moveTo(p.x, p.y + dy));
+      pts.forEach((p, k) => k ? c.lineTo(p.x, p.y + dy2) : c.moveTo(p.x, p.y + dy2));
       c.lineWidth = w;
       c.strokeStyle = col;
       c.lineJoin = c.lineCap = "round";
@@ -5396,9 +5488,9 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
       poly3(c, [g[y][x], g[y][x + 1], g[y + 1][x]], tone());
       poly3(c, [g[y][x + 1], g[y + 1][x + 1], g[y + 1][x]], tone());
     }
-    const line = (pts, w, col, dy = 0) => {
+    const line = (pts, w, col, dy2 = 0) => {
       c.beginPath();
-      pts.forEach((p, k) => k ? c.lineTo(p.x, p.y + dy) : c.moveTo(p.x, p.y + dy));
+      pts.forEach((p, k) => k ? c.lineTo(p.x, p.y + dy2) : c.moveTo(p.x, p.y + dy2));
       c.lineWidth = w;
       c.strokeStyle = col;
       c.lineJoin = c.lineCap = "round";
@@ -5615,10 +5707,10 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
     glow(x, y, tint, s3 = 1, a = 1) {
       return this.p("dot", x, y, { s: s3, a, tint }).setDepth(5105);
     }
-    each(a, gap) {
+    each(a, gap2) {
       a.mem -= this.dt;
       if (a.mem > 0) return false;
-      a.mem = gap;
+      a.mem = gap2;
       return true;
     }
     line(pts, w, col, al = 1) {
@@ -5666,10 +5758,10 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
     }
     f?.(q, a, m.x, y, m.f);
   };
-  var train = (loco2, car2, n, gap, v, smoke = false) => (q, a, c) => {
+  var train = (loco2, car2, n, gap2, v, smoke = false) => (q, a, c) => {
     const P2 = cumOf(RAIL), L = a.p + (a.t - a.life / 2) * v * a.d;
     for (let k = n; k >= 0; k--) {
-      const u = L - k * gap * a.d;
+      const u = L - k * gap2 * a.d;
       if (u < 0 || u > P2[P2.length - 1]) continue;
       let i = 1;
       while (i < P2.length - 1 && P2[i] < u) i++;
@@ -6721,7 +6813,7 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
         c.d = (c.d + c.dir * v * go / R.len + 1) % 1;
         const p = at(R, c.d * R.len);
         if (!this.seen(p.x, p.y)) continue;
-        const key2 = motor ? k % 5 === 4 ? "truck" : "car" + k % 4 : "cart", dx = p.dx * c.dir, dy = p.dy * c.dir, x = p.x - p.dy * 7 * c.dir, y = p.y + Math.abs(p.dx) * 6 * c.dir, tilt = Math.max(-0.42, Math.min(0.42, Math.atan2(dy, Math.abs(dx)))) * 0.7, edge = Math.min(1, Math.min(c.d, 1 - c.d) * 30), dark = this.nodeNear(x, y);
+        const key2 = motor ? k % 5 === 4 ? "truck" : "car" + k % 4 : "cart", dx = p.dx * c.dir, dy2 = p.dy * c.dir, x = p.x - p.dy * 7 * c.dir, y = p.y + Math.abs(p.dx) * 6 * c.dir, tilt = Math.max(-0.42, Math.min(0.42, Math.atan2(dy2, Math.abs(dx)))) * 0.7, edge = Math.min(1, Math.min(c.d, 1 - c.d) * 30), dark = this.nodeNear(x, y);
         if (dark) continue;
         vu(!motor ? "charrette" : key2 === "truck" ? "camion" : "auto");
         if (motor && night > 0.12) vu("phares");
@@ -6827,6 +6919,7 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
   // src/scene.ts
   var COLORS = { ok: 3718648, warn: 15320170, deficit: 15680580, blackout: 15680580, unpowered: 9079428, idle: 1096065 };
   var D2 = { ground: 0, mark: 2, objects: 10, wires: 4e3, flow: 4100, smoke: 4200, night: 5e3, lit: 5100, sky: 5150, net: 5200, netline: 5300, netflow: 5400, netnode: 5500, ghost: 6e3 };
+  var DOTS = 420;
   var MapView = class {
     constructor(app, el2) {
       this.app = app;
@@ -7288,8 +7381,8 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
     hideTrees() {
       const cs = this.app.sim.s.nodes.map(center);
       for (const t2 of this.treeImgs) t2.off = cs.some((c) => {
-        const dy = t2.y - c.y;
-        return Math.abs(t2.x - c.x) / 150 + Math.abs(dy) / (dy > 0 ? 105 : 72) < 1;
+        const dy2 = t2.y - c.y;
+        return Math.abs(t2.x - c.x) / 150 + Math.abs(dy2) / (dy2 > 0 ? 105 : 72) < 1;
       });
     }
     hook(n) {
@@ -7429,18 +7522,28 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
       this.night.setAlpha(this.nightA).setVisible(this.nightA > 0.01);
       this.sync();
       let k = 0;
-      if (!this.app.network) for (const v of this.lines) {
-        const l = sim.s.lines.find((q) => q.id === v.id);
-        if (!l || Math.abs(l.flow) < 1e-3) continue;
-        const st = sim.netOf(l.a).status;
-        let n = Math.min(8, Math.max(2, Math.round(v.len / 95)));
-        if (this.lines.length > 26) n = 1;
-        vu("flux");
-        for (let q = 0; q < n && k < 190; q++) {
-          let f = (this.time * 85 / v.len + q / n) % 1;
-          if (l.flow < 0) f = 1 - f;
-          const p = this.along(v, f * v.len);
-          this.pool(this.dots, k++, "dot", D2.flow).setPosition(p.x, p.y).setTint(l.load > 1 ? 16747100 : st === "ok" ? q % 2 ? 8257488 : 10216191 : COLORS[st]).setAlpha(0.95);
+      if (!this.app.network) {
+        const on = [], by = new Map(sim.s.lines.map((l) => [l.id, l]));
+        let all = 0;
+        for (const v of this.lines) {
+          const l = by.get(v.id);
+          if (!l || Math.abs(l.flow) < 1e-3) continue;
+          const c = this.along(v, v.len / 2);
+          if (!this.life.seen(c.x, c.y, v.len / 2 + 20)) continue;
+          const n = Math.min(8, Math.max(2, Math.round(v.len / 95)));
+          all += n;
+          on.push({ v, l, n });
+        }
+        const less = Math.min(1, DOTS / Math.max(1, all));
+        for (const { v, l, n: full } of on) {
+          const st = sim.netOf(l.a).status, n = Math.max(1, Math.round(full * less));
+          vu("flux");
+          for (let q = 0; q < n; q++) {
+            let f = (this.time * 85 / v.len + q / n) % 1;
+            if (l.flow < 0) f = 1 - f;
+            const p = this.along(v, f * v.len);
+            this.pool(this.dots, k++, "dot", D2.flow).setPosition(p.x, p.y).setTint(l.load > 1 ? 16747100 : st === "ok" ? q % 2 ? 8257488 : 10216191 : COLORS[st]).setAlpha(0.95);
+          }
         }
       }
       this.trim(this.dots, k);
@@ -7587,6 +7690,10 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
       let k = 0, d = 0;
       if (on) {
         vu("reseau");
+        const want = (L) => Math.max(1, Math.min(5, Math.round(L / 130)));
+        let all = 0;
+        for (const l of sim.s.lines) if (Math.abs(l.flow) > 1e-3) all += want(l.len * 90);
+        const less = Math.min(1, DOTS / Math.max(1, all));
         const T = this.time;
         for (const l of sim.s.lines) {
           const a = center(sim.node(l.a)), b = center(sim.node(l.b)), col = l.broken || !sim.ready(l) ? 8095636 : l.load > 1 ? 15680580 : l.load > 0.85 ? 15320170 : l.load > 0.5 ? 1096065 : 3718648, w = 4 + l.n * 3;
@@ -7608,8 +7715,8 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
             }
           }
           if (Math.abs(l.flow) > 1e-3) {
-            const L = Math.hypot(a.x - b.x, a.y - b.y), n = Math.max(1, Math.min(5, Math.round(L / 130)));
-            for (let q = 0; q < n && d < 200; q++) {
+            const L = Math.hypot(a.x - b.x, a.y - b.y), n = Math.max(1, Math.round(want(L) * less));
+            for (let q = 0; q < n; q++) {
               let f = (T * 90 / L + q / n) % 1;
               if (l.flow < 0) f = 1 - f;
               this.pool(this.netdots, d++, "dot", D2.netflow).setPosition(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f).setScale(1.5 / this.ts);
@@ -7983,6 +8090,8 @@ void main(){vec2 S=vec2(${W2}.,${H2}.),p=r0*view;
       modernizeShare: 0.35,
       _plantGrowth: "Agrandir une centrale (paliers dans plants.json, upgrades). costShare : prix du MW ajouté, par rapport au MW d'une centrale neuve. weeksShare : durée des travaux, par rapport à la construction. maintenance et water : 1 = l'entretien ou l'eau nécessaire suivent la puissance, 0 = ils ne bougent pas.",
       plantGrowth: { costShare: 0.9, weeksShare: 0.5, maintenance: 0.85, water: 0.2 },
+      _fuelDeal: "Négociation du combustible, facultative. seconds : durée de la courbe. years : durée du contrat. swing : écart maximal autour du prix moyen (0.2 = 20 %). late : prix imposé si on ne signe pas à temps, en part de swing.",
+      fuelDeal: { seconds: 15, years: 5, swing: 0.2, late: 0.8 },
       _moveShare: "Déplacer un ouvrage en service coûte cette part de son prix, plus les lignes rallongées. Gratuit pendant le chantier.",
       moveShare: 0.12,
       _renewReserveWeeks: "La modernisation automatique ne dépense que si la caisse garde ensuite ce nombre de semaines de ventes.",
@@ -8182,6 +8291,7 @@ void main(){vec2 S=vec2(${W2}.,${H2}.),p=r0*view;
     _lisezmoi: "Centrales, lignes et postes. minYear et tech doivent être remplis tous les deux pour débloquer.",
     _site: "land = terrain, river = barrage posé sur un fleuve. nearWaterPx = distance maximale au fleuve.",
     _flow: "flowNominal : débit (m3/s) donnant la pleine puissance. damLoss : part du débit perdue en aval. flowRequired et flowScram : refroidissement nucléaire.",
+    _storage: "Batteries. weeks : nombre de semaines à pleine puissance quand elle est pleine. efficiency : part du courant rendue (0.88 = 12 % de pertes).",
     plants: [
       {
         id: "mill",
@@ -8306,6 +8416,23 @@ void main(){vec2 S=vec2(${W2}.,${H2}.),p=r0*view;
         upgrades: [{ mw: 450, minYear: 1980 }, { mw: 700, minYear: 1990 }, { mw: 1e3, minYear: 2e3 }]
       },
       {
+        id: "battery",
+        name: "Batterie géante",
+        short: "Batterie",
+        sprite: "battery",
+        family: "stockage",
+        tech: "batteries",
+        minYear: 1988,
+        cost: 11e6,
+        mw: 100,
+        buildWeeks: 20,
+        maintenancePerWeek: 4e3,
+        fuelCostPerMWh: 0,
+        storage: { weeks: 8, efficiency: 0.88 },
+        needs: ["surplus de courant"],
+        upgrades: [{ mw: 220, minYear: 1998 }, { mw: 450, minYear: 2008 }, { mw: 900, minYear: 2018 }]
+      },
+      {
         id: "wind",
         name: "Parc éolien",
         short: "Éolien",
@@ -8402,7 +8529,8 @@ void main(){vec2 S=vec2(${W2}.,${H2}.),p=r0*view;
       { id: "transfos", icon: "poste1", name: "Postes sources", branch: "réseau", col: 1, cost: 6, minYear: 1902, requires: ["lignes_hta"], effects: { lineCap: 3, lineCost: 1.6 }, text: "Débloque le poste source, relais des longues distances. Lignes HTA : 36 MW par circuit." },
       { id: "ht", icon: "pylon", name: "HTA renforcée", branch: "réseau", col: 2, cost: 25, minYear: 1930, requires: ["transfos"], effects: { lineCap: 3.5, lineCost: 2.6 }, text: "Lignes HTA : 126 MW par circuit. Débloque le grand poste source." },
       { id: "tht", icon: "poste3", name: "HTA à grande capacité", branch: "réseau", col: 3, cost: 40, minYear: 1958, requires: ["ht"], effects: { lineCap: 3.2, lineCost: 2.6 }, text: "Lignes HTA : 400 MW par circuit. Débloque le poste source majeur." },
-      { id: "smart", icon: "ic_net", name: "Réseaux intelligents", branch: "réseau", col: 4, cost: 65, minYear: 2002, requires: ["tht"], effects: { demand: 0.92, failure: 0.6, fraudSense: 1 }, text: "Demande -8 %, pannes -40 %, fraudes repérées tout de suite." }
+      { id: "batteries", icon: "battery", name: "Batteries géantes", branch: "réseau", col: 4, cost: 25, minYear: 1985, requires: ["tht", "eoliennes"], text: "Débloque la batterie : elle se charge quand il y a trop de courant et le rend quand le vent ou le soleil manquent." },
+      { id: "smart", icon: "ic_net", name: "Réseaux intelligents", branch: "réseau", col: 5, cost: 45, minYear: 2002, requires: ["batteries"], effects: { demand: 0.92, failure: 0.6, fraudSense: 1 }, text: "Demande -8 %, pannes -40 %, fraudes repérées tout de suite." }
     ]
   };
 
@@ -9577,7 +9705,7 @@ void main(){vec2 S=vec2(${W2}.,${H2}.),p=r0*view;
       const now = this.ctx.currentTime;
       if (now - (this.last.get(k) ?? -9) < 0.12) return;
       this.last.set(k, now);
-      const T = this.tone.bind(this), N = this.noise.bind(this), up = (a, gap, d, v, type = "triangle") => a.forEach((f, i) => T(f, i * gap, d, type, v));
+      const T = this.tone.bind(this), N = this.noise.bind(this), up = (a, gap2, d, v, type = "triangle") => a.forEach((f, i) => T(f, i * gap2, d, type, v));
       if (k === "tap") T(520, 0, 0.06, "triangle", 0.13, 700);
       else if (k === "select") {
         T(440, 0, 0.07, "triangle", 0.14, 520);
@@ -9700,6 +9828,18 @@ void main(){vec2 S=vec2(${W2}.,${H2}.),p=r0*view;
 
   // data/versions.json
   var versions_default = [
+    {
+      v: "1.10.0",
+      date: "2027-01-01T17:06:00Z",
+      notes: [
+        "Correction : dans un grand réseau, le courant ne s'affichait plus sur toutes les lignes ; chacune garde maintenant ses points lumineux, sur la carte comme dans la vue réseau",
+        "Recherche : ce que tu peux rechercher est en jaune à toutes les époques, ce qui est acquis reste en vert avec une coche ; l'arbre s'ouvre sur la recherche proposée",
+        "Nouveau : la batterie géante (recherche dès 1985, construction dès 1988, 100 à 900 MW). Elle se charge avec le courant en trop et le rend quand le vent ou le soleil manquent",
+        "Réseaux intelligents se recherche après les batteries : les deux ensemble coûtent 70 points au lieu de 65 pour l'un seul",
+        "Nouveau et facultatif : négocier le combustible, dans Ville. La courbe défile 15 secondes, signe au bon moment : le prix est fixé pour 5 ans, jusqu'à 20 % moins cher ou plus cher",
+        "Réglages dans plants.json (storage), techs.json et balance.json (fuelDeal)"
+      ]
+    },
     {
       v: "1.9.2",
       date: "2027-01-01T11:10:00Z",
@@ -9865,7 +10005,7 @@ void main(){vec2 S=vec2(${W2}.,${H2}.),p=r0*view;
   };
 
   // src/screens.ts
-  var PANELS = ["recherche", "fraude", "hunt"];
+  var PANELS = ["recherche", "fraude", "hunt", "deal"];
   var VER = versions_default;
   var VERSION = VER[0].v;
   var when = (d) => {
@@ -9877,7 +10017,7 @@ void main(){vec2 S=vec2(${W2}.,${H2}.),p=r0*view;
   var box2 = (v, label, icon = "") => `<div class="box">${icon ? ic(icon) : ""}<b data-v="${v}"></b><small>${label}</small></div>`;
   var gauge = (label, v, w, cls = "") => `<div class="box"><span class="ct"><b>${label}</b><em data-v="${v}"></em></span>${bar(w, cls)}</div>`;
   var img = (key2) => `<img class="th" src="${thumb(key2)}" alt="" width="88" height="75">`;
-  var FAM = [["tout", "Tout"], ["thermique", "Thermique"], ["hydraulique", "Hydraulique"], ["nucléaire", "Nucléaire"], ["renouvelable", "Renouvelable"]];
+  var FAM = [["tout", "Tout"], ["thermique", "Thermique"], ["hydraulique", "Hydraulique"], ["nucléaire", "Nucléaire"], ["renouvelable", "Renouvelable"], ["stockage", "Stockage"]];
   function view(C, name, arg) {
     const { app, hud } = C, sim = app.sim, b = app.balance, s3 = sim.s;
     if (name === "production") {
@@ -9908,11 +10048,12 @@ void main(){vec2 S=vec2(${W2}.,${H2}.),p=r0*view;
     }
     if (name === "ville") {
       const m = sim.nextMilestone;
-      return { key: "v" + sim.fresh.includes("f:fraude") + sim.version + s3.reports.length + s3.nets.map((n2) => n2.id + n2.status).join() + sim.districts.map((d) => d.shed).join() + (m?.year ?? ""), html: head(design_system_default.icons.city, "Ville", '<span data-v="pop"></span> habitants') + `<div class="scroll">
+      return { key: "v" + sim.burnsFuel + sim.fresh.includes("f:fraude") + sim.version + s3.reports.length + s3.nets.map((n2) => n2.id + n2.status).join() + sim.districts.map((d) => d.shed).join() + (m?.year ?? ""), html: head(design_system_default.icons.city, "Ville", '<span data-v="pop"></span> habitants') + `<div class="scroll">
       ${m ? `<div class="box"><span class="ct"><b>Objectif ${m.year}</b><em data-v="objPop"></em></span>${bar("objW")}<small>${int(m.population)} habitants et ${m.minSatisfaction}${NB}% de satisfaction</small></div>` : ""}
       <div class="two">${box2("sat", "Satisfaction", "ic_smile")}${box2("net", "Solde par semaine", design_system_default.icons.budget)}</div>
       <div class="two"><button class="cta ghost${sim.fresh.includes("f:fraude") ? " fresh" : ""}" data-act="open" data-arg="fraude">${ic(design_system_default.icons.fraud)}Anti-fraude</button><button class="cta ghost" data-act="report" ${s3.reports.length ? "" : "disabled"}>${ic("ic_chart")}Rapport</button></div>
       <button class="cta ghost" data-act="open" data-arg="projets">${ic("ic_city_blocks")}Grands projets</button>
+      ${sim.burnsFuel ? `<button class="cta ghost" data-act="open" data-arg="deal">${ic("ic_chart")}<span data-v="deal"></span></button>` : ""}
       <div class="two"><button class="cta ghost" data-act="open" data-arg="missions">${ic("ic_star")}Missions</button><button class="cta ghost" data-act="journal">${ic("ic_book")}Journal</button></div>
       <div class="box price"><button class="rnd" data-act="tariff" data-arg="-1" aria-label="Baisser le prix">−</button><div><b data-v="price"></b><small data-v="priceNote"></small></div><button class="rnd" data-act="tariff" data-arg="1" aria-label="Augmenter le prix">+</button></div>
       <small class="note" data-v="grow"></small><div class="box fin"><small data-v="fin1"></small><small data-v="fin2"></small></div>
@@ -9954,6 +10095,7 @@ void main(){vec2 S=vec2(${W2}.,${H2}.),p=r0*view;
     if (name === "recherche") return research(C);
     if (name === "fraude") return fraud(C);
     if (name === "hunt") return hunt(C);
+    if (name === "deal") return deal(C);
     if (name === "entretien") {
       const all = hud.careAll, G = sim.careGroups, L = [["repair", "Réparer", "danger"], ["renew", "Moderniser", ""], ["boost", "Renforcer", "ghost"]];
       let key2 = `e${all}${s3.autoRepair}${s3.autoRenew}`;
@@ -10020,6 +10162,7 @@ void main(){vec2 S=vec2(${W2}.,${H2}.),p=r0*view;
       <div class="two big"><button class="cta" data-act="boost" data-arg="${n.id}" data-dis="noBoost"><span>Augmenter la puissance</span><em>+${mw(d.mw * N.boost.mwShare)} MW, ${money(b, sim.scaled(N.boost.cost))}</em></button><button class="cta danger" data-act="emergency" data-arg="${n.id}" data-dis="noEmer"><span>Maintenance d'urgence</span><em>Eau d'appoint, ${money(b, sim.scaled(N.emergency.cost))}</em></button></div>
       ${n.tower ? `<small class="note">Tour aéroréfrigérante installée : ${pct(1 - N.towerFlow)} d'eau en moins.</small>` : `<button class="cta ghost" data-act="tower" data-arg="${n.id}" data-dis="noTower">Tour aéroréfrigérante <em>${money(b, sim.scaled(N.towerCost))}</em></button>`}`;
     } else if (d.site === "river") mid = `<div class="box water"><span class="ct"><b>Débit du fleuve</b><em data-v="nflow"></em></span>${bar("neffW", "seg-bar")}<small>Pleine puissance à ${int(d.flowNominal)} m³/s. Retient ${pct((d.damLoss ?? 0) * sim.effect("damLoss"))} de l'eau en aval.</small></div>${(d.damLoss ?? 0) > 0.05 ? `<button class="cta ghost" data-act="release" data-arg="${n.id}" data-dis="noRel">Lâcher d'eau <em data-v="nrelease"></em></button>` : ""}`;
+    else if (d.storage) mid = gauge("Charge", "nbat", "nbatW") + '<small class="note" data-v="bnote"></small>';
     else if (d.variable) mid = gauge(d.variable === "wind" ? "Force du vent" : "Ensoleillement", "neff", "neffW") + `<small class="note" data-v="vnote"></small>`;
     return { key: base + n.tower + n.size + !!n.growTick + sim.growthOf(n.id)?.open, html: head(d.flowRequired ? design_system_default.icons.research : design_system_default.icons.production, n.name, `${esc(d.name)}, <span data-v="state"></span>`) + `<div class="scroll">${top}${fix(sim, n)}${top0}${gauge("Production", "prod", "prodW")}${done ? growth(sim, n) : ""}${mid}${d.fuelCostPerMWh ? `<div class="two">${box2("fuel", "Combustible par semaine")}${box2("nmaint", "Entretien par semaine")}</div>` : box2("nmaint", "Entretien par semaine")}<div class="two">${box2("acond", "État")}${box2("aage", "Âge")}</div>${works(sim, n.id, null)}${ln2}${more}</div>` };
   }
@@ -10045,7 +10188,7 @@ void main(){vec2 S=vec2(${W2}.,${H2}.),p=r0*view;
       ${b.branches.map((r, k) => `<div class="lane l${k % 5}" style="top:${Y0 + k * RH - 16}px;height:${RH}px"></div><span class="lname" style="top:${Y0 + k * RH - 13}px">${esc(r.name)}</span>`).join("")}<svg width="${W3}" height="${H3}" aria-hidden="true">${links}</svg>
       ${b.techs.map((t2) => {
         const p = pos(t2.id), q = sim.techState(t2);
-        return `<button class="tech ${q}" data-act="tech" data-arg="${t2.id}" aria-pressed="${t2 === sel}" style="left:${p.x - CW / 2}px;top:${p.y - 34}px;width:${CW}px"><span class="ring">${icon(t2.icon)}</span><span>${esc(t2.name)}</span><em>${q === "done" ? "Acquise" : `${t2.cost} RP`}</em></button>`;
+        return `<button class="tech ${q}" data-act="tech" data-arg="${t2.id}" aria-pressed="${t2 === sel}" style="left:${p.x - CW / 2}px;top:${p.y - 34}px;width:${CW}px"><span class="ring">${icon(t2.icon)}</span><span>${esc(t2.name)}</span><em>${q === "done" ? "✓ Acquise" : `${t2.cost} RP`}</em></button>`;
       }).join("")}</div></div>
       <div class="detail"><div class="card plant">${st && sel.icon?.startsWith("ic_") ? `<span class="th">${ic(sel.icon)}</span>` : `<span class="th">${icon(sel.icon, true)}</span>`}<div><b>${esc(sel.name)}</b><small>${esc(sel.text)}</small></div></div>
       <button class="cta" data-act="research" data-arg="${sel.id}" ${st === "ready" ? "" : "disabled"}>${st === "ready" ? `Rechercher <em>${sel.cost} RP</em>` : esc(why)}</button>
@@ -10271,6 +10414,17 @@ void main(){vec2 S=vec2(${W2}.,${H2}.),p=r0*view;
         o["ga" + d2.id] = a ? `Agent sur place, ${b.fraud.searchWeeks - a.weeks} sem.` : g2 > 0.04 ? "Écart suspect" : "Rien d'anormal";
       }
     }
+    if (name === "ville") o.deal = sim.fuelDeal ? `Combustible ${gap(sim.fuelFactor)} jusqu'en ${dealEnd(sim)}` : "Négocier le combustible";
+    if (name === "deal") {
+      const d2 = hud.deal, f = d2 && !d2.over ? dealAt(d2, d2.t) : sim.fuelFactor, F = b.economy.fuelDeal, year = L.fuel / sim.fuelFactor * b.time.weeksPerYear, save = year * (1 - f);
+      o.dnow = gap(f);
+      o.dup = f > 1.004;
+      o.dleft = d2 && !d2.over ? `${Math.ceil(d2.total - d2.t)} s` : "";
+      o.dleftW = d2 ? 1 - d2.t / d2.total : 1;
+      o.dsave = Math.abs(save) < 1 || Math.abs(f - 1) < 5e-3 ? "Prix moyen" : `${M(Math.abs(save))} ${save > 0 ? "économisés" : "de plus"} par an`;
+      o.dbase = `${M(year)} par an au prix moyen`;
+      o.dyears = `${F.years} ans`;
+    }
     if (name === "hunt" && hud.huntState) o.htime = `${Math.ceil(hud.huntState.time)} s`;
     const x = name === "line" ? sim.line(hud.sheet.arg) : name === "node" ? sim.node(hud.sheet.arg) : void 0;
     if (!x) return;
@@ -10288,7 +10442,7 @@ void main(){vec2 S=vec2(${W2}.,${H2}.),p=r0*view;
     for (const l of sim.linesOf(n.id)) o["fl" + l.id] = l.broken ? "rompue" : sim.ready(l) ? `${mw(Math.abs(l.flow))}/${mw(sim.capacityOf(l))}${NB}MW` : "en chantier";
     if (!sim.ready(n)) o.state = `en chantier, encore ${n.readyTick - s3.tick} sem.`;
     else if (n.broken) o.state = "hors service";
-    else if (n.kind === "plant") o.state = n.scram ? `arrêt d'urgence, ${n.scram} sem.` : n.refuel ? `recharge, ${n.refuel} sem.` : n.prod > 0 ? "en marche" : net.status === "blackout" ? "disjonctée" : net.demand ? "en réserve" : "non raccordée";
+    else if (n.kind === "plant") o.state = n.scram ? `arrêt d'urgence, ${n.scram} sem.` : n.refuel ? `recharge, ${n.refuel} sem.` : sim.plantDef(n.type).storage && net.status !== "blackout" ? n.prod > 1e-6 ? "rend son courant" : n.served > 1e-6 ? "en charge" : n.eff > 0.99 ? "pleine" : n.eff < 0.01 ? "vide" : "en attente" : n.prod > 0 ? "en marche" : net.status === "blackout" ? "disjonctée" : net.demand ? "en réserve" : "non raccordée";
     else if (n.kind === "substation") o.state = n.load > 1 ? "en surcharge" : "en service";
     else o.state = n.shed !== "none" ? "Délesté" : net.status === "blackout" ? "Dans le noir" : net.capacity ? "Alimenté" : "Non raccordé à une centrale";
     if (n.kind === "district") {
@@ -10311,11 +10465,18 @@ void main(){vec2 S=vec2(${W2}.,${H2}.),p=r0*view;
     const d = sim.defOf(n), N = b.nuclear;
     o.prod = `${mw(n.prod)}/${mw(n.avail)}${NB}MW`;
     o.prodW = n.avail ? n.prod / n.avail : 0;
-    o.fuel = M(n.prod * 168 * b.economy.loadFactor * d.fuelCostPerMWh * sim.inflation * (d.family === "thermique" ? sim.effect("thermalFuel") : sim.effect("nuclearFuel")));
+    o.fuel = M(n.prod * 168 * b.economy.loadFactor * d.fuelCostPerMWh * sim.fuelFactor * sim.inflation * (d.family === "thermique" ? sim.effect("thermalFuel") : sim.effect("nuclearFuel")));
     o.nmaint = M(d.maintenancePerWeek * sim.inflation);
     o.neff = pct(n.eff);
     o.neffW = n.eff;
-    if (d.variable) o.vnote = d.variable === "wind" ? "La production suit le vent. Garde une autre centrale en réserve." : sim.light() > 0.5 ? "Plein jour. La nuit, il faudra une autre centrale." : "Il fait nuit, les panneaux attendent le soleil.";
+    if (d.storage) {
+      const full = sim.storeOf(n), c = Math.min(full, n.charge ?? 0), wk = (x2) => `${Math.max(1, Math.round(x2))} sem.`;
+      o.nbat = pct(c / full);
+      o.nbatW = c / full;
+      o.bnote = n.broken ? "En panne, elle ne sert à rien." : n.prod > 1e-6 ? `Elle comble le manque, encore ${wk(c / n.prod)} à ce rythme.` : n.served > 1e-6 ? `Elle se charge avec le courant en trop (${mw(n.served)}${NB}MW), pleine dans ${wk((full - c) / n.served / d.storage.efficiency)}` : c > full * 0.99 ? `Pleine : ${d.storage.weeks} semaines à ${mw(d.mw)}${NB}MW quand le vent ou le soleil manquent.` : "Elle attend du courant en trop : ajoute une centrale, ou renforce les lignes autour.";
+    }
+    const pal = s3.techs.includes("batteries") ? "une batterie" : "une autre centrale";
+    if (d.variable) o.vnote = d.variable === "wind" ? `La production suit le vent. Garde ${pal} en réserve.` : sim.light() > 0.5 ? `Plein jour. La nuit, il faudra ${pal}.` : "Il fait nuit, les panneaux attendent le soleil.";
     if (d.site === "river") {
       o.nflow = `${int(n.flow)} m³/s`;
       o.nrelease = n.release ? `en cours, ${n.release} sem.` : n.releaseCd ? `dans ${n.releaseCd} sem.` : "plus d'eau en aval";
@@ -10336,6 +10497,43 @@ void main(){vec2 S=vec2(${W2}.,${H2}.),p=r0*view;
       o.noTower = poor(sim.scaled(N.towerCost));
     }
   }
+  var newDeal = (app) => {
+    const F = app.balance.economy.fuelDeal, R = (a, b) => a + Math.random() * (b - a);
+    return { t: 0, total: F.seconds, swing: F.swing, late: F.late, waves: [[0.55, R(3.6, 5.2), R(0, 6.28)], [0.35, R(1.7, 2.4), R(0, 6.28)], [0.2, R(0.8, 1.15), R(0, 6.28)]], over: "", factor: 1 };
+  };
+  function dealAt(d, t2) {
+    const ease = (x) => {
+      const u = Math.max(0, Math.min(1, x));
+      return u * u * (3 - 2 * u);
+    }, w = d.waves.reduce((a, [k, p, q]) => a + k * Math.sin(2 * Math.PI * t2 / p + q), 0) * ease(t2 / 1.6), e = ease((t2 - d.total + 2) / 2);
+    return Math.round((1 + d.swing * Math.max(-1, Math.min(1, w * (1 - e) + d.late * e))) * 1e3) / 1e3;
+  }
+  var DW = 320;
+  var DH = 170;
+  var SPAN = 6;
+  var HEAD = DW * 0.72;
+  var dy = (d, f) => DH / 2 - (f - 1) / d.swing * (DH / 2 - 14);
+  function dealPath(d) {
+    const P2 = [];
+    for (let t2 = Math.max(0, d.t - SPAN); t2 < d.t; t2 += 0.08) P2.push(`${(HEAD - (d.t - t2) / SPAN * HEAD).toFixed(1)} ${dy(d, dealAt(d, t2)).toFixed(1)}`);
+    const f = dealAt(d, d.t), y = +dy(d, f).toFixed(1);
+    P2.push(`${HEAD} ${y}`);
+    return { d: "M" + P2.join("L"), y, up: f > 1 };
+  }
+  var gap = (f) => {
+    const p = Math.round((f - 1) * 100);
+    return p ? `${p > 0 ? "+" : "−"}${Math.abs(p)}${NB}%` : "prix moyen";
+  };
+  var dealEnd = (sim) => {
+    const t2 = sim.b.time;
+    return t2.startYear + Math.floor(sim.fuelDeal.until / t2.weeksPerYear);
+  };
+  function deal({ app, hud }) {
+    const sim = app.sim, F = app.balance.economy.fuelDeal, d = hud.deal, on = !!d && !d.over, active = sim.fuelDeal, g = d ? dealPath(d) : null, max = Math.round(F.swing * 100);
+    const chart = d ? `<svg class="deal" viewBox="0 0 ${DW} ${DH}" role="img" aria-label="Prix du combustible"><defs><linearGradient id="dg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${DH}"><stop offset=".48" stop-color="#ff7a59"/><stop offset=".52" stop-color="#4fd1a5"/></linearGradient></defs><path class="mid" d="M0 ${DH / 2}H${DW}"/><text x="${DW - 4}" y="16">plus cher</text><text x="${DW - 4}" y="${DH - 8}">moins cher</text><text x="${DW - 4}" y="${DH / 2 - 6}">moyen</text><path class="now" d="${g.d}" stroke="url(#dg)"/><circle cx="${HEAD}" cy="${g.y}" r="7" class="${g.up ? "up" : ""}"/></svg>` : "";
+    const body = on ? `${chart}<div class="box dprice"><b data-v="dnow"></b><small data-v="dsave"></small></div><div class="box"><span class="ct"><b>Temps restant</b><em data-v="dleft"></em></span>${bar("dleftW")}</div><button class="cta big1" data-act="dealsign">Signer à ce prix</button><p class="txt">Sans signature à temps, le fournisseur impose un prix élevé.</p>` : d ? `${chart}<div class="box dprice"><b>${gap(d.factor)}</b><small data-v="dsave"></small></div><p class="txt">${d.over === "late" ? "Trop tard, le fournisseur a fixé son prix. " : d.factor < 1 ? "Bien joué. " : ""}Contrat signé pour ${F.years} ans, jusqu'en ${active ? dealEnd(sim) : ""}.</p><button class="cta" data-act="dealend">Continuer</button>` : active ? `<div class="box dprice"><b data-v="dnow"></b><small data-v="dsave"></small></div><p class="txt">Ton contrat court jusqu'en ${dealEnd(sim)}. Tu pourras renégocier ensuite.</p><button class="cta ghost" data-act="open" data-arg="ville">Retour</button>` : `<div class="box"><b data-v="dbase"></b><small>Ce que tes centrales brûlent aujourd'hui</small></div><p class="txt">Le prix varie pendant ${F.seconds} secondes, jusqu'à ${max}${NB}% au-dessus ou en dessous de la moyenne. Signe au bon moment : le prix reste fixé ${F.years} ans, bon ou mauvais.</p><p class="txt">Rien ne t'oblige à négocier : sans contrat, tu paies le prix moyen.</p><button class="cta" data-act="dealgo">Lancer la négociation</button><button class="cta ghost" data-act="open" data-arg="ville">Garder le prix moyen</button>`;
+    return { key: `d${d ? d.over || "on" : "off"}${!!active}`, html: (on ? `<div class="sh">${ic("ic_chart")}<div><h2>Prix du combustible</h2><p>Signe quand la courbe est au plus bas</p></div></div>` : head("ic_chart", "Combustible", "Charbon, fioul, gaz et uranium", "ville")) + `<div class="scroll dealbox${on ? " on" : ""}">${body}</div>` };
+  }
 
   // src/hud.ts
   var Hud = class {
@@ -10348,6 +10546,7 @@ void main(){vec2 S=vec2(${W2}.,${H2}.),p=r0*view;
       this.filter = "tout";
       this.tech = null;
       this.huntState = null;
+      this.deal = null;
       this.spT = 0;
       this.sheetKey = "";
       this.panelKey = "";
@@ -10495,6 +10694,7 @@ void main(){vec2 S=vec2(${W2}.,${H2}.),p=r0*view;
         this.showNews();
         this.tech = null;
         this.huntState = null;
+        this.deal = null;
         this.setModal("");
         this.q("#toast").hidden = true;
         this.tuto = -1;
@@ -10568,7 +10768,7 @@ void main(){vec2 S=vec2(${W2}.,${H2}.),p=r0*view;
     /** Mémorise ce que le joueur faisait avant l'événement, pour y revenir ensuite. */
     park() {
       const { app } = this;
-      if (!this.back && (this.sheet || app.mode.t !== "idle")) this.back = { sheet: this.sheet?.name === "hunt" ? null : this.sheet, tab: this.tab, mode: app.mode, network: app.network };
+      if (!this.back && (this.sheet || app.mode.t !== "idle")) this.back = { sheet: ["hunt", "deal"].includes(this.sheet?.name ?? "") ? null : this.sheet, tab: this.tab, mode: app.mode, network: app.network };
       this.close();
       app.mode = { t: "idle" };
     }
@@ -11061,6 +11261,19 @@ void main(){vec2 S=vec2(${W2}.,${H2}.),p=r0*view;
         case "hire":
           this.try_(sim.hireAgent(), "Nouvel agent recruté");
           break;
+        case "dealgo":
+          this.deal = newDeal(app);
+          app.busy = true;
+          this.panelKey = "";
+          this.sound.play("tap");
+          break;
+        case "dealsign":
+          this.sign();
+          break;
+        case "dealend":
+          this.deal = null;
+          this.open("ville");
+          break;
         case "hunt":
           this.huntState = newHunt(app, id);
           this.open("hunt", id);
@@ -11257,6 +11470,20 @@ void main(){vec2 S=vec2(${W2}.,${H2}.),p=r0*view;
         this.sound.play(d === 1 ? "warn" : "tap");
         if (h.left <= 0) this.huntLost();
       }
+      this.panelKey = "";
+    }
+    /** Fin de la négociation : le prix affiché devient celui du contrat. */
+    sign(late = false) {
+      const d = this.deal;
+      if (!d || d.over) return;
+      d.over = late ? "late" : "signed";
+      const F = this.app.balance.economy.fuelDeal;
+      d.factor = late ? 1 + F.swing * F.late : dealAt(d, d.t);
+      this.app.sim.signFuel(d.factor);
+      d.factor = this.app.sim.fuelFactor;
+      this.app.busy = false;
+      this.vibrate(30);
+      this.sound.play(d.factor <= 1 ? "win" : "bad");
       this.panelKey = "";
     }
     huntLost() {
@@ -11533,6 +11760,10 @@ void main(){vec2 S=vec2(${W2}.,${H2}.),p=r0*view;
     }
     close() {
       this.markSeen();
+      if (this.deal) {
+        this.sign();
+        this.deal = null;
+      }
       if (this.huntState && !this.huntState.over) this.huntLost();
       this.huntState = null;
       if (this.sheet?.name === "hunt") this.app.busy = false;
@@ -11547,7 +11778,7 @@ void main(){vec2 S=vec2(${W2}.,${H2}.),p=r0*view;
       }
       this.modalName = kind;
       el2.hidden = !kind;
-      if (this.sheet?.name !== "hunt") this.app.busy = !!kind && kind !== "shed";
+      if (this.sheet?.name !== "hunt" && !(this.deal && !this.deal.over)) this.app.busy = !!kind && kind !== "shed";
       if (!kind) {
         el2.innerHTML = "";
         return;
@@ -11565,6 +11796,23 @@ void main(){vec2 S=vec2(${W2}.,${H2}.),p=r0*view;
       if (this.newsT > 0 && this.newsQ.length && !this.app.busy && (this.newsT -= ms) <= 0) {
         this.newsQ.shift();
         this.showNews();
+      }
+      const D3 = this.deal;
+      if (D3 && !D3.over) {
+        D3.t += Math.min(ms, 250) / 1e3;
+        if (D3.t >= D3.total) {
+          D3.t = D3.total;
+          this.sign(true);
+        } else {
+          const p = this.root.querySelector("#panel .deal path.now");
+          if (p) {
+            const g = dealPath(D3);
+            p.setAttribute("d", g.d);
+            const c = this.root.querySelector("#panel .deal circle");
+            c.setAttribute("cy", String(g.y));
+            c.setAttribute("class", g.up ? "up" : "");
+          }
+        }
       }
       const h = this.huntState;
       if (h && !h.over && (h.time -= ms / 1e3) <= 0) {
@@ -11620,6 +11868,7 @@ void main(){vec2 S=vec2(${W2}.,${H2}.),p=r0*view;
       }
       const put = (sel, r, old) => {
         const el2 = this.q(sel), vis = !!r && m.t === "idle";
+        el2.hidden = !vis;
         if (r && r.key !== old) {
           const id = this.sheet.name + (this.sheet.arg ?? ""), keep = el2.dataset.n === id, sc = [...el2.querySelectorAll(".scroll")].map((x) => [x.scrollTop, x.scrollLeft]);
           el2.innerHTML = r.html;
@@ -11629,7 +11878,6 @@ void main(){vec2 S=vec2(${W2}.,${H2}.),p=r0*view;
           });
           else r.ready?.(el2);
         }
-        el2.hidden = !vis;
         return r?.key ?? "";
       };
       const full = this.sheet && PANELS.includes(this.sheet.name);
@@ -11840,9 +12088,9 @@ void main(){vec2 S=vec2(${W2}.,${H2}.),p=r0*view;
     }
     badgeSet() {
       const { app } = this, sim = app.sim, out = [], warn = ic(design_system_default.icons.alert);
-      const on = (n, cls, html, dy = 80) => {
+      const on = (n, cls, html, dy2 = 80) => {
         const c = center(n);
-        out.push({ id: "n" + n.id, x: c.x, y: c.y - (app.network ? 42 : dy), cls, html });
+        out.push({ id: "n" + n.id, x: c.x, y: c.y - (app.network ? 42 : dy2), cls, html });
       };
       const m = app.mode;
       if (m.t === "line" && m.a !== null && m.b !== null) {
@@ -11873,7 +12121,7 @@ void main(){vec2 S=vec2(${W2}.,${H2}.),p=r0*view;
             else on(n, "warn", `${warn}Non raccordée`, high);
           } else if (lab) {
             const c = center(n);
-            out.push({ id: "n" + n.id, x: c.x, y: c.y + 78, cls: "lab", html: `<b>${esc(n.name)}</b>${n.kind === "plant" ? `${mw(n.prod)}/${mw(n.avail)}` : mw(n.kind === "district" ? n.demand : sim.capacityOf(n))}${NB}MW` });
+            out.push({ id: "n" + n.id, x: c.x, y: c.y + 78, cls: "lab", html: `<b>${esc(n.name)}</b>${n.kind === "plant" && sim.plantDef(n.type).storage ? `${Math.round(n.eff * 100)}${NB}%, ${mw(n.prod)}/${mw(sim.defOf(n).mw)}` : n.kind === "plant" ? `${mw(n.prod)}/${mw(n.avail)}` : mw(n.kind === "district" ? n.demand : sim.capacityOf(n))}${NB}MW` });
           }
         }
         const hot = sim.s.lines.filter((l) => l.broken || l.load > 1).sort((a, b) => +b.broken - +a.broken || b.load - a.load).slice(0, 7);

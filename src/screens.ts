@@ -13,7 +13,7 @@ import { eventArt, thumb } from './art'; import { ic } from './icons';
 import { NB, bar, dec, esc, int, money, mw, pct, short, yearsOld } from './ui';
 
 export interface View { key: string; html: string; ready?: (el: HTMLElement) => void }
-export const PANELS = ['recherche', 'fraude', 'hunt'];
+export const PANELS = ['recherche', 'fraude', 'hunt', 'deal'];
 const VER = versions as { v: string; date: string; notes: string[] }[]; export const VERSION = VER[0].v;
 /** Jour, date et heure de Paris d'une version. */
 export const when = (d: string) => { if (!d) return 'version d\'essai'; const x = new Date(d.length > 10 ? d : d + 'T12:00:00+01:00'), o = { timeZone: 'Europe/Paris' } as const, day = x.toLocaleDateString('fr-FR', { ...o, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); return d.length > 10 ? `${day} à ${x.toLocaleTimeString('fr-FR', { ...o, hour: '2-digit', minute: '2-digit' })}` : day; };
@@ -21,7 +21,7 @@ const head = (icon: string, t: string, sub: string, back = '') => `<div class="g
 const box = (v: string, label: string, icon = '') => `<div class="box">${icon ? ic(icon) : ''}<b data-v="${v}"></b><small>${label}</small></div>`;
 const gauge = (label: string, v: string, w: string, cls = '') => `<div class="box"><span class="ct"><b>${label}</b><em data-v="${v}"></em></span>${bar(w, cls)}</div>`;
 export const img = (key: string) => `<img class="th" src="${thumb(key)}" alt="" width="88" height="75">`;
-const FAM: [string, string][] = [['tout', 'Tout'], ['thermique', 'Thermique'], ['hydraulique', 'Hydraulique'], ['nucléaire', 'Nucléaire'], ['renouvelable', 'Renouvelable']];
+const FAM: [string, string][] = [['tout', 'Tout'], ['thermique', 'Thermique'], ['hydraulique', 'Hydraulique'], ['nucléaire', 'Nucléaire'], ['renouvelable', 'Renouvelable'], ['stockage', 'Stockage']];
 
 export function view(C: Ctx, name: string, arg?: number): View | null {
   const { app, hud } = C, sim = app.sim, b = app.balance, s = sim.s;
@@ -40,11 +40,12 @@ export function view(C: Ctx, name: string, arg?: number): View | null {
     return { key: 'p' + hud.tab + hud.filter + hud.hot + F.join() + sim.year + s.techs.length + s.nodes.length, html: head(ds.icons.production, 'Construire', 'Choisis, place, puis relie') + `<div class="pad">${seg}</div><div class="scroll">${body}</div>` };
   }
   if (name === 'projets') { const L = sim.projects, done = L.filter(x => x.done).length; return { key: 'gp' + L.map(x => `${x.p.id}${x.done}${x.done || s.budget >= x.cost}`).join(), html: head('ic_city_blocks', 'Grands projets', `${done} financé${done > 1 ? 's' : ''}. Ils comptent dans le score.`, 'ville') + `<div class="scroll">${[...L].sort((a, b) => +a.done - +b.done || a.p.year - b.p.year).map(x => `<div class="box"><span class="ct"><b>${esc(x.p.name)}</b><em>${x.done ? 'Réalisé' : money(b, x.cost)}</em></span><small>Demande +${pct(x.p.demand)}, satisfaction +${x.p.sat}</small>${x.done ? '' : `<button class="cta" data-act="fund" data-arg="${x.p.id}" ${s.budget >= x.cost ? '' : 'disabled'}>${s.budget >= x.cost ? 'Financer' : 'Caisse insuffisante'}</button>`}</div>`).join('') || '<p class="txt">Le premier projet arrive bientôt.</p>'}</div>` }; }
-  if (name === 'ville') { const m = sim.nextMilestone; return { key: 'v' + sim.fresh.includes('f:fraude') + sim.version + s.reports.length + s.nets.map(n => n.id + n.status).join() + sim.districts.map(d => d.shed).join() + (m?.year ?? ''), html: head(ds.icons.city, 'Ville', '<span data-v="pop"></span> habitants') + `<div class="scroll">
+  if (name === 'ville') { const m = sim.nextMilestone; return { key: 'v' + sim.burnsFuel + sim.fresh.includes('f:fraude') + sim.version + s.reports.length + s.nets.map(n => n.id + n.status).join() + sim.districts.map(d => d.shed).join() + (m?.year ?? ''), html: head(ds.icons.city, 'Ville', '<span data-v="pop"></span> habitants') + `<div class="scroll">
       ${m ? `<div class="box"><span class="ct"><b>Objectif ${m.year}</b><em data-v="objPop"></em></span>${bar('objW')}<small>${int(m.population)} habitants et ${m.minSatisfaction}${NB}% de satisfaction</small></div>` : ''}
       <div class="two">${box('sat', 'Satisfaction', 'ic_smile')}${box('net', 'Solde par semaine', ds.icons.budget)}</div>
       <div class="two"><button class="cta ghost${sim.fresh.includes('f:fraude') ? ' fresh' : ''}" data-act="open" data-arg="fraude">${ic(ds.icons.fraud)}Anti-fraude</button><button class="cta ghost" data-act="report" ${s.reports.length ? '' : 'disabled'}>${ic('ic_chart')}Rapport</button></div>
       <button class="cta ghost" data-act="open" data-arg="projets">${ic('ic_city_blocks')}Grands projets</button>
+      ${sim.burnsFuel ? `<button class="cta ghost" data-act="open" data-arg="deal">${ic('ic_chart')}<span data-v="deal"></span></button>` : ''}
       <div class="two"><button class="cta ghost" data-act="open" data-arg="missions">${ic('ic_star')}Missions</button><button class="cta ghost" data-act="journal">${ic('ic_book')}Journal</button></div>
       <div class="box price"><button class="rnd" data-act="tariff" data-arg="-1" aria-label="Baisser le prix">−</button><div><b data-v="price"></b><small data-v="priceNote"></small></div><button class="rnd" data-act="tariff" data-arg="1" aria-label="Augmenter le prix">+</button></div>
       <small class="note" data-v="grow"></small><div class="box fin"><small data-v="fin1"></small><small data-v="fin2"></small></div>
@@ -70,6 +71,7 @@ export function view(C: Ctx, name: string, arg?: number): View | null {
   if (name === 'recherche') return research(C);
   if (name === 'fraude') return fraud(C);
   if (name === 'hunt') return hunt(C);
+  if (name === 'deal') return deal(C);
   if (name === 'entretien') {
     const all = hud.careAll, G = sim.careGroups, L: [CareAct, string, string][] = [['repair', 'Réparer', 'danger'], ['renew', 'Moderniser', ''], ['boost', 'Renforcer', 'ghost']]; let key = `e${all}${s.autoRepair}${s.autoRenew}`;
     const html = G.map(g => { const P = L.map(([a, l, c]) => ({ a, l, c, p: sim.carePlan(g.id, a, all) })).filter(q => q.p.todo > 0); key += g.id + g.count + P.map(q => q.a[0] + q.p.can + '/' + q.p.todo).join();
@@ -122,6 +124,7 @@ function node(C: Ctx, n: GNode): View {
       <div class="two big"><button class="cta" data-act="boost" data-arg="${n.id}" data-dis="noBoost"><span>Augmenter la puissance</span><em>+${mw(d.mw * N.boost.mwShare)} MW, ${money(b, sim.scaled(N.boost.cost))}</em></button><button class="cta danger" data-act="emergency" data-arg="${n.id}" data-dis="noEmer"><span>Maintenance d'urgence</span><em>Eau d'appoint, ${money(b, sim.scaled(N.emergency.cost))}</em></button></div>
       ${n.tower ? `<small class="note">Tour aéroréfrigérante installée : ${pct(1 - N.towerFlow)} d'eau en moins.</small>` : `<button class="cta ghost" data-act="tower" data-arg="${n.id}" data-dis="noTower">Tour aéroréfrigérante <em>${money(b, sim.scaled(N.towerCost))}</em></button>`}`;
   } else if (d.site === 'river') mid = `<div class="box water"><span class="ct"><b>Débit du fleuve</b><em data-v="nflow"></em></span>${bar('neffW', 'seg-bar')}<small>Pleine puissance à ${int(d.flowNominal!)} m³/s. Retient ${pct((d.damLoss ?? 0) * sim.effect('damLoss'))} de l'eau en aval.</small></div>${(d.damLoss ?? 0) > .05 ? `<button class="cta ghost" data-act="release" data-arg="${n.id}" data-dis="noRel">Lâcher d'eau <em data-v="nrelease"></em></button>` : ''}`;
+  else if (d.storage) mid = gauge('Charge', 'nbat', 'nbatW') + '<small class="note" data-v="bnote"></small>';
   else if (d.variable) mid = gauge(d.variable === 'wind' ? 'Force du vent' : 'Ensoleillement', 'neff', 'neffW') + `<small class="note" data-v="vnote"></small>`;
   return { key: base + n.tower + n.size + !!n.growTick + sim.growthOf(n.id)?.open, html: head(d.flowRequired ? ds.icons.research : ds.icons.production, n.name, `${esc(d.name)}, <span data-v="state"></span>`) + `<div class="scroll">${top}${fix(sim, n)}${top0}${gauge('Production', 'prod', 'prodW')}${done ? growth(sim, n) : ''}${mid}${d.fuelCostPerMWh ? `<div class="two">${box('fuel', 'Combustible par semaine')}${box('nmaint', 'Entretien par semaine')}</div>` : box('nmaint', 'Entretien par semaine')}<div class="two">${box('acond', 'État')}${box('aage', 'Âge')}</div>${works(sim, n.id, null)}${ln}${more}</div>` };
 }
@@ -136,7 +139,7 @@ function research({ app, hud }: Ctx): View {
   const icon = (i = 'coal', big = false) => i.startsWith('ic_') ? ic(i) : `<img src="${thumb(i)}" alt="" ${big ? 'width="88" height="75"' : ''}>`, W = X0 * 2 + cols * CW, H = Y0 + b.branches.length * RH;
   return { key: 'x' + sel.id + sim.s.techs.length + sim.year + b.techs.map(t => sim.techState(t)[0]).join(''), html: head(ds.icons.research, 'Recherche', `<b data-v="rp"></b> points, <span data-v="rpy"></span>`) + `<div class="scroll tree"><div class="heads" style="width:${W}px">${heads.slice(0, cols).map((h, k) => `<b style="left:${X0 + k * CW}px;width:${CW}px">${h}</b>`).join('')}</div><div class="canvas" style="width:${W}px;height:${H}px">
       ${b.branches.map((r, k) => `<div class="lane l${k % 5}" style="top:${Y0 + k * RH - 16}px;height:${RH}px"></div><span class="lname" style="top:${Y0 + k * RH - 13}px">${esc(r.name)}</span>`).join('')}<svg width="${W}" height="${H}" aria-hidden="true">${links}</svg>
-      ${b.techs.map(t => { const p = pos(t.id), q = sim.techState(t); return `<button class="tech ${q}" data-act="tech" data-arg="${t.id}" aria-pressed="${t === sel}" style="left:${p.x - CW / 2}px;top:${p.y - 34}px;width:${CW}px"><span class="ring">${icon(t.icon)}</span><span>${esc(t.name)}</span><em>${q === 'done' ? 'Acquise' : `${t.cost} RP`}</em></button>`; }).join('')}</div></div>
+      ${b.techs.map(t => { const p = pos(t.id), q = sim.techState(t); return `<button class="tech ${q}" data-act="tech" data-arg="${t.id}" aria-pressed="${t === sel}" style="left:${p.x - CW / 2}px;top:${p.y - 34}px;width:${CW}px"><span class="ring">${icon(t.icon)}</span><span>${esc(t.name)}</span><em>${q === 'done' ? '✓ Acquise' : `${t.cost} RP`}</em></button>`; }).join('')}</div></div>
       <div class="detail"><div class="card plant">${st && sel.icon?.startsWith('ic_') ? `<span class="th">${ic(sel.icon)}</span>` : `<span class="th">${icon(sel.icon, true)}</span>`}<div><b>${esc(sel.name)}</b><small>${esc(sel.text)}</small></div></div>
       <button class="cta" data-act="research" data-arg="${sel.id}" ${st === 'ready' ? '' : 'disabled'}>${st === 'ready' ? `Rechercher <em>${sel.cost} RP</em>` : esc(why)}</button>
       <div class="rdrow"><div class="box price"><button class="rnd" data-act="rd" data-arg="-1" aria-label="Réduire le budget">−</button><div><b data-v="rd"></b><small>des ventes</small></div><button class="rnd" data-act="rd" data-arg="1" aria-label="Augmenter le budget">+</button></div>
@@ -247,22 +250,57 @@ export function live({ app, hud }: Ctx, o: Record<string, string | number | bool
   }
   if (name === 'recherche') { const last = s.reports[s.reports.length - 1]; o.rp = dec(s.rp).replace(/,0$/, ''); o.rpy = last ? `${dec(last.rp)} gagnés l'an dernier` : 'gagnés par un service fiable'; o.rd = pct(s.rdShare); o.fund = `${short(b, sim.fundPrice).join('')} du fonds`; o.noFund = s.devFund < sim.fundPrice; }
   if (name === 'fraude') { o.fundv = M(s.devFund); for (const d of sim.districts) { const g = sim.gap(d), a = s.agents.find(x => x.node === d.id); o['g' + d.id] = `Écart ${dec(g * 100)}${NB}%`; o['gl' + d.id] = 1; o['gb' + d.id] = 1 - g; o['ga' + d.id] = a ? `Agent sur place, ${b.fraud.searchWeeks - a.weeks} sem.` : g > .04 ? 'Écart suspect' : 'Rien d\'anormal'; } }
+  if (name === 'ville') o.deal = sim.fuelDeal ? `Combustible ${gap(sim.fuelFactor)} jusqu'en ${dealEnd(sim)}` : 'Négocier le combustible';
+  if (name === 'deal') {
+    const d = hud.deal, f = d && !d.over ? dealAt(d, d.t) : sim.fuelFactor, F = b.economy.fuelDeal, year = L.fuel / sim.fuelFactor * b.time.weeksPerYear, save = year * (1 - f);
+    o.dnow = gap(f); o.dup = f > 1.004; o.dleft = d && !d.over ? `${Math.ceil(d.total - d.t)} s` : ''; o.dleftW = d ? 1 - d.t / d.total : 1;
+    o.dsave = Math.abs(save) < 1 || Math.abs(f - 1) < .005 ? 'Prix moyen' : `${M(Math.abs(save))} ${save > 0 ? 'économisés' : 'de plus'} par an`; o.dbase = `${M(year)} par an au prix moyen`; o.dyears = `${F.years} ans`;
+  }
   if (name === 'hunt' && hud.huntState) o.htime = `${Math.ceil(hud.huntState.time)} s`;
   const x = name === 'line' ? sim.line(hud.sheet!.arg!) : name === 'node' ? sim.node(hud.sheet!.arg!) : undefined; if (!x) return;
   const cap = sim.capacityOf(x), up = sim.upgradeOf(x.id), mod = sim.modernizeCost(x.id); o.aload = `${mw(x.load * (cap === Infinity ? 0 : cap))}/${mw(cap === Infinity ? 0 : cap)}${NB}MW`; o.aloadW = Math.min(1, x.load); o.acond = x.broken ? 'Hors service' : `${Math.round(sim.health(x) * 100)}${NB}%`; o.aage = sim.ready(x) ? yearsOld(sim, x) : 'en chantier'; o.arep = `Réparation en cours, encore ${x.repair} sem.`; o.cmod = M(mod); o.noMod = poor(mod) || !sim.ready(x); o.noUp = !up || poor(up.cost) || !sim.ready(x);
   if (!('kind' in x)) return; const n = x, net = sim.netOf(n.id);
   for (const l of sim.linesOf(n.id)) o['fl' + l.id] = l.broken ? 'rompue' : sim.ready(l) ? `${mw(Math.abs(l.flow))}/${mw(sim.capacityOf(l))}${NB}MW` : 'en chantier';
   if (!sim.ready(n)) o.state = `en chantier, encore ${n.readyTick - s.tick} sem.`; else if (n.broken) o.state = 'hors service';
-  else if (n.kind === 'plant') o.state = n.scram ? `arrêt d'urgence, ${n.scram} sem.` : n.refuel ? `recharge, ${n.refuel} sem.` : n.prod > 0 ? 'en marche' : net.status === 'blackout' ? 'disjonctée' : net.demand ? 'en réserve' : 'non raccordée';
+  else if (n.kind === 'plant') o.state = n.scram ? `arrêt d'urgence, ${n.scram} sem.` : n.refuel ? `recharge, ${n.refuel} sem.` : sim.plantDef(n.type).storage && net.status !== 'blackout' ? (n.prod > 1e-6 ? 'rend son courant' : n.served > 1e-6 ? 'en charge' : n.eff > .99 ? 'pleine' : n.eff < .01 ? 'vide' : 'en attente') : n.prod > 0 ? 'en marche' : net.status === 'blackout' ? 'disjonctée' : net.demand ? 'en réserve' : 'non raccordée';
   else if (n.kind === 'substation') o.state = n.load > 1 ? 'en surcharge' : 'en service'; else o.state = n.shed !== 'none' ? 'Délesté' : net.status === 'blackout' ? 'Dans le noir' : net.capacity ? 'Alimenté' : 'Non raccordé à une centrale';
   if (n.kind === 'district') { o.npop = int(n.pop); o.ndem = `${mw(n.demand)}${NB}MW`; o.nsat = `${Math.round(n.sat)}${NB}%`; o.nsatW = n.sat / 100; o.nrel = pct(n.rel); o.nrelW = n.rel; o.noShed = !sim.ready(n) || !net.capacity; return; }
   if (n.kind !== 'plant') return;
   const g = sim.growthOf(n.id); if (g) { o.cgrow = M(g.cost); o.noGrow = poor(g.cost) || !sim.ready(n) || n.broken; } if (n.growTick) o.grow = `Agrandissement à ${mw(g?.cap ?? 0)}${NB}MW, encore ${n.growTick - s.tick} sem.`;
-  const d = sim.defOf(n), N = b.nuclear; o.prod = `${mw(n.prod)}/${mw(n.avail)}${NB}MW`; o.prodW = n.avail ? n.prod / n.avail : 0; o.fuel = M(n.prod * 168 * b.economy.loadFactor * d.fuelCostPerMWh * sim.inflation * (d.family === 'thermique' ? sim.effect('thermalFuel') : sim.effect('nuclearFuel'))); o.nmaint = M(d.maintenancePerWeek * sim.inflation); o.neff = pct(n.eff); o.neffW = n.eff;
-  if (d.variable) o.vnote = d.variable === 'wind' ? 'La production suit le vent. Garde une autre centrale en réserve.' : sim.light() > .5 ? 'Plein jour. La nuit, il faudra une autre centrale.' : 'Il fait nuit, les panneaux attendent le soleil.';
+  const d = sim.defOf(n), N = b.nuclear; o.prod = `${mw(n.prod)}/${mw(n.avail)}${NB}MW`; o.prodW = n.avail ? n.prod / n.avail : 0; o.fuel = M(n.prod * 168 * b.economy.loadFactor * d.fuelCostPerMWh * sim.fuelFactor * sim.inflation * (d.family === 'thermique' ? sim.effect('thermalFuel') : sim.effect('nuclearFuel'))); o.nmaint = M(d.maintenancePerWeek * sim.inflation); o.neff = pct(n.eff); o.neffW = n.eff;
+  if (d.storage) {
+    const full = sim.storeOf(n), c = Math.min(full, n.charge ?? 0), wk = (x: number) => `${Math.max(1, Math.round(x))} sem.`; o.nbat = pct(c / full); o.nbatW = c / full;
+    o.bnote = n.broken ? 'En panne, elle ne sert à rien.' : n.prod > 1e-6 ? `Elle comble le manque, encore ${wk(c / n.prod)} à ce rythme.` : n.served > 1e-6 ? `Elle se charge avec le courant en trop (${mw(n.served)}${NB}MW), pleine dans ${wk((full - c) / n.served / d.storage.efficiency)}` : c > full * .99 ? `Pleine : ${d.storage.weeks} semaines à ${mw(d.mw)}${NB}MW quand le vent ou le soleil manquent.` : 'Elle attend du courant en trop : ajoute une centrale, ou renforce les lignes autour.';
+  }
+  const pal = s.techs.includes('batteries') ? 'une batterie' : 'une autre centrale';
+  if (d.variable) o.vnote = d.variable === 'wind' ? `La production suit le vent. Garde ${pal} en réserve.` : sim.light() > .5 ? `Plein jour. La nuit, il faudra ${pal}.` : 'Il fait nuit, les panneaux attendent le soleil.';
   if (d.site === 'river') { o.nflow = `${int(n.flow)} m³/s`; o.nrelease = n.release ? `en cours, ${n.release} sem.` : n.releaseCd ? `dans ${n.releaseCd} sem.` : 'plus d\'eau en aval'; o.noRel = !!(n.release || n.releaseCd) || !sim.ready(n); }
   if (d.flowRequired) {
     const up = sim.ready(n), r = sim.terrain.river(n.i, n.j), q = up ? n.flow : sim.flowAt(r.r, r.t), req = d.flowRequired * (n.tower ? N.towerFlow : 1), lv = Math.min(1, q / (req * 1.6)), low = q < req; o.nlevel = `${Math.round(q / req * 100)}${NB}% du besoin`; o.nlevelW = lv; o.nflow = `Débit : ${int(q)} m³/s, besoin : ${int(req)} m³/s`; o.ntemp = `${n.temp} °C`; o.nfuel = n.refuel ? 'Recharge' : `${Math.round(n.fuel)}${NB}%`; o.ncore = !up ? 'En chantier' : n.broken ? 'Détruit' : n.scram ? 'Arrêté' : n.eff < .5 ? 'Critique' : n.boost ? 'Forcé' : low ? 'Bridé' : 'Stable'; o.nalert = n.scram ? 'Arrêt d\'urgence' : `Puissance bridée à ${pct(n.eff)}`; o.ncrit = up && (low || n.scram > 0);
     o.noBoost = !!n.boost || !!n.scram || n.broken || !sim.ready(n) || poor(sim.scaled(N.boost.cost)); o.noEmer = !!n.cool || n.broken || !sim.ready(n) || poor(sim.scaled(N.emergency.cost)); o.noTower = poor(sim.scaled(N.towerCost));
   }
+}
+
+// ---------- négociation du combustible ----------
+/** Courbe de prix tirée au sort. t : secondes écoulées ; waves : trois ondes qui s'additionnent. */
+export interface Deal { t: number; total: number; swing: number; late: number; waves: [number, number, number][]; over: '' | 'signed' | 'late'; factor: number }
+export const newDeal = (app: App): Deal => { const F = app.balance.economy.fuelDeal, R = (a: number, b: number) => a + Math.random() * (b - a); return { t: 0, total: F.seconds, swing: F.swing, late: F.late, waves: [[.55, R(3.6, 5.2), R(0, 6.28)], [.35, R(1.7, 2.4), R(0, 6.28)], [.2, R(.8, 1.15), R(0, 6.28)]], over: '', factor: 1 }; };
+/** Prix à la seconde t, par rapport à la moyenne. Part du prix moyen, oscille, puis grimpe dans les deux dernières secondes. */
+export function dealAt(d: Deal, t: number) {
+  const ease = (x: number) => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); }, w = d.waves.reduce((a, [k, p, q]) => a + k * Math.sin(2 * Math.PI * t / p + q), 0) * ease(t / 1.6), e = ease((t - d.total + 2) / 2);
+  return Math.round((1 + d.swing * Math.max(-1, Math.min(1, w * (1 - e) + d.late * e))) * 1000) / 1000;
+}
+const DW = 320, DH = 170, SPAN = 6, HEAD = DW * .72, dy = (d: Deal, f: number) => DH / 2 - (f - 1) / d.swing * (DH / 2 - 14);
+/** Les six dernières secondes défilent vers la gauche. */
+export function dealPath(d: Deal) { const P: string[] = []; for (let t = Math.max(0, d.t - SPAN); t < d.t; t += .08) P.push(`${(HEAD - (d.t - t) / SPAN * HEAD).toFixed(1)} ${dy(d, dealAt(d, t)).toFixed(1)}`); const f = dealAt(d, d.t), y = +dy(d, f).toFixed(1); P.push(`${HEAD} ${y}`); return { d: 'M' + P.join('L'), y, up: f > 1 }; }
+const gap = (f: number) => { const p = Math.round((f - 1) * 100); return p ? `${p > 0 ? '+' : '−'}${Math.abs(p)}${NB}%` : 'prix moyen'; };
+const dealEnd = (sim: Sim) => { const t = sim.b.time; return t.startYear + Math.floor((sim.fuelDeal!.until) / t.weeksPerYear); };
+function deal({ app, hud }: Ctx): View {
+  const sim = app.sim, F = app.balance.economy.fuelDeal, d = hud.deal, on = !!d && !d.over, active = sim.fuelDeal, g = d ? dealPath(d) : null, max = Math.round(F.swing * 100);
+  const chart = d ? `<svg class="deal" viewBox="0 0 ${DW} ${DH}" role="img" aria-label="Prix du combustible"><defs><linearGradient id="dg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${DH}"><stop offset=".48" stop-color="#ff7a59"/><stop offset=".52" stop-color="#4fd1a5"/></linearGradient></defs><path class="mid" d="M0 ${DH / 2}H${DW}"/><text x="${DW - 4}" y="16">plus cher</text><text x="${DW - 4}" y="${DH - 8}">moins cher</text><text x="${DW - 4}" y="${DH / 2 - 6}">moyen</text><path class="now" d="${g!.d}" stroke="url(#dg)"/><circle cx="${HEAD}" cy="${g!.y}" r="7" class="${g!.up ? 'up' : ''}"/></svg>` : '';
+  const body = on ? `${chart}<div class="box dprice"><b data-v="dnow"></b><small data-v="dsave"></small></div><div class="box"><span class="ct"><b>Temps restant</b><em data-v="dleft"></em></span>${bar('dleftW')}</div><button class="cta big1" data-act="dealsign">Signer à ce prix</button><p class="txt">Sans signature à temps, le fournisseur impose un prix élevé.</p>`
+    : d ? `${chart}<div class="box dprice"><b>${gap(d.factor)}</b><small data-v="dsave"></small></div><p class="txt">${d.over === 'late' ? 'Trop tard, le fournisseur a fixé son prix. ' : d.factor < 1 ? 'Bien joué. ' : ''}Contrat signé pour ${F.years} ans, jusqu'en ${active ? dealEnd(sim) : ''}.</p><button class="cta" data-act="dealend">Continuer</button>`
+    : active ? `<div class="box dprice"><b data-v="dnow"></b><small data-v="dsave"></small></div><p class="txt">Ton contrat court jusqu'en ${dealEnd(sim)}. Tu pourras renégocier ensuite.</p><button class="cta ghost" data-act="open" data-arg="ville">Retour</button>`
+    : `<div class="box"><b data-v="dbase"></b><small>Ce que tes centrales brûlent aujourd'hui</small></div><p class="txt">Le prix varie pendant ${F.seconds} secondes, jusqu'à ${max}${NB}% au-dessus ou en dessous de la moyenne. Signe au bon moment : le prix reste fixé ${F.years} ans, bon ou mauvais.</p><p class="txt">Rien ne t'oblige à négocier : sans contrat, tu paies le prix moyen.</p><button class="cta" data-act="dealgo">Lancer la négociation</button><button class="cta ghost" data-act="open" data-arg="ville">Garder le prix moyen</button>`;
+  return { key: `d${d ? d.over || 'on' : 'off'}${!!active}`, html: (on ? `<div class="sh">${ic('ic_chart')}<div><h2>Prix du combustible</h2><p>Signe quand la courbe est au plus bas</p></div></div>` : head('ic_chart', 'Combustible', 'Charbon, fioul, gaz et uranium', 'ville')) + `<div class="scroll dealbox${on ? ' on' : ''}">${body}</div>` };
 }

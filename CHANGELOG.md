@@ -1,5 +1,16 @@
 # Mises à jour d'Energy Tycoon
 
+## Version 1.10.0
+
+*vendredi 1 janvier 2027 à 18:06, heure de Paris*
+
+- Correction : dans un grand réseau, le courant ne s'affichait plus sur toutes les lignes ; chacune garde maintenant ses points lumineux, sur la carte comme dans la vue réseau
+- Recherche : ce que tu peux rechercher est en jaune à toutes les époques, ce qui est acquis reste en vert avec une coche ; l'arbre s'ouvre sur la recherche proposée
+- Nouveau : la batterie géante (recherche dès 1985, construction dès 1988, 100 à 900 MW). Elle se charge avec le courant en trop et le rend quand le vent ou le soleil manquent
+- Réseaux intelligents se recherche après les batteries : les deux ensemble coûtent 70 points au lieu de 65 pour l'un seul
+- Nouveau et facultatif : négocier le combustible, dans Ville. La courbe défile 15 secondes, signe au bon moment : le prix est fixé pour 5 ans, jusqu'à 20 % moins cher ou plus cher
+- Réglages dans plants.json (storage), techs.json et balance.json (fuelDeal)
+
 ## Version 1.9.2
 
 *vendredi 1 janvier 2027 à 12:10, heure de Paris*

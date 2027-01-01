@@ -27,6 +27,7 @@
     { "id": "transfos", "icon": "poste1", "name": "Postes sources", "branch": "réseau", "col": 1, "cost": 6, "minYear": 1902, "requires": ["lignes_hta"], "effects": { "lineCap": 3, "lineCost": 1.6 }, "text": "Débloque le poste source, relais des longues distances. Lignes HTA : 36 MW par circuit." },
     { "id": "ht", "icon": "pylon", "name": "HTA renforcée", "branch": "réseau", "col": 2, "cost": 25, "minYear": 1930, "requires": ["transfos"], "effects": { "lineCap": 3.5, "lineCost": 2.6 }, "text": "Lignes HTA : 126 MW par circuit. Débloque le grand poste source." },
     { "id": "tht", "icon": "poste3", "name": "HTA à grande capacité", "branch": "réseau", "col": 3, "cost": 40, "minYear": 1958, "requires": ["ht"], "effects": { "lineCap": 3.2, "lineCost": 2.6 }, "text": "Lignes HTA : 400 MW par circuit. Débloque le poste source majeur." },
-    { "id": "smart", "icon": "ic_net", "name": "Réseaux intelligents", "branch": "réseau", "col": 4, "cost": 65, "minYear": 2002, "requires": ["tht"], "effects": { "demand": 0.92, "failure": 0.6, "fraudSense": 1 }, "text": "Demande -8 %, pannes -40 %, fraudes repérées tout de suite." }
+    { "id": "batteries", "icon": "battery", "name": "Batteries géantes", "branch": "réseau", "col": 4, "cost": 25, "minYear": 1985, "requires": ["tht", "eoliennes"], "text": "Débloque la batterie : elle se charge quand il y a trop de courant et le rend quand le vent ou le soleil manquent." },
+    { "id": "smart", "icon": "ic_net", "name": "Réseaux intelligents", "branch": "réseau", "col": 5, "cost": 45, "minYear": 2002, "requires": ["batteries"], "effects": { "demand": 0.92, "failure": 0.6, "fraudSense": 1 }, "text": "Demande -8 %, pannes -40 %, fraudes repérées tout de suite." }
   ]
 }

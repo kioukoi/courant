@@ -2,6 +2,7 @@
   "_lisezmoi": "Centrales, lignes et postes. minYear et tech doivent être remplis tous les deux pour débloquer.",
   "_site": "land = terrain, river = barrage posé sur un fleuve. nearWaterPx = distance maximale au fleuve.",
   "_flow": "flowNominal : débit (m3/s) donnant la pleine puissance. damLoss : part du débit perdue en aval. flowRequired et flowScram : refroidissement nucléaire.",
+  "_storage": "Batteries. weeks : nombre de semaines à pleine puissance quand elle est pleine. efficiency : part du courant rendue (0.88 = 12 % de pertes).",
   "plants": [
     { "id": "mill", "name": "Moulin à dynamo", "short": "Moulin", "sprite": "mill", "family": "hydraulique", "tech": "moulins", "minYear": 1900, "site": "river",
       "cost": 520000, "mw": 2, "buildWeeks": 16, "maintenancePerWeek": 500, "fuelCostPerMWh": 0, "flowNominal": 110, "damLoss": 0.02, "needs": ["débit du fleuve"],
@@ -24,6 +25,9 @@
     { "id": "gas", "name": "Centrale à gaz", "short": "Gaz", "sprite": "gas", "family": "thermique", "tech": "cycles", "minYear": 1970,
       "cost": 52000000, "mw": 280, "buildWeeks": 60, "maintenancePerWeek": 38000, "fuelCostPerMWh": 34, "needs": ["gaz"],
       "upgrades": [{"mw": 450, "minYear": 1980}, {"mw": 700, "minYear": 1990}, {"mw": 1000, "minYear": 2000}] },
+    { "id": "battery", "name": "Batterie géante", "short": "Batterie", "sprite": "battery", "family": "stockage", "tech": "batteries", "minYear": 1988,
+      "cost": 11000000, "mw": 100, "buildWeeks": 20, "maintenancePerWeek": 4000, "fuelCostPerMWh": 0, "storage": { "weeks": 8, "efficiency": 0.88 }, "needs": ["surplus de courant"],
+      "upgrades": [{"mw": 220, "minYear": 1998}, {"mw": 450, "minYear": 2008}, {"mw": 900, "minYear": 2018}] },
     { "id": "wind", "name": "Parc éolien", "short": "Éolien", "sprite": "wind", "family": "renouvelable", "tech": "eoliennes", "minYear": 1955,
       "cost": 13000000, "mw": 70, "buildWeeks": 26, "maintenancePerWeek": 7000, "fuelCostPerMWh": 0, "variable": "wind", "needs": ["vent"],
       "upgrades": [{"mw": 150, "minYear": 1965}, {"mw": 300, "minYear": 1995}, {"mw": 500, "minYear": 2010}] },

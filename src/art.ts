@@ -217,6 +217,15 @@ function solar(c: C) {
   yard(c, '#a9bb68'); for (let j = -.72; j < .85; j += .38) for (let i = -.82; i < .5; i += .46) { const a = P(i, j + .24, 4), b = P(i + .4, j + .24, 4), d = P(i + .4, j, 24), e = P(i, j, 24); poly(c, [a, b, d, e], '#24497c', '#d6dde2'); c.strokeStyle = 'rgba(160,200,235,.6)'; c.lineWidth = .8; c.beginPath(); for (const t of [.33, .66]) { c.moveTo(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t); c.lineTo(e[0] + (d[0] - e[0]) * t, e[1] + (d[1] - e[1]) * t); } c.moveTo((a[0] + e[0]) / 2, (a[1] + e[1]) / 2); c.lineTo((b[0] + d[0]) / 2, (b[1] + d[1]) / 2); c.stroke(); }
   gantry(c, .5, -.82); transformer(c, .66, .1); yardEnd(c);
 }
+function battery(c: C) { // rangées de conteneurs blancs, voyant vert de charge, postes de conversion
+  yard(c, '#b9bcae'); gantry(c, .5, -.82);
+  for (const j of [-.62, -.08, .46]) for (const i of [-.84, -.2]) {
+    box(c, i, j, .54, .3, 27, '#e9edec', '#f7faf9'); const a = P(i + .03, j + .305, 7), b = P(i + .51, j + .305, 7), up = (p: number[], h: number): [number, number] => [p[0], p[1] - h];
+    poly(c, [[a[0], a[1]], [b[0], b[1]], up(b, 5), up(a, 5)], '#2fb98a'); c.strokeStyle = 'rgba(70,90,98,.55)'; c.lineWidth = 1.1; c.beginPath(); for (let t = .14; t < 1; t += .18) { const x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t; c.moveTo(x, y + 5); c.lineTo(x, y - 17); } c.stroke();
+    for (const t of [.25, .7]) { const [x, y] = P(i + .54 * t, j + .15, 28); c.fillStyle = '#8d9a9e'; c.beginPath(); c.ellipse(x, y, 6.5, 3.3, 0, 0, 7); c.fill(); c.fillStyle = '#55636a'; c.beginPath(); c.ellipse(x, y, 3.6, 1.8, 0, 0, 7); c.fill(); }
+  }
+  transformer(c, .62, -.2); transformer(c, .62, .42); yardEnd(c);
+}
 function water(c: C, pts: [number, number][]) { poly(c, pts, '#4c9ab4'); }
 function hydro(c: C) { // barrage : le fleuve descend vers la gauche, on voit la face aval
   water(c, [P(-.45, -1.1), P(.45, -1.1), P(.95, -.6), P(1.1, 0), P(-1.1, 0), P(-.95, -.6)]); c.strokeStyle = 'rgba(200,235,240,.5)'; c.lineWidth = 1.6; for (let k = 0; k < 9; k++) { const v = -.98 + k * .09, a = P((-.75 + (k * .37) % 1.5) * (1.15 + v * .7), v); c.beginPath(); c.moveTo(a[0] - 9, a[1]); c.lineTo(a[0] + 9, a[1]); c.stroke(); }
@@ -263,7 +272,7 @@ const b2 = { w: 270, h: 230, ox: 135, oy: 160 }, tall = { w: 270, h: 310, ox: 13
 export const SPRITES: Tex[] = [
   ...LIFE_SPRITES, ...TROUPE_SPRITES,
   { key: 'coal', ...b2, draw: c => coal(c, false) }, { key: 'coal_big', ...b2, h: 260, oy: 190, draw: c => coal(c, true) }, { key: 'site', ...b2, draw: site },
-  { key: 'mill', ...b2, draw: mill }, ...[1, 2, 3].map(k => ({ key: 'size' + k, w: 72, h: 30, ox: 36, oy: 15, draw: (c: C) => stars(c, k) })), { key: 'mill_b', ...b2, draw: millBack }, { key: 'hydro_b', w: 400, h: 280, ox: 200, oy: 170, draw: hydroBack }, { key: 'hydro', w: 400, h: 280, ox: 200, oy: 170, draw: hydro }, { key: 'oil', ...tall, draw: oil }, { key: 'gas', ...tall, draw: gas }, { key: 'nuclear', ...tall, draw: nuclear }, { key: 'wind', ...tall, draw: wind }, { key: 'geo', ...b2, draw: geo }, { key: 'solar', ...b2, draw: solar },
+  { key: 'mill', ...b2, draw: mill }, ...[1, 2, 3].map(k => ({ key: 'size' + k, w: 72, h: 30, ox: 36, oy: 15, draw: (c: C) => stars(c, k) })), { key: 'mill_b', ...b2, draw: millBack }, { key: 'hydro_b', w: 400, h: 280, ox: 200, oy: 170, draw: hydroBack }, { key: 'hydro', w: 400, h: 280, ox: 200, oy: 170, draw: hydro }, { key: 'oil', ...tall, draw: oil }, { key: 'gas', ...tall, draw: gas }, { key: 'nuclear', ...tall, draw: nuclear }, { key: 'wind', ...tall, draw: wind }, { key: 'geo', ...b2, draw: geo }, { key: 'solar', ...b2, draw: solar }, { key: 'battery', ...b2, draw: battery },
   ...[0, 1, 2].map(l => ({ key: 'poste' + (l + 1), ...b2, draw: (c: C) => poste(c, l) })),
   { key: 'blade', w: 90, h: 90, ox: 45, oy: 45, draw: c => { for (let k = 0; k < 3; k++) { c.save(); c.rotate(k * 2.0944); poly(c, [[-2.4, 0], [2.4, 0], [1, -40], [-.4, -40]], '#f4f4f0'); c.restore(); } c.fillStyle = '#c9ccc8'; c.beginPath(); c.arc(0, 0, 3.6, 0, 7); c.fill(); } },
   { key: 'flame', w: 50, h: 70, ox: 25, oy: 60, draw: c => { const f = (s: number, a: string, b: string) => { const g = c.createLinearGradient(0, -50 * s, 0, 0); g.addColorStop(0, a); g.addColorStop(1, b); c.fillStyle = g; c.beginPath(); c.moveTo(0, -52 * s); c.bezierCurveTo(6 * s, -34 * s, 19 * s, -26 * s, 16 * s, -10 * s); c.bezierCurveTo(14 * s, 3 * s, -14 * s, 3 * s, -16 * s, -10 * s); c.bezierCurveTo(-18 * s, -24 * s, -5 * s, -28 * s, 0, -52 * s); c.fill(); }; c.shadowColor = '#ff7a1a'; c.shadowBlur = 14; f(1, '#ff5a1f', '#ff9a2e'); c.shadowBlur = 0; f(.62, '#ffb52e', '#fff2a8'); } },

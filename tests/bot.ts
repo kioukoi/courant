@@ -31,7 +31,8 @@ export function makeBot(sim: Sim, style: Style) {
     for (const a of s.thieves) if (a.found) sim.hunt(a.node, style === 'bon');
     if (s.tick % 4 === 0 && style !== 'passif') { const d = sim.districts.filter(x => sim.gap(x) > .035 && !s.agents.some(a => a.node === x.id))[0]; if (d) sim.assignAgent(d.id); }
     if (style === 'passif' && s.tick > 60) return;
-    const prio = ['dynamos', 'transfos', 'pulverise', 'barrages', 'moulins', 'ht', 'turbines', 'tht', 'atomique', 'rep', 'cycles', 'francis']; for (const t of [...sim.b.techs].sort((a, b) => (prio.indexOf(a.id) + 99) % 99 - (prio.indexOf(b.id) + 99) % 99)) if (sim.techState(t) === 'ready') { sim.research(t.id); break; }
+    // Ce joueur n'utilise ni vent ni soleil : les batteries ne lui serviraient à rien.
+    const prio = ['dynamos', 'transfos', 'pulverise', 'barrages', 'moulins', 'ht', 'turbines', 'tht', 'atomique', 'rep', 'cycles', 'francis']; for (const t of [...sim.b.techs].sort((a, b) => (prio.indexOf(a.id) + 99) % 99 - (prio.indexOf(b.id) + 99) % 99)) if (t.id !== 'batteries' && sim.techState(t) === 'ready') { sim.research(t.id); break; }
     if (s.tick % 26 === 0) s.tariff = s.budget < sim.weeklySales * 6 ? 1.25 : s.budget < sim.weeklySales * 15 ? 1.1 : base;
     if (--wait > 0) return; wait = 2;
     if (s.tick % (style === 'bon' ? 4 : 12) === 0) { const lost = s.nodes.find(n => sim.ready(n) && !sim.linesOf(n.id).length) ?? s.nodes.find(n => n.kind === 'district' && sim.ready(n) && !sim.netOf(n.id).capacity && !sim.linesOf(n.id).some(l => !sim.up(l))); if (lost) join(lost); }
@@ -44,7 +45,7 @@ export function makeBot(sim: Sim, style: Style) {
     if (!pend && load > margin) {
       // agrandir une centrale en service quand cela apporte autant qu'une neuve
       const up = process.env.NOGROW ? undefined : s.nodes.map(n => ({ n, g: sim.growthOf(n.id) })).filter(x => x.g?.open && sim.ready(x.n) && !x.n.growTick && !x.n.broken && !sim.plantDef(x.n.type).variable && x.g.cost < s.budget * .8).map(x => ({ id: x.n.id, add: x.g!.cap - sim.defOf(x.n).mw })).filter(x => x.add <= Math.max(6, T.demand * 1.2)).sort((a, b) => b.add - a.add)[0];
-      const opts = sim.b.plants.filter(p => sim.unlocked(p) && !p.variable && (p.id !== 'mill' || !s.techs.includes('dynamos') || !!s.play.mode?.forbid.includes('coal')) && sim.plantCost(p.id) + sim.lineCost(8, 'hta') * 2 < s.budget).sort((a, b) => b.mw - a.mw);
+      const opts = sim.b.plants.filter(p => sim.unlocked(p) && !p.variable && !p.storage && (p.id !== 'mill' || !s.techs.includes('dynamos') || !!s.play.mode?.forbid.includes('coal')) && sim.plantCost(p.id) + sim.lineCost(8, 'hta') * 2 < s.budget).sort((a, b) => b.mw - a.mw);
       if (up && !(opts[0] && opts[0].mw <= Math.max(6, T.demand * 1.6) && opts[0].mw > up.add)) { sim.grow(up.id); return; }
       for (const p of opts) { if (p.mw > Math.max(6, T.demand * 1.6)) continue; const at = spotNear(sim, p.id, mid()); if (!at) continue; const r = sim.placePlant(p.id, at.i, at.j); if (r.ok) { const n = sim.node(r.id); join(n); for (let k = 0; k < (p.mw > 200 ? 3 : p.mw > 10 ? 1 : 0); k++) linkTo(n, m => m.kind !== 'plant'); break; } }
     }

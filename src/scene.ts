@@ -13,6 +13,8 @@ interface LineView { id: number; path: Pt[]; cum: number[]; len: number; poles: 
 const COLORS: Record<NetStatus, number> = { ok: 0x38bdf8, warn: 0xe9c46a, deficit: 0xef4444, blackout: 0xef4444, unpowered: 0x8a8a84, idle: 0x10b981 };
 const D = { ground: 0, mark: 2, objects: 10, wires: 4000, flow: 4100, smoke: 4200, night: 5000, lit: 5100, sky: 5150, net: 5200, netline: 5300, netflow: 5400, netnode: 5500, ghost: 6000 };
 
+/** Points de courant affichés en même temps, partagés entre les lignes. */
+const DOTS = 420;
 export class MapView {
   cam = { x: MAP.start.focus[0], y: MAP.start.focus[1], z: .4 };
   vw = 390; vh = 700; dpr = 1; minZ = .3;
@@ -228,13 +230,14 @@ export class MapView {
     this.nightA += (Math.max(crisis ? .56 : 0, dark) - this.nightA) * Math.min(1, dt * (sp === 3 ? 1.5 : 4)); this.night.setFillStyle(crisis ? 0x0b0f17 : 0x0a1638); this.cull(); this.night.setAlpha(this.nightA).setVisible(this.nightA > .01);
     this.sync();
     // flux
+    // Chaque ligne visible garde au moins un point : dans un grand réseau on les espace, on n'en prive aucune.
     let k = 0;
-    if (!this.app.network) for (const v of this.lines) {
-      const l = sim.s.lines.find(q => q.id === v.id); if (!l || Math.abs(l.flow) < 1e-3) continue;
-      const st = sim.netOf(l.a)!.status; let n = Math.min(8, Math.max(2, Math.round(v.len / 95)));
-      if (this.lines.length > 26) n = 1;
-      vu('flux'); for (let q = 0; q < n && k < 190; q++) { let f = (this.time * 85 / v.len + q / n) % 1; if (l.flow < 0) f = 1 - f; const p = this.along(v, f * v.len); this.pool(this.dots, k++, 'dot', D.flow).setPosition(p.x, p.y).setTint(l.load > 1 ? 0xff8a5c : st === 'ok' ? (q % 2 ? 0x7dffd0 : 0x9be2ff) : COLORS[st]).setAlpha(.95); }
-    }
+    if (!this.app.network) { const on: { v: LineView; l: GLine; n: number }[] = [], by = new Map(sim.s.lines.map(l => [l.id, l])); let all = 0;
+      for (const v of this.lines) { const l = by.get(v.id); if (!l || Math.abs(l.flow) < 1e-3) continue; const c = this.along(v, v.len / 2); if (!this.life.seen(c.x, c.y, v.len / 2 + 20)) continue; const n = Math.min(8, Math.max(2, Math.round(v.len / 95))); all += n; on.push({ v, l, n }); }
+      const less = Math.min(1, DOTS / Math.max(1, all));
+      for (const { v, l, n: full } of on) { const st = sim.netOf(l.a)!.status, n = Math.max(1, Math.round(full * less));
+      vu('flux'); for (let q = 0; q < n; q++) { let f = (this.time * 85 / v.len + q / n) % 1; if (l.flow < 0) f = 1 - f; const p = this.along(v, f * v.len); this.pool(this.dots, k++, 'dot', D.flow).setPosition(p.x, p.y).setTint(l.load > 1 ? 0xff8a5c : st === 'ok' ? (q % 2 ? 0x7dffd0 : 0x9be2ff) : COLORS[st]).setAlpha(.95); }
+    } }
     this.trim(this.dots, k);
     // fumées
     k = 0;
@@ -275,12 +278,12 @@ export class MapView {
   /** Vue réseau (écran 5) : fond sombre, nœuds lumineux, lignes colorées selon leur charge. */
   private netView(dt: number) {
     const on = this.app.network, sim = this.app.sim, g = this.gnet; this.netA += ((on ? .8 : 0) - this.netA) * Math.min(1, dt * 7); this.netbg.setAlpha(this.netA).setVisible(this.netA > .01); g.clear(); let k = 0, d = 0;
-    if (on) { vu('reseau');
+    if (on) { vu('reseau'); const want = (L: number) => Math.max(1, Math.min(5, Math.round(L / 130))); let all = 0; for (const l of sim.s.lines) if (Math.abs(l.flow) > 1e-3) all += want(l.len * 90); const less = Math.min(1, DOTS / Math.max(1, all));
       const T = this.time; for (const l of sim.s.lines) {
         const a = center(sim.node(l.a)!), b = center(sim.node(l.b)!), col = l.broken || !sim.ready(l) ? 0x7b8794 : l.load > 1 ? 0xef4444 : l.load > .85 ? 0xe9c46a : l.load > .5 ? 0x10b981 : 0x38bdf8, w = 4 + l.n * 3;
         g.lineStyle(w * 2.6, col, .2); g.lineBetween(a.x, a.y, b.x, b.y); g.lineStyle(w, col, l.broken ? .35 : .85); g.lineBetween(a.x, a.y, b.x, b.y); g.lineStyle(2, 0xffffff, l.broken ? 0 : .5); g.lineBetween(a.x, a.y, b.x, b.y);
         if (l.load > 1 && Math.random() > .4) { g.lineStyle(3, 0xffd0b0, .95); const t = Math.random() * .8; let x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t; for (let q = 0; q < 5; q++) { const X = x + (b.x - a.x) * .04 + (Math.random() - .5) * 34, Y = y + (b.y - a.y) * .04 + (Math.random() - .5) * 34; g.lineBetween(x, y, X, Y); x = X; y = Y; } }
-        if (Math.abs(l.flow) > 1e-3) { const L = Math.hypot(a.x - b.x, a.y - b.y), n = Math.max(1, Math.min(5, Math.round(L / 130))); for (let q = 0; q < n && d < 200; q++) { let f = (T * 90 / L + q / n) % 1; if (l.flow < 0) f = 1 - f; this.pool(this.netdots, d++, 'dot', D.netflow).setPosition(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f).setScale(1.5 / this.ts); } }
+        if (Math.abs(l.flow) > 1e-3) { const L = Math.hypot(a.x - b.x, a.y - b.y), n = Math.max(1, Math.round(want(L) * less)); for (let q = 0; q < n; q++) { let f = (T * 90 / L + q / n) % 1; if (l.flow < 0) f = 1 - f; this.pool(this.netdots, d++, 'dot', D.netflow).setPosition(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f).setScale(1.5 / this.ts); } }
       }
       for (const n of sim.s.nodes) {
         const c = center(n), st = sim.netOf(n.id).status, col = n.broken ? 0xef4444 : n.load > 1 && n.kind === 'substation' ? 0xef4444 : st === 'blackout' || st === 'deficit' ? 0xef4444 : st === 'warn' ? 0xe9c46a : n.kind === 'district' ? 0x10b981 : st === 'unpowered' || st === 'idle' ? 0x9aa4ae : 0x38bdf8;

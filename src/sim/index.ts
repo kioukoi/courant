@@ -373,6 +373,7 @@ export class Sim {
   /** Puissance disponible d'une centrale cette semaine. */
   private available(n: GNode, advance: boolean) {
     const d = this.defOf(n), N = this.b.nuclear; if (!this.ready(n)) return 0;
+    if (d.storage) { n.charge = clamp(n.charge ?? 0, 0, this.storeOf(n)); n.eff = n.charge / this.storeOf(n); return n.broken ? 0 : Math.min(d.mw, n.charge); }
     let mw = d.mw * (this.s.play.relief > 0 ? 1 + (this.b.missions.boosters.find(x => x.power)?.power ?? 0) : 1), eff = 1;
     if (d.site === 'river') {
       const p = this.terrain.river(n.i, n.j); n.flow = this.flowAt(p.r, p.t, n.id);
@@ -396,6 +397,8 @@ export class Sim {
     else mw *= this.mod('thermal');
     n.eff = eff; return n.broken ? 0 : mw * eff * (1 - Math.min(.25, Math.max(0, this.age(n) - 35) * .008));
   }
+  /** Énergie que la batterie peut garder, en MW x semaines. */
+  storeOf(n: GNode) { const d = this.defOf(n); return d.mw * (d.storage?.weeks ?? 0); }
   private meltdown(n: GNode) {
     n.broken = true; n.fire = true; n.cond = 0; n.boost = 0; n.scram = 0; for (const d of this.districts) d.sat = Math.max(0, d.sat - 35);
     this.s.year.failures++; this.emit('meltdown', `Accident nucléaire à ${n.name}`, n.id);
@@ -405,6 +408,7 @@ export class Sim {
   step() {
     const s = this.s, b = this.b; if (s.outcome === 'bankrupt' || s.crisis || s.pending) return;
     const era = this.era, y0 = this.year; s.tick++; s.last.repairs = 0;
+    if (s.fuelDeal && s.tick >= s.fuelDeal.until) { delete s.fuelDeal; if (this.burnsFuel) this.emit('info', 'Contrat de combustible terminé, retour au prix moyen. Tu peux renégocier dans Ville.'); }
     if (this.year > y0) {
       for (const d of [...b.plants, ...b.lineTypes, ...b.substationTypes]) if (d.minYear === this.year && s.techs.includes(d.tech)) this.emit('unlock', `Nouveau : ${d.name}`, undefined, d.id);
       for (const p of b.projects) if (p.year === this.year) this.emit('info', `Nouveau grand projet : ${p.name}`);
@@ -484,11 +488,20 @@ export class Sim {
   }
 
   // ---------- argent, habitants ----------
+  /** Contrat de combustible en cours ; sans contrat, le prix moyen s'applique. */
+  get fuelDeal() { const d = this.s.fuelDeal; return d && d.until > this.s.tick ? d : null; }
+  get fuelFactor() { return this.fuelDeal?.factor ?? 1; }
+  /** Négocier n'a de sens qu'avec une centrale qui brûle quelque chose. */
+  get burnsFuel() { return this.s.nodes.some(n => n.kind === 'plant' && this.ready(n) && this.plantDef(n.type).fuelCostPerMWh > 0); }
+  signFuel(factor: number): Result {
+    if (this.fuelDeal) return { ok: false, reason: 'Contrat déjà en cours' }; const F = this.b.economy.fuelDeal, f = Math.round(clamp(factor, 1 - F.swing, 1 + F.swing) * 100) / 100, p = Math.round((f - 1) * 100);
+    this.s.fuelDeal = { factor: f, until: this.s.tick + F.years * this.b.time.weeksPerYear }; this.note('choix', 'Contrat de combustible', p ? `${p > 0 ? '+' : '−'}${Math.abs(p)} % pendant ${F.years} ans` : `Prix moyen pendant ${F.years} ans`); return { ok: true, id: 0, cost: 0 };
+  }
   private money() {
     const s = this.s, b = this.b, inf = this.inflation, L = s.last; let mwh = 0, fuel = 0, maint = s.agents.length * b.fraud.agentWagePerWeek;
     for (const n of s.nodes) {
       if (!this.ready(n)) continue;
-      if (n.kind === 'plant') { const d = this.defOf(n); maint += d.maintenancePerWeek * (1 + Math.min(1, this.age(n) / 60)); fuel += n.prod * HOURS * b.economy.loadFactor * d.fuelCostPerMWh * (d.family === 'thermique' ? this.effect('thermalFuel') * this.mod('fuel') : this.effect('nuclearFuel')); }
+      if (n.kind === 'plant') { const d = this.defOf(n); maint += d.maintenancePerWeek * (1 + Math.min(1, this.age(n) / 60)); fuel += n.prod * HOURS * b.economy.loadFactor * d.fuelCostPerMWh * this.fuelFactor * (d.family === 'thermique' ? this.effect('thermalFuel') * this.mod('fuel') : this.effect('nuclearFuel')); }
       else if (n.kind === 'substation') maint += this.subType(n.type).maintenancePerWeek;
       else { mwh += n.served * (1 - n.theft) * HOURS * b.economy.loadFactor; if (this.netOf(n.id).capacity > 0) maint += b.districts.maintenancePerWeek; }
     }
@@ -684,19 +697,21 @@ export class Sim {
     for (const l of s.lines) { l.flow = 0; l.load = 0; }
     let crisis: GNode[] | null = null; const inCrisis = new Set(s.crisis?.nodes ?? []);
     s.nets = this.components().map(nodes => {
-      const plants = nodes.filter(n => n.kind === 'plant' && this.ready(n)), homes = nodes.filter(n => n.kind === 'district' && this.ready(n)), capacity = plants.reduce((a, n) => a + n.avail, 0);
+      const plants = nodes.filter(n => n.kind === 'plant' && this.ready(n)), homes = nodes.filter(n => n.kind === 'district' && this.ready(n)), bats = plants.filter(n => this.plantDef(n.type).storage), gens = plants.length - bats.length;
+      // base : centrales seules. firm : ce sur quoi on peut compter quelques semaines, pour ne pas rebrancher sur une batterie presque vide.
+      const capacity = plants.reduce((a, n) => a + n.avail, 0), base = capacity - bats.reduce((a, n) => a + n.avail, 0), firm = base + bats.reduce((a, n) => a + Math.min(n.avail, (n.charge ?? 0) / 4), 0);
       let deficit = Math.max(0, ...nodes.map(n => n.deficit)), dark = Math.max(0, ...nodes.map(n => n.dark)), status: NetStatus;
       const sum = () => homes.reduce((a, n) => a + (n.shed === 'none' ? n.demand : 0), 0), asc = (f: Shed) => homes.filter(n => n.shed === f).sort((p, q) => p.demand - q.demand);
       if (nodes.some(n => inCrisis.has(n.id))) status = 'blackout';
-      else if (capacity <= 0 && !plants.length) { deficit = dark = 0; for (const n of homes) if (n.shed === 'auto') n.shed = 'none'; status = homes.length ? 'unpowered' : 'idle'; }
+      else if (capacity <= 0 && !gens) { deficit = dark = 0; for (const n of homes) if (n.shed === 'auto') n.shed = 'none'; status = homes.length ? 'unpowered' : 'idle'; }
       else {
         if (dark > 0 && advance && --dark === 0) {
-          let load = 0, cut = 0; for (const n of asc('none')) if (load + n.demand <= capacity * b.reconnectLoad) load += n.demand; else { n.shed = 'auto'; cut++; }
+          let load = 0, cut = 0; for (const n of asc('none')) if (load + n.demand <= firm * b.reconnectLoad) load += n.demand; else { n.shed = 'auto'; cut++; }
           deficit = 0; this.emit('restored', cut ? `Courant rétabli, ${cut} quartier${cut > 1 ? 's' : ''} encore délesté${cut > 1 ? 's' : ''}` : 'Courant rétabli', homes[0]?.id);
         }
         if (dark > 0) status = 'blackout';
         else {
-          for (const n of asc('auto')) if (sum() + n.demand <= capacity * b.reconnectLoad) { n.shed = 'none'; if (advance) this.emit('reconnected', `${n.name} : courant rétabli`, n.id); }
+          for (const n of asc('auto')) if (sum() + n.demand <= firm * b.reconnectLoad) { n.shed = 'none'; if (advance) this.emit('reconnected', `${n.name} : courant rétabli`, n.id); }
           const demand = sum();
           if (demand > capacity + 1e-9) {
             if (advance) deficit++; status = 'deficit';
@@ -705,19 +720,30 @@ export class Sim {
               const share = homes.reduce((a, n) => a + n.pop, 0) / Math.max(1, this.population), C = this.b.crisis;
               if (share >= C.minPopShare && this.year >= C.startYear && s.tick - s.lastCrisis >= C.minWeeksBetween) crisis = nodes; else this.emit('blackout', 'Blackout', homes.find(n => n.shed === 'none')?.id);
             }
-          } else { deficit = 0; status = homes.length ? (demand > capacity * b.warnLoad ? 'warn' : 'ok') : 'idle'; }
+          } else { deficit = 0; status = homes.length ? (demand > capacity * b.warnLoad || (demand > base && bats.reduce((a, n) => a + (n.charge ?? 0), 0) < 3 * (demand - base)) ? 'warn' : 'ok') : 'idle'; }
         }
       }
       for (const n of nodes) { n.deficit = deficit; n.dark = dark; }
       const demand = sum(), served = status === 'blackout' || status === 'unpowered' ? 0 : Math.min(demand, capacity), ratio = demand > 0 ? served / demand : 0;
       for (const n of homes) n.served = n.shed === 'none' ? n.demand * ratio : 0;
       // Ordre d'appel : les centrales sans combustible d'abord.
-      let left = served; for (const n of [...plants].sort((p, q) => this.plantDef(p.type).fuelCostPerMWh - this.plantDef(q.type).fuelCostPerMWh || p.id - q.id)) { n.prod = Math.min(n.avail, left); left -= n.prod; n.load = n.avail ? n.prod / n.avail : 0; }
-      if (served > 0) {
+      // Les batteries passent en dernier : elles comblent le manque, et se chargent avec ce que les centrales ont en trop.
+      const room = (n: GNode) => n.broken ? 0 : Math.min(this.defOf(n).mw, Math.max(0, this.storeOf(n) - (n.charge ?? 0)) / this.plantDef(n.type).storage!.efficiency), space = bats.reduce((a, n) => a + room(n), 0), extra = status === 'blackout' ? 0 : Math.min(space, Math.max(0, base - served));
+      const order = [...plants].sort((p, q) => +!!this.plantDef(p.type).storage - +!!this.plantDef(q.type).storage || this.plantDef(p.type).fuelCostPerMWh - this.plantDef(q.type).fuelCostPerMWh || p.id - q.id);
+      // La charge ralentit d'elle-même si elle devait surcharger une ligne ou un poste : on compare au réseau sans elle.
+      const calm = new Map<number, number>(), heavy = (x: GLine | GNode) => x.load > Math.max(.9, (calm.get(x.id) ?? 0) + .005);
+      for (const [go, part] of (extra > 1e-6 ? [[0, 0], [1, 1], [2, .5], [3, .2], [4, 0]] : [[4, 0]])) {
+      const fill = extra * part; for (const n of bats) n.served = space > 0 ? fill * room(n) / space : 0;
+      let left = served + fill; for (const n of order) { n.prod = Math.min(n.avail, left); left -= n.prod; n.load = n.avail ? n.prod / n.avail : 0; }
+      if (served + fill > 0) {
         const ids = new Set(nodes.map(n => n.id)), lines = s.lines.filter(l => ids.has(l.a) && this.up(l) && this.live(l)); solveFlows(nodes, lines, l => this.lineType(l.type).y * l.n);
         const thru = new Map<number, number>(); for (const l of lines) { l.load = Math.abs(l.flow) / this.capacityOf(l); thru.set(l.a, (thru.get(l.a) ?? 0) + Math.abs(l.flow)); thru.set(l.b, (thru.get(l.b) ?? 0) + Math.abs(l.flow)); }
         for (const n of nodes) if (n.kind === 'substation') n.load = (thru.get(n.id) ?? 0) / 2 / this.subType(n.type).throughputMW;
-      }
+        if (!go) { for (const x of [...lines, ...nodes]) calm.set(x.id, x.load); continue; }
+        if (part && (lines.some(heavy) || nodes.some(n => n.kind === 'substation' && heavy(n)))) continue;
+      } else if (!go) continue;
+      break; }
+      if (advance) for (const n of bats) n.charge = clamp((n.charge ?? 0) + n.served * this.plantDef(n.type).storage!.efficiency - n.prod, 0, this.storeOf(n));
       const net: Net = { id: Math.min(...nodes.map(n => n.id)), nodes: nodes.map(n => n.id), capacity, demand, served, load: capacity ? demand / capacity : demand ? 9.99 : 0, status, weeksLeft: dark || (status === 'deficit' ? b.graceWeeks - deficit + 1 : 0) };
       if (advance) { const anchor = (plants[0] ?? nodes[0]).id, prev = before.get(anchor); if (status === 'deficit' && prev !== 'deficit') this.emit('deficit', 'Déficit de production', anchor); if (status === 'warn' && prev === 'ok') this.emit('warn', `Réserve faible : ${Math.round(net.load * 100)} % de charge`, anchor); }
       return net;
