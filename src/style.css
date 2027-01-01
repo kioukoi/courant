@@ -160,10 +160,10 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
 .wide:has(>#sheet:not([hidden])) :is(#hud,#under){left:calc((100% - min(400px,46%))/2)}.wide:has(>#sheet:not([hidden])) #foot{left:calc((100% - min(400px,46%) + 220px)/2);width:min(520px,calc(100% - min(400px,46%) - 270px))}
 .wide #panel{left:auto;right:0;width:min(860px,100%);border-left:1px solid var(--edge);padding-top:var(--sp-sm)}
 .wide #modal>:is(.mbox,.ev){width:min(520px,100%);margin:auto;padding:var(--sp-md);border-radius:var(--r-lg);background:var(--bg);border:1px solid var(--edge)}.wide #modal{align-items:center}
-.wide #modal.title{align-items:stretch}.wide .tart{background-size:contain;background-repeat:no-repeat;background-position:50% 50%;-webkit-mask-image:none;mask-image:none}.wide .tmenu{width:min(480px,100%);margin:auto}
+.wide #modal.title{align-items:stretch;grid-template:1fr/1fr;container-type:size}/* écran large : la peinture remplit l'écran à gauche, le menu est posé à droite */.wide :is(.tart,.tmenu){--tw:max(72cqh,min(58cqw,99.500cqh))}.wide .tart{grid-area:1/1;background-repeat:no-repeat;background-position:0 0;-webkit-mask-image:none;mask-image:none}.wide .tart::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent calc(var(--tw)*.8),#17100c var(--tw))}.wide .tart:has(.tlive.on)::after{opacity:0;transition:opacity .7s}.wide .tmenu{grid-area:1/1;z-index:1;width:min(440px,42%);align-self:center;justify-self:end;margin:0 max(16px,calc((100cqw - var(--tw))/2 - 220px)) 0 0;padding:var(--sp-md)}
 .wide #crisis{flex-direction:row;align-items:flex-start;gap:var(--sp-md)}.wide #crisis>div{width:min(400px,48%);max-height:100%;overflow:auto}.wide .ctop{order:0}
 .lowh #nav button{min-height:46px;grid-auto-flow:column;gap:6px}.lowh #nav .ic{width:20px;height:20px}.lowh.wide #mini canvas{width:129px;height:100px}.lowh.wide #foot{width:min(520px,calc(100% - 310px))}.lowh.wide:has(>#sheet:not([hidden])) #foot,.lowh.wide:has(>#sheet:not([hidden])) #mini{visibility:hidden}
-.lowh .ev>img{display:none}.lowh .brass.main{min-height:52px}.lowh.wide #modal.title{grid-template-rows:1fr;grid-template-columns:1fr 1fr}
+.lowh .ev>img{display:none}.lowh .brass.main{min-height:52px}
 .wide #panel{width:min(760px,56%)}.wide:has(>#panel:not([hidden])) :is(#hud,#under){left:calc((100% - min(760px,56%))/2);width:min(560px,calc(100% - min(760px,56%) - 24px))}.wide:has(>#panel:not([hidden])) #foot{left:calc((100% - min(760px,56%) + 236px)/2);width:calc(100% - min(760px,56%) - 262px)}
 .wide:has(>#sheet:not([hidden])) :is(#hud,#under){width:min(560px,calc(100% - min(400px,46%) - 36px))}
 @media (max-width:1240px){.wide #panel{width:100%}.wide:has(>#panel:not([hidden])) :is(#hud,#under,#foot,#mini){visibility:hidden}}
@@ -256,4 +256,5 @@ input[type=range]{width:100%;height:var(--touch);accent-color:var(--accent);marg
 .tel.wide.lowh:not(:has(>#sheet:not([hidden]))) #tuto{left:auto;right:calc(var(--sr) + 84px);top:var(--st);margin:0;width:min(340px,42%);padding:10px}
 .tel.lowh .mbox{gap:8px}.tel.lowh .mbox p{font-size:calc(var(--n-caption)*var(--f));line-height:1.3}.tel.lowh .mbox h1{font-size:calc(var(--n-h2)*var(--f))}.tel.lowh.wide #modal>.mbox{padding:var(--sp-sm) var(--sp-md);width:min(600px,100%)}
 #tool .cta em:empty{display:none}
-.tart{position:relative;overflow:hidden}.tlive{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;opacity:0;transition:opacity .7s;pointer-events:none}.wide .tlive{object-fit:contain;object-position:50% 50%}
+.tart{position:relative;overflow:hidden}.tlive{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;opacity:0;transition:opacity .7s;pointer-events:none}.wide .tlive{object-fit:fill}.wide .tart{background-size:var(--tw) auto}
+.wide .tmenu{max-height:100cqh;overflow:auto;box-sizing:border-box;padding-right:max(var(--sp-md),env(safe-area-inset-right))}

@@ -1,5 +1,13 @@
 [
   {
+    "v": "1.9.1",
+    "date": "2027-01-01T00:42:00Z",
+    "notes": [
+      "Sur ordinateur, l'image animée de l'accueil remplit tout l'écran, avec le menu posé à droite",
+      "Même présentation sur téléphone tenu en paysage ; rien ne change en portrait"
+    ]
+  },
+  {
     "v": "1.9.0",
     "date": "2026-12-31T18:13:00Z",
     "notes": [

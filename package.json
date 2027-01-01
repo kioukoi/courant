@@ -1,6 +1,6 @@
 {
   "name": "courant",
-  "version": "1.9.0",
+  "version": "1.9.1",
   "description": "Energy Tycoon, jeu mobile de réseau électrique",
   "scripts": {
     "build": "node build.mjs",

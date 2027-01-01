@@ -1,5 +1,12 @@
 # Mises à jour d'Energy Tycoon
 
+## Version 1.9.1
+
+*vendredi 1 janvier 2027 à 01:42, heure de Paris*
+
+- Sur ordinateur, l'image animée de l'accueil remplit tout l'écran, avec le menu posé à droite
+- Même présentation sur téléphone tenu en paysage ; rien ne change en portrait
+
 ## Version 1.9.0
 
 *jeudi 31 décembre 2026 à 19:13, heure de Paris*
