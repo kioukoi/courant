@@ -11,6 +11,7 @@ import { ICONS, ic } from './icons';
 import * as S from './screens';
 import { century, daily, readCode, scenario, today } from './meta';
 import { remind } from './remind';
+import { claimLogin, countGame, earn, spend, wallet } from './wallet'; import { between, rewarded } from './ads';
 import { NB, dec, esc, int, money, mw, pct, short } from './ui';
 
 export interface Ctx { app: App; hud: Hud }
@@ -24,6 +25,8 @@ export class Hud {
   private q = (s: string) => this.root.querySelector(s) as HTMLElement;
   /** Score de la partie qui vient de finir. */
   result: ScoreResult | null = null;
+  /** Pièces d'or gagnées par la partie qui vient de finir. */
+  gain: { coins: number; doubled: boolean } | null = null;
   constructor(readonly app: App, public map: MapView, private root: HTMLElement) {
     this.sound = new Sound(app); this.tokens();
     const nav = [['production', 'Production', ds.icons.production], ['reseau', 'Réseau', ds.icons.grid], ['ville', 'Ville', ds.icons.city], ['recherche', 'Recherche', ds.icons.research]] as const;
@@ -66,7 +69,7 @@ export class Hud {
     { const sh = this.q('#sheet'); let y0 = -1; sh.addEventListener('pointerdown', e => { const t = e.target as HTMLElement; y0 = root.classList.contains('tel') && !root.classList.contains('wide') && t.closest('.grab,.sh') && !t.closest('button') ? e.clientY : -1; }); addEventListener('pointerup', e => { if (y0 < 0) return; const d = e.clientY - y0; y0 = -1; if (d < -24) sh.classList.add('tall'); else if (d > 24) { if (sh.classList.contains('tall')) sh.classList.remove('tall'); else this.act('close', ''); } else if ((e.target as HTMLElement).closest?.('.grab')) sh.classList.toggle('tall'); }); }
     this.bind();
     app.onEvent = e => this.event(e); app.onReset = () => { this.back = null; this.close(); this.newsQ = []; this.showNews(); this.tech = null; this.huntState = null; this.deal = null; this.setModal(''); this.q('#toast').hidden = true; this.tuto = -1; };
-    app.onTrophy = n => { this.sound.play('win'); this.map.life?.fireworks(4); this.toast(`Succès : ${n}`); };
+    app.onTrophy = n => { this.sound.play('win'); this.map.life?.fireworks(4); this.toast(`Succès : ${n}, +${app.balance.shop.earn.achievement} pièces d'or`); };
     addEventListener('keydown', e => { if ((e.target as HTMLElement).tagName === 'INPUT') return; const k = e.key.toLowerCase(); if (k === 'd') this.act('debug', ''); else if (k === 'r' && app.mode.t === 'place') this.act('turn', ''); else if (k === 'escape') { this.act('cancel', ''); this.close(); } else if (app.started && !app.busy && k === ' ') { e.preventDefault(); app.togglePause(); } else if (app.started && !app.busy && '123'.includes(k)) app.setSpeed(+k); else if (app.started && !app.busy) { const d = ({ arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] } as Record<string, number[]>)[k]; if (d) map.focusAt(map.cam.x + d[0] * 90 / map.cam.z, map.cam.y + d[1] * 90 / map.cam.z); else if (k === '+' || k === '=' || k === '-') { map.cam.z *= k === '-' ? .85 : 1.18; map.clamp(); } } });
     this.setModal('title');
   }
@@ -263,12 +266,23 @@ export class Hud {
       case 'title': this.setModal(app.started ? '' : 'title'); break;
       case 'dismiss': this.setModal(''); break;
       case 'careyes': sim.s.autoRenew = true; sim.s.autoRepair = true; this.setModal(''); this.toast('Les équipes s\'en chargent. Tu peux changer cela dans Entretien.'); break;
+      case 'shop': this.setModal('shop', { from: arg }); break;
+      case 'gift': this.setModal('gift'); break;
+      case 'giftget': { const n = claimLogin(app.balance); if (n) { this.sound.play('coins'); this.toast(`+${n} pièces d'or`); } this.setModal('title'); break; }
+      case 'giftx2': rewarded(app.balance, 'login').then(ok => { if (!ok) return; const n = claimLogin(app.balance, true); if (n) { this.sound.play('coins'); this.toast(`+${n} pièces d'or`); } this.setModal('title'); }); break;
+      case 'adcoins': rewarded(app.balance, 'coins').then(ok => { if (!ok) return; const n = earn(app.balance.shop.ads.coins); this.sound.play('coins'); this.toast(`+${n} pièces d'or`); this.setModal('shop', { from: arg }); }); break;
+      case 'double': { const g = this.gain; if (!g || g.doubled || !g.coins) break; rewarded(app.balance, 'double').then(ok => { if (!ok) return; g.doubled = true; earn(g.coins); this.sound.play('coins'); this.toast(`+${g.coins} pièces d'or`); this.setModal(this.modalName, {}, true); }); break; }
+      case 'buy': { const [item, from] = arg.split(':'), it = app.balance.shop.items.find(x => x.id === item), c = sim.canBuy(item); if (!it) break;
+        if (!c.ok || wallet().coins < it.price) { this.sound.play('bad'); this.toast(c.ok ? 'Pas assez de pièces d\'or' : c.reason, true); break; }
+        if (sim.buy(item).ok && spend(it.price)) { this.sound.play('coins'); this.toast(`${it.name} : c'est fait`); this.sheetKey = ''; } this.setModal('shop', { from }); break; }
+      case 'rechance': { const it = app.balance.shop.items.find(x => x.chance), again = () => { if (app.retry(true)) { this.setModal(''); this.toast(`Nouvelle chance : te revoilà en ${app.sim.year}`); } }; if (!it || !app.chance(true) || !sim.canBuy(it.id).ok) break;
+        if (arg === 'ad') rewarded(app.balance, 'chance').then(ok => { if (ok) again(); }); else if (spend(it.price)) again(); else { this.sound.play('bad'); this.toast('Pas assez de pièces d\'or', true); } break; }
       case 'retry': if (app.retry()) { this.setModal(''); this.toast(`Seconde chance : te revoilà en ${app.sim.year}`); } break;
       case 'continue': if (sim.s.outcome === 'finished') sim.s.outcome = 'playing'; { const r = sim.s.reports[sim.s.reports.length - 1]; if (this.modalName === 'report' && r?.milestone?.ok) this.map.life.parade(); } this.setModal(''); app.setSpeed(app.lastSpeed); this.unpark(); break;
     }
     this.refresh();
   }
-  private start(game: GameMode, level = this.app.prefs.level) {
+  private start(game: GameMode, level = this.app.prefs.level) { void between(this.app.balance, countGame()); this.gain = null;
     const { app } = this; app.reset(undefined, undefined, level, game); app.started = true; this.map.focusAt(MAP.start.focus[0], MAP.start.focus[1]); this.setModal('intro');
   }
   private probe(k: number) {
@@ -311,12 +325,12 @@ export class Hud {
       case 'weather': slow(); if (app.sim.s.pending) { P('event'); this.vibrate(30); this.park(); this.pick = null; this.setModal('event'); this.guard(); } else this.toast(e.text); break;
       case 'report': slow(); this.setModal('report'); this.guard(); P('done'); break;
       case 'goal': P('goal'); this.vibrate(30); this.bump('#goal'); this.toast(`Mission réussie : ${e.text}`); break;
-      case 'rank': break;
+      case 'rank': earn(app.balance.shop.earn.rank); break;
       case 'streak': P('win'); this.map.life.fireworks(5); this.toast(e.text); break;
       case 'streakEnd': this.toast(e.text, true); break;
       case 'era': P('win'); break;
-      case 'final': this.result = app.record(); app.trophies(this.result.parts.total); app.setSpeed(0); P('win'); this.guard(); this.map.life.fireworks(20); this.setModal('report'); break;
-      case 'bankrupt': this.result = app.record(); app.setSpeed(0); P('dark'); this.guard(); this.back = null; app.mode = { t: 'idle' }; this.close(); this.setModal('bankrupt'); break;
+      case 'final': this.result = app.record(); this.gain = { coins: app.payout(this.result.parts.total), doubled: false }; app.trophies(this.result.parts.total); app.setSpeed(0); P('win'); this.guard(); this.map.life.fireworks(20); this.setModal('report'); break;
+      case 'bankrupt': this.result = app.record(); this.gain = { coins: app.payout(this.result.parts.total), doubled: false }; app.setSpeed(0); P('dark'); this.guard(); this.back = null; app.mode = { t: 'idle' }; this.close(); this.setModal('bankrupt'); break;
       case 'meltdown': app.setSpeed(0); P('alarm'); this.guard(); this.map.shake(); this.vibrate([300, 100, 300]); this.setModal('msg', { title: 'Accident nucléaire', text: `${e.text}. Le réacteur est détruit et la confiance s'effondre. La réparation coûtera très cher.` }); break;
       case 'repaired': { const n = app.sim.node(+(e.ref ?? 0)), p = n ? center(n) : this.map.mid(+(e.ref ?? 0)); if (p) this.map.life.repaired(p); break; }
       case 'break': {

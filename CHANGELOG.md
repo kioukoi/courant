@@ -1,5 +1,15 @@
 # Mises à jour d'Energy Tycoon
 
+## Version 1.11.0
+
+*samedi 2 janvier 2027 à 12:11, heure de Paris*
+
+- Nouveau : les pièces d'or. Elles restent d'une partie à l'autre et se gagnent en finissant une partie, avec le défi du jour, les grades et les succès
+- Cadeau du jour sur l'accueil : il grossit pendant 7 jours de suite, un jour manqué remet la série au début
+- Boutique, depuis l'accueil et les missions : coup de pouce, points de recherche, subvention, nouvelle chance après une faillite. Fermée pendant le défi du jour, pour garder des scores comparables
+- Emplacements prévus pour des vidéos au choix du joueur : doubler les pièces de fin de partie, doubler le cadeau du jour, repartir après une faillite, pièces gratuites. Sans régie publicitaire pour l'instant, ces boutons donnent le bonus directement, avec une limite par jour
+- Réglages dans shop.json
+
 ## Version 1.10.0
 
 *vendredi 1 janvier 2027 à 18:06, heure de Paris*

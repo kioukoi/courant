@@ -632,6 +632,20 @@ export class Sim {
     this.fillGoals(g.kind); return { ...r, booster, rank: this.rank.name };
   }
   swapGoal(id: number) { const P = this.s.play, g = P.goals.find(x => x.id === id); if (!g || g.done) return; P.goals = P.goals.filter(x => x !== g); this.fillGoals(g.kind); }
+  /** Achat en boutique. Les pièces sont comptées ailleurs : ici, seulement l'effet dans la partie. */
+  canBuy(id: string): Result {
+    const it = this.b.shop.items.find(x => x.id === id), P = this.s.play; if (!it) return { ok: false, reason: 'Article inconnu' };
+    if (P.mode?.kind === 'daily') return { ok: false, reason: 'Fermée pendant le défi du jour' };
+    if ((P.bought?.[id] ?? 0) >= it.perGame) return { ok: false, reason: 'Limite atteinte pour cette partie' };
+    if (!it.chance && this.s.outcome !== 'playing') return { ok: false, reason: 'Partie terminée' };
+    return { ok: true, id: 0, cost: it.price };
+  }
+  buy(id: string): Result {
+    const r = this.canBuy(id), it = this.b.shop.items.find(x => x.id === id), P = this.s.play; if (!r.ok || !it) return r;
+    if (it.booster) { const B = this.b.missions.boosters, d = B[(P.bought?.[id] ?? 0) % B.length]; P.boosters[d.id] = (P.boosters[d.id] ?? 0) + 1; }
+    else if (it.rp) this.s.rp += it.rp; else if (it.weeks) this.s.budget += this.round(it.weeks * this.weeklySales);
+    (P.bought ??= {})[id] = (P.bought[id] ?? 0) + 1; this.note('coup', `Boutique : ${it.name}`, it.text); this.changed(); return r;
+  }
   useBooster(id: string): Result {
     const P = this.s.play, d = this.b.missions.boosters.find(x => x.id === id); if (!d || !(P.boosters[id] > 0)) return { ok: false, reason: 'Aucun en réserve. Gagne un grade pour en recevoir.' };
     if (d.power) { if (P.relief > 0) return { ok: false, reason: 'Déjà en marche' }; P.relief = d.weeks ?? 8; }

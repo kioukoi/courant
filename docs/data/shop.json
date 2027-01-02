@@ -1,0 +1,18 @@
+{
+  "_lisezmoi": "Pièces d'or, cadeau du jour, boutique et emplacements de publicité. Les pièces restent d'une partie à l'autre.",
+  "shop": {
+    "_earn": "Pièces gagnées : perScore par point de score en fin de partie, achievement par succès, daily en finissant le défi du jour (une fois par jour), rank à chaque nouveau grade.",
+    "earn": { "perScore": 0.1, "achievement": 15, "daily": 40, "rank": 3 },
+    "_login": "Cadeau du jour : une valeur par jour de suite. Après la dernière, on repart de la première. Un jour manqué remet la série au début.",
+    "login": [10, 15, 20, 30, 40, 60, 100],
+    "_items": "Articles. price = pièces, perGame = achats permis par partie. Un seul effet par article : booster (un coup de pouce, chacun à son tour), rp (points de recherche), weeks (subvention en semaines de ventes), chance (repartir après une faillite quand la seconde chance gratuite est déjà prise).",
+    "items": [
+      { "id": "booster", "name": "Coup de pouce", "text": "Un coup de pouce de plus en réserve, à utiliser quand tu veux", "price": 40, "perGame": 5, "booster": true },
+      { "id": "rp", "name": "Laboratoire", "text": "5 points de recherche tout de suite", "price": 50, "perGame": 4, "rp": 5 },
+      { "id": "cash", "name": "Subvention", "text": "6 semaines de ventes versées dans la caisse", "price": 80, "perGame": 3, "weeks": 6 },
+      { "id": "chance", "name": "Nouvelle chance", "text": "Après une faillite, reprendre quelques années plus tôt", "price": 120, "perGame": 2, "chance": true }
+    ],
+    "_ads": "mode : free = les boutons donnent le bonus sans vidéo, admob = vraie vidéo dans l'application (identifiant rewarded à remplir), off = boutons cachés. perDay = nombre de fois par jour pour chaque emplacement : double (doubler les pièces de fin de partie), login (doubler le cadeau du jour), chance (repartir après une faillite), coins (pièces gratuites dans la boutique). interstitial = publicité entre deux parties, prévue mais éteinte.",
+    "ads": { "mode": "free", "rewarded": "", "perDay": { "double": 3, "login": 1, "chance": 1, "coins": 3 }, "coins": 15, "interstitial": { "enabled": false, "id": "", "everyGames": 3 } }
+  }
+}

@@ -17,13 +17,15 @@ export interface Goal { id: number; kind: string; target: number; base: number; 
 /** Ligne du journal : ce que le joueur a décidé, et quand. */
 export interface LogEntry { tick: number; kind: 'choix' | 'chantier' | 'recherche' | 'coup' | 'crise'; title: string; text: string }
 /** Progression du joueur : missions, série, coups de pouce, journal, nouveautés déjà vues. */
-export interface Play { stars: number; turn: number; goals: Goal[]; streak: number; best: number; step: number; boosters: Record<string, number>; relief: number; seen: string[]; log: LogEntry[]; count: Record<string, number>; /** identifie la partie, pour les points de reprise */ gid?: number; /** niveau le plus facile joué, pour les records */ easy?: number; /** modernisation automatique déjà proposée */ offered?: boolean; /** seconde chance déjà utilisée */ second?: boolean; mode?: Mode; projects?: string[]; /** semaines restantes de pointe de consommation */ surge?: number }
+export interface Play { stars: number; turn: number; goals: Goal[]; streak: number; best: number; step: number; boosters: Record<string, number>; relief: number; seen: string[]; log: LogEntry[]; count: Record<string, number>; /** identifie la partie, pour les points de reprise */ gid?: number; /** niveau le plus facile joué, pour les records */ easy?: number; /** modernisation automatique déjà proposée */ offered?: boolean; /** seconde chance déjà utilisée */ second?: boolean; /** achats en boutique dans cette partie */ bought?: Record<string, number>; /** pièces d'or déjà versées pour cette partie */ paid?: number; mode?: Mode; projects?: string[]; /** semaines restantes de pointe de consommation */ surge?: number }
 export interface Milestone { year: number; population: number; minSatisfaction: number; subsidyWeeks: number }
+export interface ShopItem { id: string; name: string; text: string; price: number; perGame: number; booster?: boolean; rp?: number; weeks?: number; chance?: boolean }
+export interface Shop { earn: { perScore: number; achievement: number; daily: number; rank: number }; login: number[]; items: ShopItem[]; ads: { mode: string; rewarded: string; perDay: { double: number; login: number; chance: number; coins: number }; coins: number; interstitial: { enabled: boolean; id: string; everyGames: number } } }
 export interface Balance {
   maps: { id: string; name: string; text: string; wind: number; sun: number; growth: number; popCap: number; lines: number }[];
   scenarios: Scenario[]; daily: { starts: number[]; years: number; districts: number[]; budget: number; goal?: number };
   tension: { demand: Num; surge: { perYear: number; weeks: number; demand: number } };
-  projects: Project[]; achievements: Achievement[];
+  projects: Project[]; achievements: Achievement[]; shop: Shop;
   version: number; levels: Level[]; history: HistoryDef[];
   time: { startYear: number; endYear: number; weeksPerYear: number; ticksPerSecond: number[]; dayNightWeeks: number; windTurnWeeks: number };
   eras: { from: number; label: string; theme: string }[];

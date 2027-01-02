@@ -1,7 +1,8 @@
 // Contrôleur : relie simulation, carte et interface, gère temps et sauvegardes. Aucun calcul de jeu ici.
 import { Balance, GameEvent, Mode as Game, SAVE_VERSION, Sim, State } from './sim';
 import { mapDef, setMap, startDistricts, terrain } from './world';
-import { century, hash, unlock } from './meta';
+import { album, century, hash, unlock } from './meta';
+import { earn } from './wallet';
 
 export type Place = 'plant' | 'substation';
 export type Mode = { t: 'idle' } | { t: 'place'; kind: Place; type: string; i: number; j: number; /** ouvrage déjà posé que l'on déplace */ move?: number; /** sens choisi à la main */ rot?: number } | { t: 'line'; a: number | null; b: number | null };
@@ -68,7 +69,13 @@ export class App {
     if (this.started && !s.crisis && !s.pending && s.tick - this.lastSave >= 26) { this.lastSave = s.tick; this.save('auto'); }
     if (this.started && !s.crisis && !s.pending && s.outcome === 'playing' && this.sim.year !== this.pointYear) this.mark();
   }
-  trophies(end: number | null = null) { for (const a of unlock(this.sim, end)) this.onTrophy(a.name); }
+  trophies(end: number | null = null) { for (const a of unlock(this.sim, end)) { earn(this.balance.shop.earn.achievement); this.onTrophy(a.name); } }
+  /** Pièces d'or de la partie : selon le score, moitié en cas de faillite, plus la prime du défi du jour. Ne verse que ce qui ne l'a pas déjà été. */
+  payout(total: number) {
+    const P = this.sim.s.play, E = this.balance.shop.earn, done = this.sim.s.outcome === 'finished';
+    const due = Math.round(total * E.perScore * (done ? 1 : .5)) + (done && P.mode?.kind === 'daily' && !album().days.includes(P.mode.id) ? E.daily : 0), coins = Math.max(0, due - (P.paid ?? 0));
+    P.paid = Math.max(P.paid ?? 0, due); return earn(coins);
+  }
   /** Catégorie du record : le niveau pour le siècle, sinon le scénario ou le jour. */
   private board() { const m = this.sim.s.play.mode, L = this.balance.levels; return m?.kind === 'scenario' ? 'sc:' + m.id : m?.kind === 'daily' ? 'day:' + m.id : (L[this.sim.s.play.easy ?? 0] ?? this.sim.lv).id; }
   // ---------- points de reprise et records ----------
@@ -80,12 +87,12 @@ export class App {
     store.set(POINTS, JSON.stringify([...L, { gid: this.sim.s.play.gid!, year, state: this.sim.s }].slice(-3)));
   }
   /** Année où la seconde chance ramènerait, ou null si elle n'est plus disponible. */
-  chance(): Point | null {
-    if (this.sim.s.play.second || this.sim.s.play.mode?.kind === 'daily') return null; const L = this.points().filter(p => p.year < this.sim.year), limit = this.sim.year - this.balance.secondChanceYears;
+  chance(extra = false): Point | null {
+    if ((this.sim.s.play.second && !extra) || this.sim.s.play.mode?.kind === 'daily') return null; const L = this.points().filter(p => p.year < this.sim.year), limit = this.sim.year - this.balance.secondChanceYears;
     return L.filter(p => p.year <= limit).pop() ?? L[0] ?? null;
   }
-  retry() {
-    const p = this.chance(); if (!p) return false; const state = p.state; state.play.second = true; state.play.easy = Math.min(state.play.easy ?? 9, this.sim.s.play.easy ?? 9); state.budget = Math.max(0, state.budget); state.outcome = 'playing';
+  retry(extra = false) {
+    const p = this.chance(extra); if (!p) return false; const state = p.state, old = this.sim.s.play; state.play.second = true; state.play.paid = old.paid; state.play.bought = { ...state.play.bought, chance: (old.bought?.chance ?? 0) + (extra ? 1 : 0) }; state.play.easy = Math.min(state.play.easy ?? 9, this.sim.s.play.easy ?? 9); state.budget = Math.max(0, state.budget); state.outcome = 'playing';
     this.reset(undefined, state); this.started = true; this.save('auto'); return true;
   }
   records(): Record<string, Best> { try { return JSON.parse(store.get(RECORDS) ?? '{}') ?? {}; } catch { return {}; } }

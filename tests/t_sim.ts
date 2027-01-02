@@ -74,4 +74,11 @@ for (const old of JSON.parse(readFileSync('tests/old3.json', 'utf8'))) { const r
 { // contrat de combustible
   const s = mk(calm), V = s.s.nodes[0]; ok('pas de négociation sans centrale à combustible', !s.burnsFuel); plant(s, 'coal', V.id); run(s, 25); run(s, 1); const f0 = s.s.last.fuel; ok('prix moyen sans contrat', s.fuelFactor === 1 && f0 > 0 && s.burnsFuel); ok('  prix signé, borné à 20 %', s.signFuel(.2).ok && s.fuelFactor === .8 && !s.signFuel(.8).ok); const w = s.s.nodes.find(q => q.kind === 'plant')!; run(s, 1); const per = (x: number) => x / w.prod / s.inflation; void per; ok('  facture réduite', Math.abs(s.s.last.fuel / f0 - .8) < .05, s.s.last.fuel / f0);
   const c = new Sim(B(), terrain, startDistricts(), JSON.parse(JSON.stringify(s.s))); ok('  gardé dans la sauvegarde', c.fuelFactor === .8); let said = 0; for (let k = 0; k < 262; k++) { s.s.budget = 1e9; s.step(); said += s.events.filter(e => /Contrat de combustible/.test(e.text)).length; s.events.length = 0; } ok('  fini après 5 ans, annoncé une fois', s.fuelFactor === 1 && said === 1 && s.signFuel(1).ok, [s.fuelFactor, said]); }
+
+{ // boutique : effets dans la partie, limites, fermée pendant le défi du jour
+  const s = mk(calm), rp0 = s.s.rp, b0 = s.s.budget, n0 = Object.values(s.s.play.boosters).reduce((a, b) => a + b, 0); ok('boutique : recherche', s.buy('rp').ok && s.s.rp === rp0 + 5); ok('boutique : subvention', s.buy('cash').ok && s.s.budget > b0); ok('boutique : coup de pouce', s.buy('booster').ok && Object.values(s.s.play.boosters).reduce((a, b) => a + b, 0) === n0 + 1);
+  for (let k = 0; k < 9; k++) s.buy('rp'); ok('boutique : limite par partie', s.s.play.bought!.rp === s.b.shop.items.find(x => x.id === 'rp')!.perGame && !s.canBuy('rp').ok);
+  s.s.play.mode = { kind: 'daily' } as any; ok('boutique fermée pendant le défi', !s.buy('cash').ok);
+}
+
 console.log(bad ? bad + ' échecs' : 'tout passe');
